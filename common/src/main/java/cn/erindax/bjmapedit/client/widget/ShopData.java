@@ -35,7 +35,8 @@ public final class ShopData {
 	public static final int PRICE_XP = 1;
 	public static final int PRICE_SCORE = 2;
 	public static final int MAX_AMOUNT = 999999;
-	public static final String[] CONTAINERS = {"chest", "large_chest", "barrel", "trapped_chest", "large_trapped_chest", "shulker_box"};
+	private static final String ENDER = "ender_chest";
+	public static final String[] CONTAINERS = {"chest", "large_chest", "barrel", "trapped_chest", "large_trapped_chest", "shulker_box", ENDER};
 	private static final String LARGE = "large_";
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -128,6 +129,10 @@ public final class ShopData {
 		return container.startsWith(LARGE);
 	}
 
+	public boolean ender() {
+		return ENDER.equals(container);
+	}
+
 	public int size() {
 		return large() ? BIG_SLOTS : SLOTS;
 	}
@@ -200,7 +205,7 @@ public final class ShopData {
 	}
 
 	public boolean hasCustomGui() {
-		return !guiFont.isBlank() || activeHiddenMask() != 0L || draftGuiPixels != null;
+		return !ender() && (!guiFont.isBlank() || activeHiddenMask() != 0L || draftGuiPixels != null);
 	}
 
 	public int target(int pageIndex, Slot slot) {
