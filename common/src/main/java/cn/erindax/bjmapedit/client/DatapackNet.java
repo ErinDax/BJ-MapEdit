@@ -6,6 +6,7 @@ import cn.erindax.bjmapedit.client.screen.ClockEditorScreen;
 import cn.erindax.bjmapedit.client.screen.DatapackEditorScreen;
 import cn.erindax.bjmapedit.client.screen.DisplayEditorScreen;
 import cn.erindax.bjmapedit.client.screen.GameRuleEditorScreen;
+import cn.erindax.bjmapedit.client.screen.ParticleEditorScreen;
 import cn.erindax.bjmapedit.client.screen.PropEditorScreen;
 import cn.erindax.bjmapedit.client.screen.RecipeEditorScreen;
 import cn.erindax.bjmapedit.client.screen.ShopEditorScreen;
@@ -83,6 +84,8 @@ public final class DatapackNet {
 			prop.handleNet(payload);
 		} else if (screen instanceof DisplayEditorScreen disp) {
 			disp.handleNet(payload);
+		} else if (screen instanceof ParticleEditorScreen part) {
+			part.handleNet(payload);
 		} else {
 			notifyUnhandled(payload);
 		}
