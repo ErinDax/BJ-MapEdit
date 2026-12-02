@@ -370,7 +370,7 @@ public final class ShopGuiArt {
 	}
 
 	public static void flushPendingGui(ShopData shop) throws IOException {
-		if (!ShopData.validId(shop.id)) return;
+		if (!ShopData.validId(shop.id) || shop.ender()) return;
 		boolean needWrite = shop.guiUnapplied;
 		if (!needWrite && !shop.guiFont.isBlank() && !shop.guiFont.endsWith(":bjshop_" + shop.id)) {
 			needWrite = true;
