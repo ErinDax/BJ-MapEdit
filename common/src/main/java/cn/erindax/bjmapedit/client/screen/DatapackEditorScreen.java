@@ -8,6 +8,7 @@ import cn.erindax.bjmapedit.client.widget.EditHistory;
 import cn.erindax.bjmapedit.client.widget.KeyCombos;
 import cn.erindax.bjmapedit.client.widget.RenameDeleteMenu;
 import cn.erindax.bjmapedit.client.widget.ResourcePacks;
+import cn.erindax.bjmapedit.client.widget.SnbtHighlight;
 import cn.erindax.bjmapedit.client.widget.UiTheme;
 import cn.erindax.bjmapedit.client.DatapackNet;
 import cn.erindax.bjmapedit.client.EditorAccess;
@@ -44,15 +45,8 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 	private static final int LINE_H = 10;
 	private static final int FOOTER_H = 30;
 	private static final int CMD_YELLOW = 0xFFFFFF55;
-	private static final int CUSTOM_GREEN = 0xFF55FF55;
-	private static final int BRACE_PURPLE = 0xFFFF55FF;
-	private static final int BRACKET_BLUE = 0xFF5555FF;
-	private static final int QUOTE_LIGHT_BLUE = 0xFF55FFFF;
 	private static final int DEFAULT_WHITE = 0xFFE0E0E0;
 	private static final int LINE_NUM_GRAY = 0xFF707070;
-	private static final int KEYWORD_PURPLE = 0xFFFF55FF;
-	private static final int NUMBER_GREEN = 0xFF55FF55;
-	private static final int STRING_BLUE = 0xFF55AAFF;
 
 	private static final String INDENT = "  ";
 	private static final int MAX_LOCAL_TREE = 4000;
@@ -630,7 +624,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		if (highlightCache.size() > 1024) highlightCache.clear();
 		List<FormattedCharSequence> parts = new ArrayList<>();
 		if (cmd) mcFunctionParts(rawLine, parts);
-		else jsonParts(rawLine, parts);
+		else SnbtHighlight.json(rawLine, parts);
 		seq = FormattedCharSequence.composite(parts);
 		highlightCache.put(rawLine, seq);
 		return seq;
@@ -656,119 +650,8 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 			part(parts, rawLine, cmdColor);
 			return;
 		}
-		int jsonStart = findFirstJsonChar(rawLine, firstSpace);
-		if (jsonStart < 0) {
-			part(parts, rawLine, cmdColor);
-			return;
-		}
-		part(parts, rawLine.substring(0, jsonStart), cmdColor);
-		mcFunctionJsonParts(rawLine.substring(jsonStart), parts);
-	}
-
-	private int findFirstJsonChar(String line, int fromIndex) {
-		for (int i = fromIndex; i < line.length(); i++) {
-			char c = line.charAt(i);
-			if (c == '{' || c == '[') return i;
-		}
-		return -1;
-	}
-
-	private void mcFunctionJsonParts(String text, List<FormattedCharSequence> parts) {
-		int i = 0;
-		while (i < text.length()) {
-			char c = text.charAt(i);
-			if (c == '{' || c == '}') {
-				part(parts, String.valueOf(c), BRACE_PURPLE);
-				i++;
-			} else if (c == '[' || c == ']') {
-				part(parts, String.valueOf(c), BRACKET_BLUE);
-				i++;
-			} else if (c == '"') {
-				int end = text.indexOf('"', i + 1);
-				String quoted;
-				if (end < 0) {
-					quoted = text.substring(i);
-					i = text.length();
-				} else {
-					quoted = text.substring(i, end + 1);
-					i = end + 1;
-				}
-				part(parts, quoted, QUOTE_LIGHT_BLUE);
-			} else if (c == ' ' || c == '\t') {
-				part(parts, String.valueOf(c), CUSTOM_GREEN);
-				i++;
-			} else {
-				int end = i + 1;
-				while (end < text.length()) {
-					char nc = text.charAt(end);
-					if (nc == '{' || nc == '}' || nc == '[' || nc == ']' || nc == '"' || nc == ' ' || nc == '\t') break;
-					end++;
-				}
-				part(parts, text.substring(i, end), CUSTOM_GREEN);
-				i = end;
-			}
-		}
-	}
-
-	private void jsonParts(String rawLine, List<FormattedCharSequence> parts) {
-		int i = 0;
-		while (i < rawLine.length()) {
-			char c = rawLine.charAt(i);
-			if (c == '{' || c == '}') {
-				part(parts, String.valueOf(c), BRACE_PURPLE);
-				i++;
-			} else if (c == '[' || c == ']') {
-				part(parts, String.valueOf(c), BRACKET_BLUE);
-				i++;
-			} else if (c == '"') {
-				int end = findStringEnd(rawLine, i);
-				if (end < 0) end = rawLine.length();
-				part(parts, rawLine.substring(i, Math.min(end + 1, rawLine.length())), STRING_BLUE);
-				i = end + 1;
-			} else {
-				int end = i + 1;
-				while (end < rawLine.length()) {
-					char nc = rawLine.charAt(end);
-					if (nc == '{' || nc == '}' || nc == '[' || nc == ']' || nc == '"' || nc == ':' || nc == ',') break;
-					end++;
-				}
-				String segment = rawLine.substring(i, end);
-				int color = DEFAULT_WHITE;
-				if (segment.equals("true") || segment.equals("false") || segment.equals("null")) {
-					color = KEYWORD_PURPLE;
-				} else if (isNumber(segment)) {
-					color = NUMBER_GREEN;
-				}
-				part(parts, segment, color);
-				i = end;
-			}
-		}
-	}
-
-	private static boolean isNumber(String s) {
-		int i = 0;
-		int n = s.length();
-		if (i < n && s.charAt(i) == '-') i++;
-		int digits = 0;
-		while (i < n && s.charAt(i) >= '0' && s.charAt(i) <= '9') {
-			i++;
-			digits++;
-		}
-		if (digits == 0) return false;
-		if (i < n && s.charAt(i) == '.') {
-			i++;
-			while (i < n && s.charAt(i) >= '0' && s.charAt(i) <= '9') i++;
-		}
-		return i == n;
-	}
-
-	private int findStringEnd(String text, int start) {
-		for (int i = start + 1; i < text.length(); i++) {
-			if (text.charAt(i) == '"' && (i == 0 || text.charAt(i - 1) != '\\')) {
-				return i;
-			}
-		}
-		return -1;
+		part(parts, rawLine.substring(0, firstSpace), cmdColor);
+		SnbtHighlight.command(rawLine.substring(firstSpace), SnbtHighlight.PLAIN, parts);
 	}
 
 	private void renderCursorAndSelection(GuiGraphics g, int ex, int ey, int startLine, int endLine) {

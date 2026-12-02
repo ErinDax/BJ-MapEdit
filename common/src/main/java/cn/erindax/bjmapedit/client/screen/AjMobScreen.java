@@ -8,6 +8,7 @@ import cn.erindax.bjmapedit.client.widget.CommandSuggestionHost;
 import cn.erindax.bjmapedit.client.widget.GiveCommands;
 import cn.erindax.bjmapedit.client.widget.InvPicker;
 import cn.erindax.bjmapedit.client.widget.ShopCompat;
+import cn.erindax.bjmapedit.client.widget.SnbtHighlight;
 import cn.erindax.bjmapedit.client.widget.SuggestionPopup;
 import cn.erindax.bjmapedit.client.widget.UiTheme;
 import cn.erindax.bjmapedit.networking.DatapackOps;
@@ -287,6 +288,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		lootBtn = button(LOOTS[0], this::cycleLoot, FIELD_H);
 		dropsBtn = button("aj_drops_edit", () -> switchPage(PAGE_DROPS), FIELD_H);
 		nbtField = field(2048, "aj_nbt_hint");
+		SnbtHighlight.attach(nbtField);
 		nbtField.setResponder(s -> {
 			if (!syncing) model.nbt = s;
 		});

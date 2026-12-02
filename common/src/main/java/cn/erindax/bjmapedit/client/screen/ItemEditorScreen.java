@@ -11,6 +11,7 @@ import cn.erindax.bjmapedit.client.widget.GiveCommands;
 import cn.erindax.bjmapedit.client.widget.ItemTemplateStore;
 import cn.erindax.bjmapedit.client.widget.SafeIds;
 import cn.erindax.bjmapedit.client.widget.SectionText;
+import cn.erindax.bjmapedit.client.widget.SnbtHighlight;
 import cn.erindax.bjmapedit.client.widget.SuggestionPopup;
 import cn.erindax.bjmapedit.client.widget.TemplateDrag;
 import cn.erindax.bjmapedit.client.widget.TemplateOrg;
@@ -1860,6 +1861,7 @@ public class ItemEditorScreen extends Screen {
 
 	private EditBox createCustomDataLine(String value) {
 		EditBox box = new EditBox(font, leftPos + INPUT_X, 0, INPUT_W - 20, 16, Component.empty());
+		SnbtHighlight.attach(box);
 		if (value != null) box.setValue(value);
 		box.setResponder(s -> { updatePreview(); updateCustomDataSuggestions(); });
 		this.addRenderableWidget(box);
