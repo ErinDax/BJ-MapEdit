@@ -33,7 +33,7 @@ public final class ShopCompat {
 	public static final String FUNCTIONS = "function";
 	public static final String FUNCTION_TAGS = "tags/function";
 	public static final String BLOCK_TAGS = "tags/block";
-	public static final String BOXES = "{\n  \"values\": [\n    \"minecraft:chest\",\n    \"minecraft:trapped_chest\",\n    \"minecraft:barrel\",\n    \"#minecraft:shulker_boxes\"\n  ]\n}\n";
+	public static final String BOXES = "{\n  \"values\": [\n    \"minecraft:chest\",\n    \"minecraft:trapped_chest\",\n    \"minecraft:barrel\",\n    \"#minecraft:shulker_boxes\",\n    \"minecraft:ender_chest\"\n  ]\n}\n";
 	public static final String BIG = "{\n  \"values\": [\n    \"minecraft:chest\",\n    \"minecraft:trapped_chest\"\n  ]\n}\n";
 	public static final String ICON_NBT = "components:{\"minecraft:custom_data\":{bjshop:{}}}";
 	public static final String RETURNED_ITEM = "{Item:{id:\"minecraft:stone\",count:1},Tags:[\"bjshop.ret\"]}";
@@ -64,6 +64,19 @@ public final class ShopCompat {
 
 	public static String missing(int slot, String icon) {
 		return "unless items block ~ ~ ~ container." + slot + " " + icon;
+	}
+
+	public static String enderOccupied(int slot) {
+		return "if data entity @s EnderItems[{Slot:" + slot + "b}]";
+	}
+
+	public static String enderMissing(int slot, String icon) {
+		int split = icon.indexOf('{');
+		return "unless data entity @s EnderItems[{Slot:" + slot + "b,tag:" + icon.substring(split) + "}]";
+	}
+
+	public static String enderIcon(int slot) {
+		return "if data entity @s EnderItems[{Slot:" + slot + "b,tag:{bjshop:{}}}]";
 	}
 
 	public static void globalFiles(Collection<String> shops, Map<String, String> out) {
