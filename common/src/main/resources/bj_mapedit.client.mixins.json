@@ -15,7 +15,8 @@
     "CommandSuggestionsMixin",
     "CommandSuggestionsListMixin",
     "AdventureModePredicateAccessor",
-    "ItemEnchantmentsAccessor"
+    "ItemEnchantmentsAccessor",
+    "MinecraftWandMixin"
   ],
   "injectors": {
     "defaultRequire": 1
