@@ -14,7 +14,8 @@
     "MultiLineEditBoxCursorMixin",
     "CommandSuggestionsMixin",
     "CommandSuggestionsListMixin",
-    "AdventureModePredicateAccessor"
+    "AdventureModePredicateAccessor",
+    "MinecraftWandMixin"
   ],
   "injectors": {
     "defaultRequire": 1
