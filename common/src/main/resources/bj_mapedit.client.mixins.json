@@ -15,7 +15,8 @@
     "MultiLineEditBoxCursorMixin",
     "CommandSuggestionsMixin",
     "CommandSuggestionsListMixin",
-    "ContainerBlankSlotMixin"
+    "ContainerBlankSlotMixin",
+    "MinecraftWandMixin"
   ],
   "injectors": {
     "defaultRequire": 1
