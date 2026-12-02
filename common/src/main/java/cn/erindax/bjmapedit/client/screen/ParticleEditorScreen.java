@@ -8,6 +8,7 @@ import cn.erindax.bjmapedit.client.widget.GiveCommands;
 import cn.erindax.bjmapedit.client.widget.ParticleData;
 import cn.erindax.bjmapedit.client.widget.ParticlePack;
 import cn.erindax.bjmapedit.client.widget.ParticleShapes;
+import cn.erindax.bjmapedit.client.widget.SnbtHighlight;
 import cn.erindax.bjmapedit.client.widget.SuggestionPopup;
 import cn.erindax.bjmapedit.client.widget.UiTheme;
 import cn.erindax.bjmapedit.networking.DatapackOps;
@@ -367,6 +368,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		itemField = layerField(96, null, (l, s) -> l.item = s.trim());
 		itemField.setHint(Component.translatable(K + "prop_item_hint").withStyle(Style.EMPTY.withColor(HINT)));
 		optsField = layerField(512, null, (l, s) -> l.opts = s);
+		SnbtHighlight.attach(optsField);
 		optsField.setHint(Component.translatable(K + "part_opts_hint").withStyle(Style.EMPTY.withColor(HINT)));
 		for (int i = 0; i < paramFields.length; i++) {
 			int idx = i;
