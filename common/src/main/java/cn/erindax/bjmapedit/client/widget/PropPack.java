@@ -7,6 +7,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -168,13 +170,13 @@ public final class PropPack {
 			List<Component> lines = new ArrayList<>(stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
 			for (PropData.Skill s : p.skills) {
 				String in = I18n.get(K + "prop_in_" + s.interact);
-				String ef = I18n.get(K + "prop_ef_" + s.effect);
+				Component ef = skillName(s, Style.EMPTY.withColor(ChatFormatting.AQUA));
 				int cd = Math.max(0, intRange(s.cooldown, 0, PropData.MAX_TICKS));
 				String tail = cd > 0 && s.interact != PropData.INTERACT_RIGHT_HOLD
 					? " (" + String.format(Locale.ROOT, "%.1fs", cd / 20.0) + ")"
 					: "";
 				lines.add(Component.literal("[" + in + "] ").withStyle(Style.EMPTY.withItalic(false).withColor(ChatFormatting.GOLD))
-					.append(Component.literal(ef).withStyle(ChatFormatting.AQUA))
+					.append(ef)
 					.append(Component.literal(tail).withStyle(ChatFormatting.DARK_GRAY)));
 			}
 			stack.set(DataComponents.LORE, new ItemLore(lines));
@@ -197,6 +199,18 @@ public final class PropPack {
 				.build());
 		}
 		return stack;
+	}
+
+	public static Component skillName(PropData.Skill s, Style base) {
+		if (s.name.isBlank()) return Component.literal(I18n.get(K + "prop_ef_" + s.effect)).withStyle(base);
+		return SectionText.toComponent(ampersandCodes(s.name), base);
+	}
+
+	private static String skillNameJson(PropData.Skill s) {
+		Minecraft mc = Minecraft.getInstance();
+		ClientPacketListener conn = mc.getConnection();
+		HolderLookup.Provider regs = conn != null ? conn.registryAccess() : mc.level != null ? mc.level.registryAccess() : RegistryAccess.EMPTY;
+		return Component.Serializer.toJson(skillName(s, Style.EMPTY), regs);
 	}
 
 	public static Map<String, String> globalFiles(Collection<String> props) {
@@ -341,7 +355,7 @@ public final class PropPack {
 				+ "scoreboard players add #sec bjprop.id 19\n"
 				+ "scoreboard players set #twenty bjprop.id 20\n"
 				+ "scoreboard players operation #sec bjprop.id /= #twenty bjprop.id\n"
-				+ "title @s actionbar {\"translate\":" + new JsonPrimitive(cdTpl) + ",\"color\":\"red\",\"with\":[{\"score\":{\"name\":\"#sec\",\"objective\":\"bjprop.id\"}}]}\n"
+				+ "title @s actionbar {\"translate\":" + new JsonPrimitive(cdTpl) + ",\"color\":\"red\",\"with\":[" + skillNameJson(s) + ",{\"score\":{\"name\":\"#sec\",\"objective\":\"bjprop.id\"}}]}\n"
 				+ "playsound minecraft:block.note_block.bass player @s ~ ~ ~ 0.6 0.8\n");
 
 			out.put(dir + "z/" + tryFn + ".mcfunction",
