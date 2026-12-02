@@ -41,6 +41,7 @@ public final class DatapackOps {
 	public static final int CLOCK_STATE = 12;
 	public static final int CLOCK_INSTALL = 13;
 	public static final int CLOCK_APPLY = 14;
+	public static final int STRUCT_SAVE = 15;
 
 	public static final int KIND_TREE = 0;
 	public static final int KIND_FILE = 1;
@@ -83,6 +84,7 @@ public final class DatapackOps {
 				case CLOCK_STATE -> reply(player, KIND_CLOCK, "", ClockOps.state(server, player));
 				case CLOCK_INSTALL -> installClock(player, server, root);
 				case CLOCK_APPLY -> reply(player, KIND_CLOCK, ClockOps.apply(server, player, payload.path(), payload.extra()), ClockOps.state(server, player));
+				case STRUCT_SAVE -> saveStructure(player, server, root, payload.path(), payload.extra());
 				default -> reply(player, KIND_ERR, payload.path(), "screen.bj_mapedit.file_op_failed");
 			}
 		} catch (CharacterCodingException e) {
@@ -90,6 +92,17 @@ public final class DatapackOps {
 		} catch (IOException | RuntimeException e) {
 			reply(player, KIND_ERR, payload.path(), "screen.bj_mapedit.file_op_failed");
 		}
+	}
+
+	private static void saveStructure(ServerPlayer player, MinecraftServer server, Path root, String token, String extra) throws IOException {
+		int split = extra == null ? -1 : extra.indexOf('\n');
+		if (split <= 0) {
+			reply(player, KIND_ERR, token, "screen.bj_mapedit.file_op_failed");
+			return;
+		}
+		StructOps.Result result = StructOps.save(server, player, root, extra.substring(0, split), extra.substring(split + 1));
+		if (result.error().isEmpty()) reply(player, KIND_OK, token, result.summary());
+		else reply(player, KIND_ERR, token, result.error());
 	}
 
 	private static String ruleValues(MinecraftServer server) {
