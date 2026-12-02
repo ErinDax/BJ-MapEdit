@@ -115,6 +115,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 	private int statusColor = OK;
 	private int madeScroll;
 	private int skillIdx;
+	private boolean descCut;
 
 	private int panelW;
 	private int panelH;
@@ -151,6 +152,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 	private EditBox nameField;
 	private EditBox chargeField;
 	private EditBox cdField;
+	private EditBox skillNameField;
 	private EditBox rangeField;
 	private EditBox powerField;
 	private EditBox particleField;
@@ -234,6 +236,11 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 			PropData.Skill sk = syncing ? null : curSkill();
 			if (sk != null) sk.cooldown = s;
 		});
+		skillNameField = field(64, "prop_skill_name_hint");
+		skillNameField.setResponder(s -> {
+			PropData.Skill sk = syncing ? null : curSkill();
+			if (sk != null) sk.name = s;
+		});
 		rangeField = field(3, null);
 		rangeField.setFilter(s -> s.matches(PropData.DIGITS_3));
 		rangeField.setResponder(s -> {
@@ -295,7 +302,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		topPos = Math.max(4, (this.height - panelH) / 2);
 		bodyY = topPos + UiTheme.HEADER_H + 6;
 		bodyH = panelH - UiTheme.HEADER_H - FOOTER_H - 10;
-		step = bodyH < 194 ? 18 : LINE;
+		step = bodyH < 214 ? 18 : LINE;
 		listX = leftPos + PAD;
 		rightX = listX + LIST_W + 10;
 		rightW = leftPos + panelW - PAD - rightX;
@@ -320,7 +327,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 	private void placeWidgets() {
 		int x1 = rightX + rightW;
 		put(newBtn, listX + 24, bodyY + 1, LIST_W - 24);
-		labelW = widest("prop_id", "prop_item", "prop_name", "prop_skills", "prop_interact", "prop_effect", "prop_range", "prop_radius", "prop_particle", "aj_skill_cmd");
+		labelW = widest("prop_id", "prop_item", "prop_name", "prop_skills", "prop_interact", "prop_effect", "prop_skill_name", "prop_range", "prop_radius", "prop_particle", "aj_skill_cmd");
 		fieldX = rightX + labelW + 6;
 		int y = bodyY;
 		int pvpW = widest("prop_pvp_on", "prop_pvp_off") + 12;
@@ -365,6 +372,8 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		effectY = y;
 		effectW = cdLabelX - 6 - fieldX;
 		y += step;
+		put(skillNameField, fieldX, y, x1 - fieldX);
+		y += step;
 		put(rangeField, fieldX, y, 28);
 		int pwrLw = widest("aj_skill_damage", "aj_skill_burst", "prop_heal_amt");
 		powerLabelX = fieldX + 28 + 8;
@@ -405,6 +414,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		if (sk != null) {
 			setText(chargeField, sk.charge);
 			setText(cdField, sk.cooldown);
+			setText(skillNameField, sk.name);
 			setText(rangeField, sk.range);
 			setText(powerField, sk.power);
 			setText(particleField, sk.particle);
@@ -428,6 +438,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		chargeField.visible = hasSkill && PropData.usesCharge(sk.interact);
 		consumeBtn.visible = hasSkill;
 		cdField.visible = hasSkill;
+		skillNameField.visible = hasSkill;
 		rangeField.visible = hasSkill;
 		powerField.visible = hasSkill && sk.effect != PropData.EFFECT_CUSTOM;
 		pierceBtn.visible = hasSkill && sk.effect == PropData.EFFECT_RING_LASER;
@@ -1011,6 +1022,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		drawCycleBox(g, effectX, effectY, effectW, I18n.get(K + "prop_ef_" + sk.effect), mouseX, mouseY);
 		label(g, sk.interact == PropData.INTERACT_RIGHT_HOLD ? "prop_interval" : "prop_cd", cdLabelX, effectY);
 		g.drawString(font, I18n.get(K + "aj_unit_tick"), cdField.getX() + cdField.getWidth() + 2, effectY + 4, UiTheme.cMuted(), false);
+		label(g, "prop_skill_name", rightX, skillNameField.getY());
 
 		int rY = rangeField.getY();
 		boolean radiusKind = sk.effect == PropData.EFFECT_NOVA || sk.effect == PropData.EFFECT_HEAL_SHIELD;
@@ -1031,9 +1043,12 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		int descY = cmdField.getY() + step;
 		List<FormattedCharSequence> lines = font.split(Component.translatable(K + "prop_ef_desc_" + sk.effect), rightW);
 		int maxBottom = bodyY + bodyH - 12;
+		int shown = 0;
 		for (int i = 0; i < lines.size() && descY + i * 11 + 9 <= maxBottom; i++) {
 			g.drawString(font, lines.get(i), rightX, descY + i * 11 + 2, UiTheme.cMuted(), false);
+			shown++;
 		}
+		descCut = shown < lines.size();
 	}
 
 	private void drawStatus(GuiGraphics g) {
@@ -1056,6 +1071,12 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 			return;
 		}
 		PropData.Skill sk = curSkill();
+		if (sk != null && descCut && hit(mouseX, mouseY, effectX, effectY, effectW, FIELD_H)) {
+			List<FormattedCharSequence> tip = new ArrayList<>(font.split(Component.translatable(K + "prop_ef_desc_" + sk.effect), Math.max(120, rightW)));
+			tip.add(Component.translatable(K + "aj_tip_cycle").getVisualOrderText());
+			g.setTooltipForNextFrame(font, tip, mouseX, mouseY);
+			return;
+		}
 		if (sk != null && (hit(mouseX, mouseY, interactX, interactY, interactW, FIELD_H)
 			|| hit(mouseX, mouseY, effectX, effectY, effectW, FIELD_H)
 			|| sk.effect == PropData.EFFECT_PROJECTILE && hit(mouseX, mouseY, projKindX, projKindY, projKindW, FIELD_H))) {

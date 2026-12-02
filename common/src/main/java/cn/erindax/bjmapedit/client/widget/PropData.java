@@ -81,6 +81,7 @@ public final class PropData {
 		public boolean pierce = false;
 		public String particle = "minecraft:end_rod";
 		public String command = "";
+		public String name = "";
 
 		public void applyInteractDefaults(int next) {
 			interact = Math.floorMod(next, INTERACT_COUNT);
@@ -149,6 +150,7 @@ public final class PropData {
 			e.addProperty("pierce", s.pierce);
 			e.addProperty("particle", s.particle);
 			e.addProperty("command", s.command);
+			if (!s.name.isEmpty()) e.addProperty("name", s.name);
 			arr.add(e);
 		}
 		o.add("skills", arr);
@@ -186,6 +188,7 @@ public final class PropData {
 					if (r.has("pierce")) s.pierce = r.get("pierce").getAsBoolean();
 					s.particle = r.get("particle").getAsString();
 					s.command = r.get("command").getAsString();
+					if (r.has("name")) s.name = r.get("name").getAsString();
 					d.skills.add(s);
 				}
 			}
