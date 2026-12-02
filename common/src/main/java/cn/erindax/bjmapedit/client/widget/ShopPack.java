@@ -37,12 +37,15 @@ public final class ShopPack {
 	private static final String HERE = CENTER + "as " + MARKER;
 	private static final String BIG_TAG = "bjshop.big";
 	private static final String BIG_BLOCK = "#bjshop:big";
+	private static final String ENDER_TAG = "bjshop.ender";
+	private static final String ENDER_VIEW = "bjshop.ev";
+	private static final String ENDER_BLOCK = "minecraft:ender_chest";
 	private static final String LOW = "positioned ^ ^ ^1 ";
 	private static final String[] FACINGS = {"north", "east", "south", "west"};
 	private static final String[] YAWS = {"90", "180", "-90", "0"};
 	private static final String[] TO_MAIN = {"~1 ~ ~", "~ ~ ~1", "~-1 ~ ~", "~ ~ ~-1"};
 	private static final String ROTATION = "data modify storage bjshop:tmp rot set from entity @s Rotation\n";
-	private static final String[] OPEN_STATS = {"open_chest", "trigger_trapped_chest", "open_barrel", "open_shulker_box"};
+	private static final String[] OPEN_STATS = {"open_chest", "trigger_trapped_chest", "open_barrel", "open_shulker_box", "open_enderchest"};
 
 	private ShopPack() {}
 
@@ -97,7 +100,8 @@ public final class ShopPack {
 		out.put(DATA_DIR + "bjshop/" + ShopCompat.BLOCK_TAGS + "/big.json", ShopCompat.BIG);
 		StringBuilder load = new StringBuilder("scoreboard objectives add bjshop dummy\n");
 		for (String name : new String[]{PAGE, ID, VIEW, PITCH, YAW}) load.append("scoreboard objectives add ").append(name).append(" dummy\n");
-		StringBuilder opened = new StringBuilder();
+		StringBuilder opened = new StringBuilder("scoreboard players set #es bjshop 0\n")
+			.append("execute if score @s ").append(OPENED).append(OPEN_STATS.length - 1).append(" matches 1.. run scoreboard players set #es bjshop 1\n");
 		StringBuilder tick = new StringBuilder("execute as @a store result score @s bjshop run clear @s ").append(ShopCompat.anyIcon()).append(" 0\n")
 			.append("execute as @a[scores={bjshop=1..}] at @s run function bjshop:detect\n")
 			.append(ShopCompat.DROPPED).append('\n')
@@ -115,9 +119,16 @@ public final class ShopPack {
 		StringBuilder refill = new StringBuilder("scoreboard players set #refill bjshop 0\n")
 			.append("execute as ").append(MARKER).append(BIG_TAG).append("] at @s unless block ~ ~ ~ ").append(BIG_BLOCK).append("[type=right] run function bjshop:unbind_at\n")
 			.append("execute as ").append(MARKER).append(BIG_TAG).append("] at @s ").append(LOW).append("unless block ~ ~ ~ ").append(BIG_BLOCK).append("[type=left] at @s run function bjshop:unbind_at\n")
+			.append("execute as ").append(MARKER).append(ENDER_TAG).append("] at @s unless block ~ ~ ~ ").append(ENDER_BLOCK).append(" run function bjshop:unbind_at\n")
+			.append("execute as ").append(MARKER).append(ANY_TAG).append(",tag=!").append(ENDER_TAG).append("] at @s if block ~ ~ ~ ").append(ENDER_BLOCK).append(" run function bjshop:unbind_at\n")
 			.append("execute as ").append(MARKER).append(ANY_TAG).append("] at @s unless block ~ ~ ~ #bjshop:boxes run kill @s\n");
 		StringBuilder rayHit = new StringBuilder("scoreboard players set #hit bjshop 1\n")
-			.append(HERE).append(ANY_TAG).append(",distance=..0.4,limit=1] at @s run function bjshop:reopen\n");
+			.append(HERE).append(ANY_TAG).append(",tag=!").append(ENDER_TAG).append(",distance=..0.4,limit=1] at @s run function bjshop:reopen\n")
+			.append(CENTER).append("if score #es bjshop matches 1 as ").append(MARKER).append(ENDER_TAG).append(",distance=..0.4,limit=1] at @s run function bjshop:ender_open\n");
+		StringBuilder enderClean = new StringBuilder();
+		for (int i = 0; i < ShopData.SLOTS; i++) {
+			enderClean.append("execute ").append(ShopCompat.enderIcon(i)).append(" run item replace entity @s enderchest.").append(i).append(" with minecraft:air\n");
+		}
 		StringBuilder unbind = new StringBuilder();
 		for (int i = 0; i < FACINGS.length; i++) {
 			String low = "execute if block ~ ~ ~ " + BIG_BLOCK + "[type=left,facing=" + FACINGS[i] + "] positioned " + TO_MAIN[i] + " run function bjshop:";
@@ -137,9 +148,11 @@ public final class ShopPack {
 		opened.append("scoreboard players set @s ").append(VIEW).append(" 0\n")
 			.append("tag @s add bjshop.me\n")
 			.append("scoreboard players set #hit bjshop 0\n")
+			.append("scoreboard players set #eo bjshop 0\n")
 			.append("scoreboard players set #ray bjshop 70\n")
 			.append("execute anchored eyes positioned ^ ^ ^ run function bjshop:ray\n")
 			.append("tag @s remove bjshop.me\n")
+			.append("execute if score #eo bjshop matches 0 if entity @s[tag=").append(ENDER_VIEW).append("] run function bjshop:ender_off\n")
 			.append(ROTATION)
 			.append("execute store result score @s ").append(PITCH).append(" run data get storage bjshop:tmp rot[1] 100\n")
 			.append("execute store result score @s ").append(YAW).append(" run data get storage bjshop:tmp rot[0] 100\n");
@@ -171,6 +184,15 @@ public final class ShopPack {
 				+ "scoreboard players operation @a[tag=bjshop.me] " + VIEW + " = #id bjshop\n"
 				+ "execute if score #others bjshop matches 0 unless score @s " + PAGE + " matches 0 run function bjshop:first\n");
 		out.put(functions + "first.mcfunction", "scoreboard players set @s " + PAGE + " 0\nfunction bjshop:fill_one\n");
+		out.put(functions + "ender_open.mcfunction",
+			"execute unless score @s " + ID + " matches 1.. run function bjshop:assign\n"
+				+ "scoreboard players operation @a[tag=bjshop.me] " + VIEW + " = @s " + ID + "\n"
+				+ "scoreboard players set @a[tag=bjshop.me] " + PAGE + " 0\n"
+				+ "tag @a[tag=bjshop.me] add " + ENDER_VIEW + "\n"
+				+ "scoreboard players set #eo bjshop 1\n"
+				+ "function bjshop:fill_one\n");
+		out.put(functions + "ender_off.mcfunction", "tag @s remove " + ENDER_VIEW + "\nfunction bjshop:ender_clean\n");
+		out.put(functions + "ender_clean.mcfunction", enderClean.toString());
 		out.put(functions + "assign.mcfunction", "scoreboard players add #next bjshop 1\nscoreboard players operation @s " + ID + " = #next bjshop\n");
 		out.put(functions + "unbind.mcfunction", unbind.toString());
 		out.put(functions + "unbind_at.mcfunction",
@@ -192,13 +214,15 @@ public final class ShopPack {
 		int size = shop.size();
 		int rows = size / 9;
 		boolean large = shop.large();
+		boolean ender = shop.ender();
 		String clean = "data remove block ~ ~ ~ Items[{" + ShopCompat.ICON_NBT + "}]\n";
 		StringBuilder detect = new StringBuilder();
-		StringBuilder fillAll = new StringBuilder(clean);
+		StringBuilder fillAll = new StringBuilder(ender ? "function bjshop:ender_clean\n" : clean);
 		if (large) fillAll.append("execute ").append(LOW).append("run ").append(clean);
 		fillAll.append("execute unless score @s ").append(PAGE).append(" matches 0..").append(pages - 1).append(" run scoreboard players set @s ").append(PAGE).append(" 0\n");
 		Set<String> objectives = new LinkedHashSet<>();
 		StringBuilder resetState = new StringBuilder();
+		StringBuilder defaults = new StringBuilder();
 		int[] groupInit = new int[ShopData.MAX_GROUP + 1];
 		Arrays.fill(groupInit, -2);
 		for (int p = 0; p < pages; p++) {
@@ -215,6 +239,7 @@ public final class ShopPack {
 						String tObj = toggleObj(id, p, i);
 						objectives.add(tObj);
 						resetState.append("scoreboard players set @s ").append(tObj).append(' ').append(s.defaultOn ? 1 : 0).append('\n');
+						if (ender) defaults.append("execute unless score @s ").append(tObj).append(" matches 0..1 run scoreboard players set @s ").append(tObj).append(' ').append(s.defaultOn ? 1 : 0).append('\n');
 					} else {
 						if (groupInit[s.group] == -2) groupInit[s.group] = -1;
 						if (s.defaultOn && groupInit[s.group] == -1) groupInit[s.group] = p * 100 + i;
@@ -227,6 +252,7 @@ public final class ShopPack {
 			String gObj = groupObj(id, g);
 			objectives.add(gObj);
 			resetState.append("scoreboard players set @s ").append(gObj).append(' ').append(groupInit[g]).append('\n');
+			if (ender) defaults.append("execute unless score @s ").append(gObj).append(" matches -1.. run scoreboard players set @s ").append(gObj).append(' ').append(groupInit[g]).append('\n');
 		}
 		out.put(dir + "reset_state.mcfunction", resetState.toString());
 
@@ -246,20 +272,17 @@ public final class ShopPack {
 				ShopData.Slot slot = slots[i];
 				int local = i % ShopData.SLOTS;
 				StringBuilder f = fill[i / 9];
+				String put = "item replace " + slotRef(ender, local) + " with ";
 				if (!slot.shown()) {
-					if (shop.lockHidden && shop.blankCmd > 0 && shop.isHidden(i)) {
-						f.append("execute ").append(ShopCompat.occupied(local)).append(" run summon minecraft:item ~ ~1 ~ ").append(ShopCompat.RETURNED_ITEM).append('\n');
-						f.append("execute as @e[type=minecraft:item,tag=bjshop.ret] run data modify entity @s Item set from block ~ ~ ~ Items[{Slot:").append(local).append("b}]\n");
-						f.append("tag @e[type=minecraft:item,tag=bjshop.ret] remove bjshop.ret\n");
+					if (!ender && shop.lockHidden && shop.blankCmd > 0 && shop.isHidden(i)) {
+						returnItem(f, false, local);
 						ItemStack blk = ShopCompat.blankIcon(shop.blankCmd, id, p, i);
 						icons.add(blk);
-						f.append("item replace block ~ ~ ~ container.").append(local).append(" with ").append(ShopCompat.itemArg(blk)).append(" 1\n");
+						f.append(put).append(ShopCompat.itemArg(blk)).append(" 1\n");
 					}
 					continue;
 				}
-				f.append("execute ").append(ShopCompat.occupied(local)).append(" run summon minecraft:item ~ ~1 ~ ").append(ShopCompat.RETURNED_ITEM).append('\n');
-				f.append("execute as @e[type=minecraft:item,tag=bjshop.ret] run data modify entity @s Item set from block ~ ~ ~ Items[{Slot:").append(local).append("b}]\n");
-				f.append("tag @e[type=minecraft:item,tag=bjshop.ret] remove bjshop.ret\n");
+				returnItem(f, ender, local);
 
 				ItemStack baseIcon = icon(shop, p, i);
 				if (slot.type == ShopData.CYCLE) {
@@ -270,7 +293,7 @@ public final class ShopPack {
 					for (int k = 0; k < cycIcons.size(); k++) {
 						ItemStack ci = cycIcons.get(k);
 						f.append("execute if score @s ").append(cObj).append(" matches ").append(k)
-							.append(" run item replace block ~ ~ ~ container.").append(local).append(" with ").append(ShopCompat.itemArg(ci)).append(' ').append(ci.getCount()).append('\n');
+							.append(" run ").append(put).append(ShopCompat.itemArg(ci)).append(' ').append(ci.getCount()).append('\n');
 					}
 				} else if (slot.type == ShopData.SELECT) {
 					ItemStack offIcon = selectIcon(shop, p, i, false);
@@ -279,17 +302,17 @@ public final class ShopPack {
 					icons.add(onIcon);
 					if (slot.group <= 0) {
 						String tObj = toggleObj(id, p, i);
-						f.append("execute unless score @s ").append(tObj).append(" matches 1 run item replace block ~ ~ ~ container.").append(local).append(" with ").append(ShopCompat.itemArg(offIcon)).append(' ').append(offIcon.getCount()).append('\n');
-						f.append("execute if score @s ").append(tObj).append(" matches 1 run item replace block ~ ~ ~ container.").append(local).append(" with ").append(ShopCompat.itemArg(onIcon)).append(' ').append(onIcon.getCount()).append('\n');
+						f.append("execute unless score @s ").append(tObj).append(" matches 1 run ").append(put).append(ShopCompat.itemArg(offIcon)).append(' ').append(offIcon.getCount()).append('\n');
+						f.append("execute if score @s ").append(tObj).append(" matches 1 run ").append(put).append(ShopCompat.itemArg(onIcon)).append(' ').append(onIcon.getCount()).append('\n');
 					} else {
 						String gObj = groupObj(id, slot.group);
 						int key = p * 100 + i;
-						f.append("execute unless score @s ").append(gObj).append(" matches ").append(key).append(" run item replace block ~ ~ ~ container.").append(local).append(" with ").append(ShopCompat.itemArg(offIcon)).append(' ').append(offIcon.getCount()).append('\n');
-						f.append("execute if score @s ").append(gObj).append(" matches ").append(key).append(" run item replace block ~ ~ ~ container.").append(local).append(" with ").append(ShopCompat.itemArg(onIcon)).append(' ').append(onIcon.getCount()).append('\n');
+						f.append("execute unless score @s ").append(gObj).append(" matches ").append(key).append(" run ").append(put).append(ShopCompat.itemArg(offIcon)).append(' ').append(offIcon.getCount()).append('\n');
+						f.append("execute if score @s ").append(gObj).append(" matches ").append(key).append(" run ").append(put).append(ShopCompat.itemArg(onIcon)).append(' ').append(onIcon.getCount()).append('\n');
 					}
 				} else {
 					icons.add(baseIcon);
-					f.append("item replace block ~ ~ ~ container.").append(local).append(" with ").append(ShopCompat.itemArg(baseIcon)).append(' ').append(baseIcon.getCount()).append('\n');
+					f.append(put).append(ShopCompat.itemArg(baseIcon)).append(' ').append(baseIcon.getCount()).append('\n');
 				}
 
 				if (!slot.clickable()) continue;
@@ -333,19 +356,21 @@ public final class ShopPack {
 		String kill = "align xyz run kill " + MARKER + ANY_TAG + ",dx=0,dy=0,dz=0]\n";
 		StringBuilder bind = new StringBuilder("execute ").append(kill);
 		if (large) bind.append("execute ").append(LOW).append(kill);
-		Component customTitle = ShopCompat.customTitleComponent(shop);
-		if (customTitle == null) {
-			bind.append(ShopCompat.CLEAR_NAME).append('\n');
-		} else {
-			bind.append("data modify block ~ ~ ~ CustomName set value ")
-				.append(ShopCompat.nameNbt(customTitle)).append('\n');
+		if (!ender) {
+			Component customTitle = ShopCompat.customTitleComponent(shop);
+			if (customTitle == null) {
+				bind.append(ShopCompat.CLEAR_NAME).append('\n');
+			} else {
+				bind.append("data modify block ~ ~ ~ CustomName set value ")
+					.append(ShopCompat.nameNbt(customTitle)).append('\n');
+			}
 		}
 		if (large) bind.append("execute ").append(LOW).append("run ").append(ShopCompat.CLEAR_NAME).append('\n');
 		bind.append("execute align xyz run summon minecraft:marker ~0.5 ~0.5 ~0.5 {Tags:[\"").append(ANY_TAG).append("\",\"").append(shopTag(id))
-			.append(large ? "\",\"" + BIG_TAG : "").append("\"]}\n");
+			.append(large ? "\",\"" + BIG_TAG : ender ? "\",\"" + ENDER_TAG : "").append("\"]}\n");
 		if (large) bind.append(HERE).append(shopTag(id)).append(",distance=..0.4] run tp @s ~ ~ ~ ~ ~\n");
 		bind.append(marker).append("bjshop:assign\n");
-		bind.append(marker).append(function(id, "reset_state")).append('\n');
+		if (!ender) bind.append(marker).append(function(id, "reset_state")).append('\n');
 		bind.append(marker).append(function(id, "fill")).append('\n');
 		String block = "minecraft:" + shop.block();
 		StringBuilder place = new StringBuilder();
@@ -368,16 +393,44 @@ public final class ShopPack {
 		place.append("function ").append(function(id, "bind")).append('\n');
 		out.put(dir + "init.mcfunction", init.toString());
 		out.put(dir + "detect.mcfunction", detect.toString());
-		String big = " entity @s[tag=" + BIG_TAG + "] run function ";
-		out.put(dir + "fill.mcfunction", "execute " + (large ? "unless" : "if") + big + "bjshop:unbind_at\n"
-			+ "execute " + (large ? "if" : "unless") + big + function(id, "fill_at") + "\n");
-		out.put(dir + "fill_at.mcfunction", fillAll.toString());
+		if (ender) {
+			out.put(dir + "fill.mcfunction", "execute if entity @s[tag=!" + ENDER_TAG + "] run function bjshop:unbind_at\n"
+				+ "execute if entity @s[tag=" + ENDER_TAG + "] run function " + function(id, "fill_view") + "\n");
+			out.put(dir + "fill_view.mcfunction", "scoreboard players operation #id bjshop = @s " + ID + "\n"
+				+ "execute as @a[scores={" + VIEW + "=1..}] if score @s " + VIEW + " = #id bjshop at @s run function " + function(id, "fill_at") + "\n");
+		} else if (large) {
+			String big = " entity @s[tag=" + BIG_TAG + "] run function ";
+			out.put(dir + "fill.mcfunction", "execute unless" + big + "bjshop:unbind_at\n"
+				+ "execute if" + big + function(id, "fill_at") + "\n");
+		} else {
+			out.put(dir + "fill.mcfunction", "execute if entity @s[tag=" + BIG_TAG + "] run function bjshop:unbind_at\n"
+				+ "execute if entity @s[tag=" + ENDER_TAG + "] run function bjshop:unbind_at\n"
+				+ "execute if entity @s[tag=!" + BIG_TAG + ",tag=!" + ENDER_TAG + "] run function " + function(id, "fill_at") + "\n");
+		}
+		out.put(dir + "fill_at.mcfunction", defaults.toString() + fillAll);
 		out.put(dir + "place.mcfunction", place.toString());
 		ShopCompat.shopFiles(id, icons, out);
 		return out;
 	}
 
+	private static String slotRef(boolean ender, int slot) {
+		return (ender ? "entity @s enderchest." : "block ~ ~ ~ container.") + slot;
+	}
+
+	private static void returnItem(StringBuilder f, boolean ender, int slot) {
+		if (ender) {
+			String has = "execute " + ShopCompat.enderOccupied(slot) + " run ";
+			f.append(has).append("summon minecraft:item ~ ~1 ~ ").append(ShopCompat.RETURNED_ITEM).append('\n');
+			f.append(has).append("data modify entity @e[type=minecraft:item,tag=bjshop.ret,limit=1] Item set from entity @s EnderItems[{Slot:").append(slot).append("b}]\n");
+		} else {
+			f.append("execute ").append(ShopCompat.occupied(slot)).append(" run summon minecraft:item ~ ~1 ~ ").append(ShopCompat.RETURNED_ITEM).append('\n');
+			f.append("execute as @e[type=minecraft:item,tag=bjshop.ret] run data modify entity @s Item set from block ~ ~ ~ Items[{Slot:").append(slot).append("b}]\n");
+		}
+		f.append("tag @e[type=minecraft:item,tag=bjshop.ret] remove bjshop.ret\n");
+	}
+
 	private static String markerWhere(ShopData shop, int page, int index, String mark) {
+		if (shop.ender()) return "if entity @s[scores={" + PAGE + '=' + page + "}] " + ShopCompat.enderMissing(index, mark) + " run ";
 		return "as " + MARKER + shopTag(shop.id) + ",scores={" + PAGE + '=' + page + "},distance=..10] at @s "
 			+ (index >= ShopData.SLOTS ? LOW : "") + ShopCompat.missing(index % ShopData.SLOTS, mark) + " run ";
 	}

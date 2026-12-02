@@ -587,7 +587,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		show(offCommandField, selType && s.group <= 0);
 		show(amountField, editing);
 		if (editing) put(amountField, rightX + rightW - 66, priceTop + (editingPrice - priceScroll) * ROW_H, 36);
-		show(titleField, shopTab);
+		show(titleField, shopTab && !shop.ender());
 		show(idField, shopTab);
 		show(containerBtn, shopTab);
 		show(soundBtn, shopTab);
@@ -1290,7 +1290,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	private static boolean isBox(BlockState state) {
-		return state.is(Blocks.CHEST) || state.is(Blocks.TRAPPED_CHEST) || state.is(Blocks.BARREL) || state.getBlock() instanceof ShulkerBoxBlock;
+		return state.is(Blocks.CHEST) || state.is(Blocks.TRAPPED_CHEST) || state.is(Blocks.BARREL) || state.getBlock() instanceof ShulkerBoxBlock || state.is(Blocks.ENDER_CHEST);
 	}
 
 	private static String at(BlockPos pos) {
@@ -1314,6 +1314,11 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		boolean paired = existing && state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE;
 		if (existing && paired != shop.large()) {
 			error(K + (paired ? "shop_double_chest" : "shop_need_double"));
+			return;
+		}
+		boolean enderBlock = state.is(Blocks.ENDER_CHEST);
+		if (existing && enderBlock != shop.ender()) {
+			error(K + (enderBlock ? "shop_is_ender" : "shop_need_ender"));
 			return;
 		}
 		BlockPos pos = existing ? hit.getBlockPos() : hit.getBlockPos().relative(hit.getDirection());
@@ -1482,6 +1487,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	private Component chestTitle() {
+		if (shop.ender()) return Component.translatable("container.enderchest");
 		if (!shop.title.isBlank()) return SectionText.toComponent(shop.title, Style.EMPTY);
 		if (shop.container.equals("barrel")) return Component.translatable("container.barrel");
 		if (shop.container.equals("shulker_box")) return Component.translatable("container.shulkerBox");
@@ -1855,6 +1861,9 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		for (int i = 0; i < SHOP_LABELS.length; i++) {
 			UiTheme.label(g, font, I18n.get(K + SHOP_LABELS[i]), rightX, contentY + 4 + i * 20);
 		}
+		if (shop.ender()) {
+			UiTheme.clipLabel(g, font, I18n.get(K + "shop_name_ender"), titleField.getX() + 4, contentY + 4, titleField.getWidth() - 4, UiTheme.cMuted());
+		}
 	}
 
 	private void drawShops(GuiGraphics g, int mouseX, int mouseY) {
@@ -1948,7 +1957,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		int top = 17 + viewRows * 18;
 		g.blit(CHEST, chestX, chestY, 0, 0, CHEST_W, top);
 		g.blit(CHEST, chestX, chestY + top, 0, 126, CHEST_W, 96);
-		if (guiPreviewId != null) {
+		if (guiPreviewId != null && !shop.ender()) {
 			RenderSystem.enableBlend();
 			RenderSystem.defaultBlendFunc();
 			if (shop.large()) {
@@ -1994,7 +2003,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 
 	private ItemStack drawChest(GuiGraphics g, int mouseX, int mouseY) {
 		blitChest(g);
-		if (!shop.title.isBlank() || (shop.guiFont.isBlank() && shop.draftGuiPixels == null)) {
+		if (shop.ender() || !shop.title.isBlank() || (shop.guiFont.isBlank() && shop.draftGuiPixels == null)) {
 			g.enableScissor(chestX + 8, chestY + 4, pageBtnX(0) - 3, chestY + 16);
 			g.drawString(font, chestTitle(), chestX + 8, chestY + 6, INK, false);
 			g.disableScissor();
@@ -2027,7 +2036,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 			if (type != ShopData.EMPTY) {
 				g.fill(x, y, x + 5, y + 5, 0xFF1B1F23);
 				g.fill(x, y, x + 4, y + 4, TYPE_COLORS[type]);
-			} else if (shop.isHidden(i)) {
+			} else if (!shop.ender() && shop.isHidden(i)) {
 				g.fill(x, y, x + 4, y + 4, 0x906E7681);
 			}
 			if (i != sel) continue;
@@ -2154,7 +2163,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		if (hit(mouseX, mouseY, chestX + 8, chestY + 4, pageBtnX(0) - 3 - chestX - 8, 12)) {
 			UiTheme.playClick();
 			setTab(TAB_SHOP);
-			setFocused(titleField);
+			if (!shop.ender()) setFocused(titleField);
 			return true;
 		}
 		int tabIndex = tabAt(mouseX, mouseY);

@@ -185,6 +185,7 @@ public class ShopPaintScreen extends Screen {
 		this.shop = shop;
 		this.slotIndex = Mth.clamp(slotIndex, 0, shop.size() - 1);
 		this.initialDrop = droppedFile;
+		if (shop.ender()) mode = MODE_BTN;
 	}
 
 	@Override
@@ -1059,7 +1060,7 @@ public class ShopPaintScreen extends Screen {
 	}
 
 	private void drawTopBar(GuiGraphics g, int mx, int my) {
-		UiTheme.drawButton(g, font, Component.translatable(K + "sp_mode_gui"), leftColX, topBarY + 1, 54, 15, hit(mx, my, leftColX, topBarY + 1, 54, 15), true, mode == MODE_GUI);
+		UiTheme.drawButton(g, font, Component.translatable(K + "sp_mode_gui"), leftColX, topBarY + 1, 54, 15, hit(mx, my, leftColX, topBarY + 1, 54, 15), !shop.ender(), mode == MODE_GUI);
 		UiTheme.drawButton(g, font, Component.translatable(K + "sp_mode_btn"), leftColX + 56, topBarY + 1, 54, 15, hit(mx, my, leftColX + 56, topBarY + 1, 54, 15), true, mode == MODE_BTN);
 
 		boolean canCycle = packs.size() > 1;
@@ -1421,6 +1422,7 @@ public class ShopPaintScreen extends Screen {
 
 		if (button == 0) {
 			if (hit(mx, my, leftColX, topBarY + 1, 54, 15)) {
+				if (shop.ender()) return true;
 				UiTheme.playClick();
 				switchMode(MODE_GUI);
 				return true;
