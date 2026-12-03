@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.mixin;
 
+import cn.erindax.bjmapedit.client.widget.CameraTool;
 import cn.erindax.bjmapedit.client.widget.StructWand;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,7 +17,7 @@ public abstract class MinecraftWandMixin {
 
 	@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
 	private void mapedit$wandUse(CallbackInfo ci) {
-		if (StructWand.onUse((Minecraft) (Object) this)) {
+		if (StructWand.onUse((Minecraft) (Object) this) || CameraTool.onUse((Minecraft) (Object) this)) {
 			this.rightClickDelay = 4;
 			ci.cancel();
 		}

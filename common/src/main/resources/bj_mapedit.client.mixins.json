@@ -16,7 +16,8 @@
     "CommandSuggestionsListMixin",
     "AdventureModePredicateAccessor",
     "ItemEnchantmentsAccessor",
-    "MinecraftWandMixin"
+    "MinecraftWandMixin",
+    "LocalPlayerCamWandMixin"
   ],
   "injectors": {
     "defaultRequire": 1
