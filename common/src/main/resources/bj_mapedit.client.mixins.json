@@ -16,7 +16,8 @@
     "CommandSuggestionsMixin",
     "CommandSuggestionsListMixin",
     "ContainerBlankSlotMixin",
-    "MinecraftWandMixin"
+    "MinecraftWandMixin",
+    "LocalPlayerCamWandMixin"
   ],
   "injectors": {
     "defaultRequire": 1
