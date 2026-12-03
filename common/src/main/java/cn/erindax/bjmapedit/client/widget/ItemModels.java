@@ -140,6 +140,10 @@ public final class ItemModels {
 	}
 
 	public static void put(Path pack, Item item, int cmd, String model) throws IOException {
+		put(pack, item, cmd, model, null);
+	}
+
+	public static void put(Path pack, Item item, int cmd, String model, JsonArray tints) throws IOException {
 		Path file = mappingFile(pack, item);
 		JsonObject root = readJson(file);
 		if (root == null) {
@@ -163,6 +167,7 @@ public final class ItemModels {
 		JsonObject ref = new JsonObject();
 		ref.addProperty("type", "minecraft:model");
 		ref.addProperty("model", model);
+		if (tints != null) ref.add("tints", tints);
 		entry.add("model", ref);
 		list.add(entry);
 		writeEntries(file, root, dispatch, list);

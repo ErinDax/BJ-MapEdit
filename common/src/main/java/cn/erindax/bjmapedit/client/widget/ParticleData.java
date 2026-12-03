@@ -43,7 +43,30 @@ public final class ParticleData {
 	public static final int FACE_FULL = 2;
 	public static final int FACE_COUNT = 3;
 
-	public static final int TEMPLATE_COUNT = 9;
+	public static final int RENDER_PARTICLE = 0;
+	public static final int RENDER_SPRITE = 1;
+	public static final int RENDER_BLOCK = 2;
+	public static final int RENDER_COUNT = 3;
+
+	public static final int ORIENT_CAMERA = 0;
+	public static final int ORIENT_UPRIGHT = 1;
+	public static final int ORIENT_FLAT = 2;
+	public static final int ORIENT_FACE = 3;
+	public static final int ORIENT_COUNT = 4;
+
+	public static final int MOVE_NONE = 0;
+	public static final int MOVE_OUT = 1;
+	public static final int MOVE_UP = 2;
+	public static final int MOVE_DOWN = 3;
+	public static final int MOVE_FORWARD = 4;
+	public static final int MOVE_COUNT = 5;
+
+	public static final int FRAMES_ONCE = 0;
+	public static final int FRAMES_LOOP = 1;
+	public static final int FRAMES_RANDOM = 2;
+	public static final int FRAMES_COUNT = 3;
+
+	public static final int TEMPLATE_COUNT = 15;
 
 	public static final String NUM_PAT = "-?[0-9.]{0,8}";
 	public static final String DIGITS_5 = "\\d{0,5}";
@@ -106,6 +129,53 @@ public final class ParticleData {
 		public String duration = "1";
 		public String interval = "1";
 		public String text = "";
+		public int render = RENDER_PARTICLE;
+		public String sprite = "slash";
+		public int orient = ORIENT_CAMERA;
+		public int frameMode = FRAMES_ONCE;
+		public String frameTicks = "2";
+		public String life = "12";
+		public String scale0 = "1";
+		public String scale1 = "1";
+		public String roll0 = "0";
+		public String roll1 = "0";
+		public int move = MOVE_NONE;
+		public String moveDist = "1";
+		public boolean fade = true;
+
+		public boolean pixel() {
+			return render != RENDER_PARTICLE;
+		}
+
+		public boolean usesParticleId() {
+			return render == RENDER_PARTICLE && shape != SHAPE_COMMANDS;
+		}
+
+		public void setRender(int next) {
+			render = Math.floorMod(next, RENDER_COUNT);
+			if (pixel() && !pixelShape(shape)) applyShapeDefaults(SHAPE_RING);
+			if (pixel() && shape == SHAPE_SPREAD) spreadDefaults();
+			if (render == RENDER_SPRITE) {
+				PixelSprites.Def d = PixelSprites.def(sprite);
+				if (d != null) frameMode = d.mode();
+			}
+		}
+
+		public void cycleShape(int dir) {
+			int next = shape;
+			for (int i = 0; i < SHAPE_COUNT; i++) {
+				next = Math.floorMod(next + dir, SHAPE_COUNT);
+				if (!pixel() || pixelShape(next)) break;
+			}
+			applyShapeDefaults(next);
+		}
+
+		private void spreadDefaults() {
+			sx = "1";
+			sy = "0.5";
+			sz = "1";
+			count = "8";
+		}
 
 		public void applyShapeDefaults(int next) {
 			shape = Math.floorMod(next, SHAPE_COUNT);
@@ -125,6 +195,7 @@ public final class ParticleData {
 				count = "1";
 				speed = "0";
 			}
+			if (pixel() && shape == SHAPE_SPREAD) spreadDefaults();
 		}
 
 		public Layer copy() {
@@ -154,8 +225,25 @@ public final class ParticleData {
 			l.duration = duration;
 			l.interval = interval;
 			l.text = text;
+			l.render = render;
+			l.sprite = sprite;
+			l.orient = orient;
+			l.frameMode = frameMode;
+			l.frameTicks = frameTicks;
+			l.life = life;
+			l.scale0 = scale0;
+			l.scale1 = scale1;
+			l.roll0 = roll0;
+			l.roll1 = roll1;
+			l.move = move;
+			l.moveDist = moveDist;
+			l.fade = fade;
 			return l;
 		}
+	}
+
+	public static boolean pixelShape(int shape) {
+		return shape != SHAPE_BURST && shape != SHAPE_FOUNTAIN && shape != SHAPE_COMMANDS;
 	}
 
 	public static boolean validId(String id) {
@@ -341,6 +429,221 @@ public final class ParticleData {
 				layers.add(a);
 				layers.add(b);
 			}
+			case 9 -> {
+				anchor = AT_EYES;
+				startCmd = "playsound minecraft:entity.player.attack.sweep player @a ~ ~ ~ 0.8 1.2";
+				Layer a = pixel(RENDER_SPRITE, "slash", SHAPE_SPREAD);
+				single(a);
+				a.face = FACE_FULL;
+				a.oy = "-0.3";
+				a.oz = "1.6";
+				a.orient = ORIENT_FACE;
+				a.color = "#5FE8FF";
+				a.frameTicks = "1";
+				a.life = "7";
+				look(a, "3", "3.6", "-20", "-20");
+				a.move = MOVE_FORWARD;
+				a.moveDist = "0.8";
+				Layer b = a.copy();
+				b.color = "#B8F6FF";
+				b.oy = "-0.1";
+				b.delay = "3";
+				look(b, "2.6", "3", "160", "160");
+				Layer c = pixel(RENDER_SPRITE, "spark", SHAPE_SPREAD);
+				c.face = FACE_FULL;
+				c.oy = "-0.3";
+				c.oz = "1.8";
+				c.sx = "1.2";
+				c.sy = "0.6";
+				c.sz = "0.3";
+				c.count = "6";
+				c.color = "#C8FFFF";
+				c.frameTicks = "1";
+				c.life = "8";
+				c.delay = "1";
+				look(c, "0.4", "0.1", "0", "0");
+				c.move = MOVE_OUT;
+				c.moveDist = "0.6";
+				layers.add(a);
+				layers.add(b);
+				layers.add(c);
+			}
+			case 10 -> {
+				startCmd = "playsound minecraft:entity.generic.explode player @a ~ ~ ~ 0.6 1.6";
+				Layer a = pixel(RENDER_SPRITE, "ring", SHAPE_SPREAD);
+				single(a);
+				a.oy = "0.1";
+				a.orient = ORIENT_FLAT;
+				a.color = "#E8E8E8";
+				a.life = "12";
+				look(a, "0.5", "7", "0", "0");
+				Layer b = pixel(RENDER_SPRITE, "puff", SHAPE_RING, "1", "10", "0");
+				b.oy = "0.3";
+				b.color = "#C8C8C8";
+				b.frameTicks = "3";
+				b.life = "15";
+				look(b, "0.9", "1.4", "0", "0");
+				b.move = MOVE_OUT;
+				b.moveDist = "1.6";
+				Layer c = pixel(RENDER_BLOCK, "slash", SHAPE_SPHERE, "0.6", "16");
+				c.oy = "0.6";
+				c.color = "#FFFFFF";
+				c.color2 = "#A0A0A0";
+				c.life = "14";
+				look(c, "0.12", "0.04", "0", "0");
+				c.move = MOVE_OUT;
+				c.moveDist = "2.2";
+				layers.add(a);
+				layers.add(b);
+				layers.add(c);
+			}
+			case 11 -> {
+				Layer a = pixel(RENDER_SPRITE, "ring", SHAPE_SPREAD);
+				single(a);
+				a.oy = "0.08";
+				a.orient = ORIENT_FLAT;
+				a.color = "#D01818";
+				a.life = "16";
+				look(a, "1", "11", "0", "0");
+				Layer b = a.copy();
+				b.oy = "0.1";
+				b.color = "#FF6060";
+				b.delay = "3";
+				b.life = "14";
+				look(b, "0.5", "8", "0", "0");
+				Layer c = pixel(RENDER_SPRITE, "splat", SHAPE_SPREAD);
+				c.oy = "0.05";
+				c.sx = "3.5";
+				c.sy = "0";
+				c.sz = "3.5";
+				c.count = "22";
+				c.orient = ORIENT_FLAT;
+				c.color = "#B00000";
+				c.life = "30";
+				c.delay = "2";
+				look(c, "0.6", "0.6", "0", "0");
+				Layer e = pixel(RENDER_BLOCK, "slash", SHAPE_SPREAD);
+				e.oy = "0.6";
+				e.sx = "2.5";
+				e.sy = "0.5";
+				e.sz = "2.5";
+				e.count = "20";
+				e.color = "#FF2020";
+				e.color2 = "#600000";
+				e.life = "16";
+				look(e, "0.15", "0.05", "0", "0");
+				e.move = MOVE_UP;
+				e.moveDist = "1.2";
+				layers.add(a);
+				layers.add(b);
+				layers.add(c);
+				layers.add(e);
+			}
+			case 12 -> {
+				startCmd = "playsound minecraft:entity.generic.explode player @a ~ ~ ~ 0.7 0.7";
+				Layer a = pixel(RENDER_SPRITE, "crack", SHAPE_SPREAD);
+				single(a);
+				a.oy = "0.03";
+				a.orient = ORIENT_FLAT;
+				a.color = "#3A3028";
+				a.life = "40";
+				look(a, "3.2", "3.2", "0", "0");
+				Layer b = pixel(RENDER_SPRITE, "burst", SHAPE_SPREAD);
+				single(b);
+				b.oy = "0.4";
+				b.color = "#FFD27A";
+				b.frameTicks = "2";
+				b.life = "10";
+				look(b, "1.6", "2.4", "0", "0");
+				Layer c = pixel(RENDER_SPRITE, "puff", SHAPE_RING, "1.4", "12", "0");
+				c.oy = "0.2";
+				c.color = "#9C8E7E";
+				c.frameTicks = "3";
+				c.life = "15";
+				look(c, "0.8", "1.6", "0", "0");
+				c.move = MOVE_OUT;
+				c.moveDist = "1.2";
+				Layer e = pixel(RENDER_BLOCK, "slash", SHAPE_RING, "0.8", "14", "0");
+				e.oy = "0.3";
+				e.color = "#6E5A44";
+				e.color2 = "#3A3028";
+				e.life = "14";
+				look(e, "0.14", "0.08", "0", "0");
+				e.move = MOVE_UP;
+				e.moveDist = "1.5";
+				layers.add(a);
+				layers.add(b);
+				layers.add(c);
+				layers.add(e);
+			}
+			case 13 -> {
+				startCmd = "playsound minecraft:entity.generic.explode player @a ~ ~ ~ 1 1";
+				Layer a = pixel(RENDER_SPRITE, "burst", SHAPE_SPREAD);
+				single(a);
+				a.oy = "1";
+				a.color = "#FF9A2E";
+				a.frameTicks = "2";
+				a.life = "10";
+				look(a, "2", "3.5", "0", "0");
+				Layer b = pixel(RENDER_SPRITE, "orb", SHAPE_SPREAD);
+				single(b);
+				b.oy = "1";
+				b.color = "#FFE27A";
+				b.life = "6";
+				look(b, "2.5", "0.5", "0", "0");
+				Layer c = pixel(RENDER_BLOCK, "slash", SHAPE_SPHERE, "0.5", "30");
+				c.oy = "1";
+				c.color = "#FFB040";
+				c.color2 = "#802000";
+				c.life = "18";
+				look(c, "0.18", "0.05", "0", "0");
+				c.move = MOVE_OUT;
+				c.moveDist = "2.8";
+				Layer e = pixel(RENDER_SPRITE, "puff", SHAPE_SPHERE, "0.8", "8");
+				e.oy = "1";
+				e.color = "#6A6A6A";
+				e.frameTicks = "4";
+				e.life = "20";
+				e.delay = "3";
+				look(e, "1.2", "2", "0", "0");
+				e.move = MOVE_UP;
+				e.moveDist = "0.8";
+				layers.add(a);
+				layers.add(b);
+				layers.add(c);
+				layers.add(e);
+			}
+			case 14 -> {
+				follow = true;
+				loop = true;
+				Layer a = pixel(RENDER_SPRITE, "spark", SHAPE_SPREAD);
+				a.oy = "1.2";
+				a.sx = "1.2";
+				a.sy = "1";
+				a.sz = "1.2";
+				a.count = "4";
+				a.color = "#FFF3A0";
+				a.life = "16";
+				a.duration = "40";
+				a.interval = "8";
+				look(a, "0.5", "0.2", "0", "0");
+				Layer b = pixel(RENDER_BLOCK, "slash", SHAPE_SPREAD);
+				b.oy = "1";
+				b.sx = "1";
+				b.sy = "1";
+				b.sz = "1";
+				b.count = "3";
+				b.color = "#FFFFFF";
+				b.color2 = "#FFE080";
+				b.life = "20";
+				b.duration = "40";
+				b.interval = "5";
+				look(b, "0.08", "0.02", "0", "0");
+				b.move = MOVE_UP;
+				b.moveDist = "0.6";
+				layers.add(a);
+				layers.add(b);
+			}
 			default -> {
 				Layer a = layer("minecraft:firework", SHAPE_BURST, "60", "0.35", "0.2");
 				a.oy = "3";
@@ -354,6 +657,31 @@ public final class ParticleData {
 				layers.add(b);
 			}
 		}
+	}
+
+	private static Layer pixel(int render, String sprite, int shape, String... params) {
+		Layer l = new Layer();
+		l.render = render;
+		l.sprite = sprite;
+		l.applyShapeDefaults(shape);
+		for (int i = 0; i < params.length && i < l.params.length; i++) l.params[i] = params[i];
+		PixelSprites.Def d = PixelSprites.def(sprite);
+		if (d != null) l.frameMode = d.mode();
+		return l;
+	}
+
+	private static void single(Layer l) {
+		l.sx = "0";
+		l.sy = "0";
+		l.sz = "0";
+		l.count = "1";
+	}
+
+	private static void look(Layer l, String s0, String s1, String r0, String r1) {
+		l.scale0 = s0;
+		l.scale1 = s1;
+		l.roll0 = r0;
+		l.roll1 = r1;
 	}
 
 	private static Layer layer(String particle, int shape, String... params) {
@@ -405,6 +733,21 @@ public final class ParticleData {
 			e.addProperty("duration", l.duration);
 			e.addProperty("interval", l.interval);
 			e.addProperty("text", l.text);
+			if (l.pixel()) {
+				e.addProperty("render", l.render);
+				e.addProperty("sprite", l.sprite);
+				e.addProperty("orient", l.orient);
+				e.addProperty("frameMode", l.frameMode);
+				e.addProperty("frameTicks", l.frameTicks);
+				e.addProperty("life", l.life);
+				e.addProperty("scale0", l.scale0);
+				e.addProperty("scale1", l.scale1);
+				e.addProperty("roll0", l.roll0);
+				e.addProperty("roll1", l.roll1);
+				e.addProperty("move", l.move);
+				e.addProperty("moveDist", l.moveDist);
+				e.addProperty("fade", l.fade);
+			}
 			arr.add(e);
 		}
 		o.add("layers", arr);
@@ -463,6 +806,23 @@ public final class ParticleData {
 					l.duration = str(e, "duration", "1");
 					l.interval = str(e, "interval", "1");
 					l.text = str(e, "text", "");
+					l.render = clamp(num(e, "render", RENDER_PARTICLE), RENDER_COUNT);
+					if (l.pixel()) {
+						if (!pixelShape(l.shape)) l.shape = SHAPE_RING;
+						l.anim = animatable(l.shape) ? l.anim : ANIM_NONE;
+						l.sprite = str(e, "sprite", l.sprite);
+						l.orient = clamp(num(e, "orient", ORIENT_CAMERA), ORIENT_COUNT);
+						l.frameMode = clamp(num(e, "frameMode", FRAMES_ONCE), FRAMES_COUNT);
+						l.frameTicks = str(e, "frameTicks", l.frameTicks);
+						l.life = str(e, "life", l.life);
+						l.scale0 = str(e, "scale0", l.scale0);
+						l.scale1 = str(e, "scale1", l.scale1);
+						l.roll0 = str(e, "roll0", l.roll0);
+						l.roll1 = str(e, "roll1", l.roll1);
+						l.move = clamp(num(e, "move", MOVE_NONE), MOVE_COUNT);
+						l.moveDist = str(e, "moveDist", l.moveDist);
+						l.fade = flag(e, "fade", true);
+					}
 					d.layers.add(l);
 				}
 			}
