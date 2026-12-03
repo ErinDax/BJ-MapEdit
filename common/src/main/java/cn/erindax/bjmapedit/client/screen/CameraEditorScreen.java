@@ -21,7 +21,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.Mth;
 
-import java.lang.ref.WeakReference;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -43,11 +42,8 @@ public class CameraEditorScreen extends Screen {
 	private static final int ERR = 0xFFFF7B72;
 	private static final int HINT = 0x6E7681;
 
-	private static CameraData draft;
 	private static String generatedJson;
-	private static WeakReference<Object> draftOwner = new WeakReference<>(null);
 	private static int tokenSeq;
-	private static int recEvery = 5;
 
 	private CameraData model;
 	private List<String> made = new ArrayList<>();
@@ -122,21 +118,12 @@ public class CameraEditorScreen extends Screen {
 	private EditBox pitchField;
 	private EditBox timeField;
 	private EditBox holdField;
-	private EditBox recField;
 
 	public CameraEditorScreen() {
 		super(Component.translatable(K + "cam_title"));
-		Object owner = Minecraft.getInstance().getConnection();
-		if (draft == null || draftOwner.get() != owner) {
-			draft = new CameraData();
-			draftOwner = new WeakReference<>(owner);
-			generatedJson = null;
-		}
-		model = draft;
-		if (CameraTool.stopRecording()) {
-			sel = Math.max(0, model.keys.size() - 1);
-			setStatus(Component.translatable(K + "cam_rec_done", model.keys.size()), OK);
-		}
+		if (CameraTool.draftStale()) generatedJson = null;
+		model = CameraTool.draft();
+		sel = Math.max(0, model.keys.size() - 1);
 	}
 
 	@Override
@@ -168,20 +155,13 @@ public class CameraEditorScreen extends Screen {
 		pitchField = numField(v -> key().pitch = Mth.clamp(v, -90, 90));
 		timeField = intField(v -> key().time = Mth.clamp(v, 1, CameraData.MAX_SEGMENT));
 		holdField = intField(v -> key().hold = Mth.clamp(v, 0, CameraData.MAX_SEGMENT));
-		recField = field(3, null);
-		recField.setFilter(s -> s.matches("\\d{0,3}"));
-		recField.setResponder(s -> {
-			try {
-				recEvery = Mth.clamp(Integer.parseInt(s), 1, 200);
-			} catch (NumberFormatException ignored) {}
-		});
 		delKeyBtn = button("cam_del_key", this::deleteKey);
 		setHereBtn = button("cam_set_here", this::setHere);
 		gotoBtn = button("cam_goto", this::gotoKey);
 		upBtn = button("cam_up", () -> moveKey(-1));
 		downBtn = button("cam_down", () -> moveKey(1));
 		addBtn = button("cam_add_here", this::addHere);
-		recBtn = button("cam_record", this::record);
+		recBtn = button("cam_give_wand", this::giveWand);
 		showBtn = button("cam_show_on", this::toggleShow);
 		genBtn = button("aj_generate", () -> generate(null));
 		copyBtn = button("part_copy_call", this::copyCall);
@@ -310,10 +290,7 @@ public class CameraEditorScreen extends Screen {
 		put(upBtn, colB, rowY(6), half - 2);
 		put(downBtn, colB + half + 2, rowY(6), colBW - half - 2);
 		put(addBtn, colB, rowY(7), half - 2);
-		int everyW = font.width(I18n.get(K + "cam_l_every")) + 4;
-		int recW = colBW - half - 2 - everyW - 26 - unit;
-		put(recBtn, colB + half + 2, rowY(7), recW);
-		put(recField, colB + half + 2 + recW + everyW, rowY(7), 24);
+		put(recBtn, colB + half + 2, rowY(7), colBW - half - 2);
 		put(showBtn, colB, rowY(8), colBW);
 
 		int bx = leftPos + panelW - PAD;
@@ -343,7 +320,6 @@ public class CameraEditorScreen extends Screen {
 		setText(startField, model.startCmd);
 		setText(endField, model.endCmd);
 		setText(nextField, model.next);
-		setText(recField, String.valueOf(recEvery));
 		CameraData.Key k = key();
 		if (k != null) {
 			setText(xField, num(k.x));
@@ -361,7 +337,6 @@ public class CameraEditorScreen extends Screen {
 		upBtn.active = sel > 0;
 		downBtn.active = sel < model.keys.size() - 1;
 		addBtn.active = model.keys.size() < CameraData.MAX_KEYS;
-		recBtn.active = model.keys.size() < CameraData.MAX_KEYS;
 		if (CameraTool.showing()) CameraTool.show(model);
 		showBtn.setMessage(Component.translatable(K + (CameraTool.showing() ? "cam_show_on" : "cam_show_off")));
 		keyScroll = Mth.clamp(keyScroll, 0, Math.max(0, model.keys.size() - keyRows));
@@ -381,7 +356,7 @@ public class CameraEditorScreen extends Screen {
 				break;
 			}
 		}
-		draft = model;
+		CameraTool.setDraft(model);
 		generatedJson = null;
 		sel = 0;
 		keyScroll = 0;
@@ -437,12 +412,14 @@ public class CameraEditorScreen extends Screen {
 		syncAll();
 	}
 
-	private void record() {
-		CameraTool.startRecording(model, recEvery);
-		if (this.minecraft != null) {
-			this.minecraft.setScreen(null);
-			if (this.minecraft.player != null) this.minecraft.player.displayClientMessage(Component.translatable(K + "cam_rec_start"), false);
+	private void giveWand() {
+		if (this.minecraft == null) return;
+		if (CameraTool.hasWand(this.minecraft)) {
+			setStatus(Component.translatable(K + "cam_wand_have"), OK);
+			return;
 		}
+		if (!canCommand()) return;
+		if (EditorAccess.sendCommands(List.of(CameraTool.giveCommand()))) setStatus(Component.translatable(K + "cam_wand_given"), OK);
 	}
 
 	private void toggleShow() {
@@ -633,7 +610,7 @@ public class CameraEditorScreen extends Screen {
 				return;
 			}
 			model = loaded;
-			draft = model;
+			CameraTool.setDraft(model);
 			sel = 0;
 			keyScroll = 0;
 			generatedJson = loaded.toJson();
@@ -795,9 +772,6 @@ public class CameraEditorScreen extends Screen {
 		} else {
 			UiTheme.clipLabel(g, font, I18n.get(K + "cam_pick_hint"), colB, rowY(0) + 4, colBW, UiTheme.cMuted());
 		}
-		String every = I18n.get(K + "cam_l_every");
-		g.drawString(font, every, recField.getX() - font.width(every) - 2, rowY(7) + 4, UiTheme.cLabel(), false);
-		g.drawString(font, unit, recField.getX() + recField.getWidth() + 3, rowY(7) + 4, UiTheme.cMuted(), false);
 		String id = CameraData.validId(model.id) ? model.id : "<id>";
 		int y = rowY(9) + 2;
 		int maxY = bodyY + bodyH;
