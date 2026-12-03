@@ -8,12 +8,15 @@ import cn.erindax.bjmapedit.client.widget.GiveCommands;
 import cn.erindax.bjmapedit.client.widget.ParticleData;
 import cn.erindax.bjmapedit.client.widget.ParticlePack;
 import cn.erindax.bjmapedit.client.widget.ParticleShapes;
+import cn.erindax.bjmapedit.client.widget.ResourcePacks;
 import cn.erindax.bjmapedit.client.widget.SnbtHighlight;
+import cn.erindax.bjmapedit.client.widget.SpritePack;
 import cn.erindax.bjmapedit.client.widget.SuggestionPopup;
 import cn.erindax.bjmapedit.client.widget.UiTheme;
 import cn.erindax.bjmapedit.networking.DatapackOps;
 import cn.erindax.bjmapedit.networking.payload.DatapackOpPayload;
 import cn.erindax.bjmapedit.networking.payload.DatapackOpResultPayload;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -30,6 +33,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
 import java.lang.ref.WeakReference;
@@ -156,7 +160,10 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 
 	private record Dot(double depth, int x, int y, int size, int color) {}
 
+	private record SpriteDraw(double depth, float cx, float cy, float ux, float uy, float vx, float vy, SpritePack.Tex tex, int argb) {}
+
 	private static final class PvLayer {
+		ParticleData.Layer src;
 		int color;
 		boolean velocity;
 		double speed;
@@ -231,6 +238,33 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 	private int swatch2X;
 	private int addTabX;
 	private int generalTabW;
+	private int renderX;
+	private int renderW;
+	private int spriteX;
+	private int spriteW;
+	private int framesX;
+	private int framesW;
+	private int orientX;
+	private int orientW;
+	private int moveX;
+	private int moveW;
+	private Button importBtn;
+	private Button fadeBtn;
+	private EditBox ftField;
+	private EditBox lifeField;
+	private EditBox scale0Field;
+	private EditBox scale1Field;
+	private EditBox roll0Field;
+	private EditBox roll1Field;
+	private EditBox moveField;
+	private final List<SpriteDraw> spriteDraws = new ArrayList<>();
+	private int pvCx;
+	private int pvCy;
+	private double pvCosY;
+	private double pvSinY;
+	private double pvCosP;
+	private double pvSinP;
+	private double pvDist;
 
 	private Button newBtn;
 	private Button tplBtn;
@@ -391,6 +425,18 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		delayField = layerField(5, ParticleData.DIGITS_5, (l, s) -> l.delay = s);
 		durField = layerField(5, ParticleData.DIGITS_5, (l, s) -> l.duration = s);
 		ivField = layerField(5, ParticleData.DIGITS_5, (l, s) -> l.interval = s);
+		importBtn = button("part_px_import", this::importSprite, FIELD_H);
+		fadeBtn = button("part_fade_on", () -> {
+			layer().fade = !layer().fade;
+			syncAll();
+		}, FIELD_H);
+		ftField = layerField(3, "\\d{0,3}", (l, s) -> l.frameTicks = s);
+		lifeField = layerField(3, "\\d{0,3}", (l, s) -> l.life = s);
+		scale0Field = layerField(8, ParticleData.NUM_PAT, (l, s) -> l.scale0 = s);
+		scale1Field = layerField(8, ParticleData.NUM_PAT, (l, s) -> l.scale1 = s);
+		roll0Field = layerField(8, ParticleData.NUM_PAT, (l, s) -> l.roll0 = s);
+		roll1Field = layerField(8, ParticleData.NUM_PAT, (l, s) -> l.roll1 = s);
+		moveField = layerField(8, ParticleData.NUM_PAT, (l, s) -> l.moveDist = s);
 		dupLayerBtn = button("part_dup_layer", this::duplicateLayer, FIELD_H);
 		delLayerBtn = button("part_del_layer", this::deleteLayer, FIELD_H);
 
@@ -487,6 +533,10 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		return bodyY + step * (row + 1);
 	}
 
+	private int timeRow() {
+		return tab >= 0 && tab < model.layers.size() && layer().pixel() ? 8 : 7;
+	}
+
 	private void placeTriple(EditBox a, EditBox b, EditBox c, int x0, int x1, int y) {
 		int gap = (x1 - x0) / 3;
 		put(a, x0 + 9, y, gap - 12);
@@ -500,7 +550,8 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		put(tplBtn, listX + half + 4, bodyY, LIST_W - half - 4);
 
 		int x1 = formX + formW;
-		int lw = widest("part_l_id", "part_l_anchor", "part_l_fixed", "part_l_start", "part_l_end", "part_l_particle", "part_l_color", "part_l_block", "part_l_item", "part_l_opts", "part_l_shape", "part_l_offset", "part_l_spread", "part_l_count");
+		int lw = widest("part_l_id", "part_l_anchor", "part_l_fixed", "part_l_start", "part_l_end", "part_l_render", "part_l_color", "part_l_block", "part_l_item", "part_l_opts", "part_l_shape", "part_l_offset", "part_l_spread", "part_l_count",
+			"part_l_orient", "part_l_scale", "part_l_move");
 		fieldX = formX + lw + 6;
 		generalTabW = widest("part_tab_general") + 12;
 		addTabX = formX + generalTabW + 3 + model.layers.size() * (TAB_LAYER_W + 2);
@@ -516,14 +567,36 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		put(startField, fieldX, rowY(4), x1 - fieldX);
 		put(endField, fieldX, rowY(5), x1 - fieldX);
 
-		put(particleField, fieldX, rowY(0), x1 - fieldX);
+		ParticleData.Layer l = tab >= 0 && tab < model.layers.size() ? layer() : null;
+		boolean pixel = l != null && l.pixel();
+		renderW = widest("part_render_0", "part_render_1", "part_render_2") + 12;
+		renderX = fieldX;
+		int afterRender = fieldX + renderW + 4;
+		put(particleField, afterRender, rowY(0), x1 - afterRender);
+		int impW = widest("part_px_import") + 12;
+		put(importBtn, x1 - impW, rowY(0), impW);
+		spriteX = afterRender;
+		spriteW = Math.max(30, importBtn.getX() - 4 - spriteX);
 		int sizeLw = widest("part_l_size");
 		put(sizeField, x1 - 30, rowY(1), 30);
 		int sizeLabelX = sizeField.getX() - sizeLw - 4;
 		swatchX = fieldX;
-		ParticleData.Layer l = tab >= 0 && tab < model.layers.size() ? layer() : null;
-		int kind = l == null ? ParticlePack.KIND_NONE : ParticlePack.kind(l.particle);
-		if (kind == ParticlePack.KIND_TRANSITION) {
+		int kind = l == null || pixel ? ParticlePack.KIND_NONE : ParticlePack.kind(l.particle);
+		int unitW = font.width(I18n.get(K + "aj_unit_tick")) + 3;
+		if (pixel && l.render == ParticleData.RENDER_SPRITE) {
+			put(ftField, x1 - unitW - 24, rowY(1), 24);
+			framesW = widest("part_frames_0", "part_frames_1", "part_frames_2") + 12;
+			framesX = ftField.getX() - 4 - framesW;
+			int flw = widest("part_l_frames");
+			put(colorField, swatchX + 17, rowY(1), framesX - flw - 10 - (swatchX + 17));
+		} else if (pixel) {
+			int fadeW = widest("part_fade_on", "part_fade_off") + 12;
+			put(fadeBtn, x1 - fadeW, rowY(1), fadeW);
+			int seg = (fadeBtn.getX() - 6 - fieldX) / 2;
+			put(colorField, swatchX + 17, rowY(1), seg - 25);
+			swatch2X = fieldX + seg + 4;
+			put(color2Field, swatch2X + 17, rowY(1), fadeBtn.getX() - 6 - (swatch2X + 17));
+		} else if (kind == ParticlePack.KIND_TRANSITION) {
 			int seg = (sizeLabelX - 6 - fieldX) / 2;
 			put(colorField, swatchX + 17, rowY(1), seg - 21);
 			swatch2X = fieldX + seg + 4;
@@ -561,22 +634,49 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		faceW = widest("part_face_0", "part_face_1", "part_face_2") + 12;
 		faceX = x1 - faceW;
 		placeTriple(oxField, oyField, ozField, fieldX, faceX - 4, rowY(4));
-		placeTriple(sxField, syField, szField, fieldX, x1, rowY(5));
+		if (pixel) {
+			int cntLw = widest("part_l_count");
+			for (int i = 0; i < 4; i++) {
+				EditBox b = i == 0 ? sxField : i == 1 ? syField : i == 2 ? szField : countField;
+				int lw2 = i == 3 ? cntLw : 8;
+				put(b, formX + i * seg4 + lw2 + 3, rowY(3), seg4 - lw2 - 7);
+			}
+		} else {
+			placeTriple(sxField, syField, szField, fieldX, x1, rowY(5));
+		}
 		int forceW = widest("part_force_on", "part_force_off") + 12;
 		put(forceBtn, x1 - forceW, rowY(6), forceW);
 		int spLw = widest("part_l_speed");
 		int cw = (forceBtn.getX() - 6 - fieldX - spLw - 8) / 2;
-		put(countField, fieldX, rowY(6), cw);
+		if (!pixel) put(countField, fieldX, rowY(6), cw);
 		put(speedField, fieldX + cw + spLw + 8, rowY(6), cw);
+
+		orientW = widest("part_orient_0", "part_orient_1", "part_orient_2", "part_orient_3") + 12;
+		orientX = fieldX;
+		put(lifeField, x1 - unitW - 30, rowY(5), 30);
+		int halfW = (x1 - fieldX) / 2;
+		int pw = (halfW - 4 - 10) / 2;
+		put(scale0Field, fieldX, rowY(6), pw);
+		put(scale1Field, fieldX + pw + 10, rowY(6), pw);
+		int rlw = widest("part_l_roll");
+		int rx = fieldX + halfW + 4 + rlw + 4;
+		int rw = (x1 - rx - 10) / 2;
+		put(roll0Field, rx, rowY(6), rw);
+		put(roll1Field, rx + rw + 10, rowY(6), rw);
+		moveW = widest("part_move_0", "part_move_1", "part_move_2", "part_move_3", "part_move_4") + 12;
+		moveX = fieldX;
+		put(moveField, moveX + moveW + 4, rowY(7), 34);
+
+		int tr = timeRow();
 		int seg3 = (formW - font.width(I18n.get(K + "aj_unit_tick")) - 4) / 3;
 		int tlw = widest("part_l_delay", "part_l_dur", "part_l_iv");
-		put(delayField, formX + tlw + 3, rowY(7), seg3 - tlw - 7);
-		put(durField, formX + seg3 + tlw + 3, rowY(7), seg3 - tlw - 7);
-		put(ivField, formX + 2 * seg3 + tlw + 3, rowY(7), seg3 - tlw - 7);
+		put(delayField, formX + tlw + 3, rowY(tr), seg3 - tlw - 7);
+		put(durField, formX + seg3 + tlw + 3, rowY(tr), seg3 - tlw - 7);
+		put(ivField, formX + 2 * seg3 + tlw + 3, rowY(tr), seg3 - tlw - 7);
 		int dupW = widest("part_dup_layer") + 12;
 		int delW = widest("part_del_layer", "part_del_layer_confirm") + 12;
-		put(dupLayerBtn, formX, rowY(8), dupW);
-		put(delLayerBtn, formX + dupW + 4, rowY(8), delW);
+		put(dupLayerBtn, formX, rowY(tr + 1), dupW);
+		put(delLayerBtn, formX + dupW + 4, rowY(tr + 1), delW);
 
 		int bx = leftPos + panelW - PAD;
 		genW = widest("aj_generate") + 16;
@@ -627,6 +727,14 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 			setText(delayField, l.delay);
 			setText(durField, l.duration);
 			setText(ivField, l.interval);
+			setText(ftField, l.frameTicks);
+			setText(lifeField, l.life);
+			setText(scale0Field, l.scale0);
+			setText(scale1Field, l.scale1);
+			setText(roll0Field, l.roll0);
+			setText(roll1Field, l.roll1);
+			setText(moveField, l.moveDist);
+			fadeBtn.setMessage(Component.translatable(K + (l.fade ? "part_fade_on" : "part_fade_off")));
 			forceBtn.setMessage(Component.translatable(K + (l.force ? "part_force_on" : "part_force_off")));
 			editTextBtn.setMessage(Component.translatable(K + (l.shape == ParticleData.SHAPE_COMMANDS ? "part_edit_cmds" : "part_edit_points")));
 		}
@@ -651,12 +759,23 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		endField.visible = general;
 
 		boolean layerTab = l != null;
-		boolean usesParticle = layerTab && ParticleData.usesParticle(l.shape);
+		boolean pixel = layerTab && l.pixel();
+		boolean sprite = pixel && l.render == ParticleData.RENDER_SPRITE;
+		boolean usesParticle = layerTab && l.usesParticleId();
 		int kind = usesParticle ? ParticlePack.kind(l.particle) : ParticlePack.KIND_NONE;
 		particleField.visible = usesParticle;
 		boolean colored = usesParticle && (kind == ParticlePack.KIND_DUST || kind == ParticlePack.KIND_TRANSITION || kind == ParticlePack.KIND_COLOR);
-		colorField.visible = colored;
-		color2Field.visible = usesParticle && kind == ParticlePack.KIND_TRANSITION;
+		colorField.visible = colored || pixel;
+		color2Field.visible = usesParticle && kind == ParticlePack.KIND_TRANSITION || pixel && !sprite;
+		importBtn.visible = sprite;
+		fadeBtn.visible = pixel && !sprite;
+		ftField.visible = sprite;
+		lifeField.visible = pixel;
+		scale0Field.visible = pixel;
+		scale1Field.visible = pixel;
+		roll0Field.visible = pixel;
+		roll1Field.visible = pixel;
+		moveField.visible = pixel && l.move != ParticleData.MOVE_NONE;
 		sizeField.visible = usesParticle && (kind == ParticlePack.KIND_DUST || kind == ParticlePack.KIND_TRANSITION);
 		blockField.visible = usesParticle && kind == ParticlePack.KIND_BLOCK;
 		itemField.visible = usesParticle && kind == ParticlePack.KIND_ITEM;
@@ -664,16 +783,16 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		int pc = layerTab ? ParticleData.paramCount(l.shape) : 0;
 		for (int i = 0; i < paramFields.length; i++) paramFields[i].visible = layerTab && i < pc;
 		spinField.visible = layerTab && l.anim == ParticleData.ANIM_SPIN;
-		editTextBtn.visible = layerTab && ParticleData.usesText(l.shape);
+		editTextBtn.visible = layerTab && ParticleData.usesText(l.shape) && !(pixel && l.shape == ParticleData.SHAPE_COMMANDS);
 		oxField.visible = layerTab;
 		oyField.visible = layerTab;
 		ozField.visible = layerTab;
-		boolean spread = layerTab && ParticleData.usesSpread(l.shape);
+		boolean spread = layerTab && (pixel ? l.shape == ParticleData.SHAPE_SPREAD : ParticleData.usesSpread(l.shape));
 		sxField.visible = spread;
 		syField.visible = spread;
 		szField.visible = spread;
 		countField.visible = spread;
-		speedField.visible = spread;
+		speedField.visible = spread && !pixel;
 		forceBtn.visible = usesParticle;
 		delayField.visible = layerTab;
 		durField.visible = layerTab;
@@ -964,6 +1083,13 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 				return;
 			}
 		}
+		boolean reloadRes;
+		try {
+			reloadRes = SpritePack.prepare(model);
+		} catch (Exception e) {
+			error(K + "part_px_pack_failed", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+			return;
+		}
 		busy = true;
 		busyTicks = 0;
 		failKey = null;
@@ -971,6 +1097,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		pendingJson = json;
 		pendingId = model.id;
 		token = "bjpt#" + (++tokenSeq);
+		if (reloadRes) ResourcePacks.enableAndReload(SpritePack.PACK);
 		String stalePrefix = ParticlePack.effectDir(model.id) + "/";
 		for (String old : knownFiles) {
 			if (old.startsWith(stalePrefix) && old.endsWith(".mcfunction") && !files.containsKey(old)) DatapackNet.send(DatapackOps.WRITE, old, "");
@@ -1023,7 +1150,9 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 
 	private void stopNow() {
 		if (!canCommand() || !ParticleData.validId(model.id)) return;
-		if (EditorAccess.sendCommands(List.of("kill @e[type=minecraft:marker,tag=bjpt.e." + model.id + "]"))) {
+		List<String> cmds = new ArrayList<>(List.of(ParticlePack.killCommand(model.id)));
+		if (ParticlePack.hasPixel(model)) cmds.addAll(ParticlePack.killSpriteCommands(model.id));
+		if (EditorAccess.sendCommands(cmds)) {
 			setStatus(Component.translatable(K + "part_stopped", model.id), OK);
 		}
 	}
@@ -1047,7 +1176,11 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 			return;
 		}
 		confirmDelete = null;
-		if (EditorAccess.commandProblem() == null) EditorAccess.sendCommands(List.of("kill @e[type=minecraft:marker,tag=bjpt.e." + id + "]"));
+		if (EditorAccess.commandProblem() == null) {
+			List<String> kills = new ArrayList<>(List.of(ParticlePack.killCommand(id)));
+			kills.addAll(ParticlePack.killSpriteCommands(id));
+			EditorAccess.sendCommands(kills);
+		}
 		List<String> rest = new ArrayList<>(made);
 		rest.remove(id);
 		deletingId = id;
@@ -1257,12 +1390,55 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		UiTheme.clipLabel(g, font, I18n.get(K + "part_total", total, model.layers.size()), formX, y + 48, formW, UiTheme.cMuted());
 	}
 
+	private void drawPixelRows(GuiGraphics g, ParticleData.Layer l, int mouseX, int mouseY) {
+		int x1 = formX + formW;
+		String unit = I18n.get(K + "aj_unit_tick");
+		boolean sprite = l.render == ParticleData.RENDER_SPRITE;
+		if (sprite) {
+			drawCycleBox(g, spriteX, rowY(0), spriteW, SpritePack.label(l.sprite), mouseX, mouseY);
+		} else {
+			UiTheme.clipLabel(g, font, I18n.get(K + "part_px_block_hint"), spriteX, rowY(0) + 4, x1 - spriteX, UiTheme.cMuted());
+		}
+		label(g, "part_l_color", formX, rowY(1));
+		drawSwatch(g, swatchX, rowY(1), l.color);
+		if (sprite) {
+			String fl = I18n.get(K + "part_l_frames");
+			g.drawString(font, fl, framesX - font.width(fl) - 4, rowY(1) + 4, UiTheme.cLabel(), false);
+			drawCycleBox(g, framesX, rowY(1), framesW, I18n.get(K + "part_frames_" + l.frameMode), mouseX, mouseY);
+			g.drawString(font, unit, ftField.getX() + ftField.getWidth() + 3, rowY(1) + 4, UiTheme.cMuted(), false);
+		} else {
+			g.drawString(font, "\u2192", swatch2X - 9, rowY(1) + 4, UiTheme.cMuted(), false);
+			drawSwatch(g, swatch2X, rowY(1), l.color2);
+		}
+		label(g, "part_l_orient", formX, rowY(5));
+		drawCycleBox(g, orientX, rowY(5), orientW, I18n.get(K + "part_orient_" + l.orient), mouseX, mouseY);
+		String ll = I18n.get(K + "part_l_life");
+		g.drawString(font, ll, lifeField.getX() - font.width(ll) - 4, rowY(5) + 4, UiTheme.cLabel(), false);
+		g.drawString(font, unit, lifeField.getX() + lifeField.getWidth() + 3, rowY(5) + 4, UiTheme.cMuted(), false);
+		label(g, "part_l_scale", formX, rowY(6));
+		g.drawString(font, "\u2192", scale0Field.getX() + scale0Field.getWidth() + 2, rowY(6) + 4, UiTheme.cMuted(), false);
+		String rl = I18n.get(K + "part_l_roll");
+		g.drawString(font, rl, roll0Field.getX() - font.width(rl) - 4, rowY(6) + 4, UiTheme.cLabel(), false);
+		g.drawString(font, "\u2192", roll0Field.getX() + roll0Field.getWidth() + 2, rowY(6) + 4, UiTheme.cMuted(), false);
+		label(g, "part_l_move", formX, rowY(7));
+		drawCycleBox(g, moveX, rowY(7), moveW, I18n.get(K + "part_move_" + l.move), mouseX, mouseY);
+		int tx = moveX + moveW + 6;
+		if (l.move != ParticleData.MOVE_NONE) {
+			g.drawString(font, I18n.get(K + "part_unit_block"), moveField.getX() + moveField.getWidth() + 3, rowY(7) + 4, UiTheme.cMuted(), false);
+			tx = moveField.getX() + moveField.getWidth() + 6 + font.width(I18n.get(K + "part_unit_block")) + 4;
+		}
+		if (sprite) UiTheme.clipLabel(g, font, I18n.get(K + "part_px_pack_hint", SpritePack.PACK), tx, rowY(7) + 4, x1 - tx, UiTheme.cMuted());
+	}
+
 	private void drawLayer(GuiGraphics g, int mouseX, int mouseY) {
 		ParticleData.Layer l = layer();
 		int x1 = formX + formW;
-		label(g, "part_l_particle", formX, rowY(0));
-		if (!ParticleData.usesParticle(l.shape)) {
-			UiTheme.clipLabel(g, font, I18n.get(K + "part_cmd_no_particle"), fieldX, rowY(0) + 4, x1 - fieldX, UiTheme.cMuted());
+		label(g, "part_l_render", formX, rowY(0));
+		drawCycleBox(g, renderX, rowY(0), renderW, I18n.get(K + "part_render_" + l.render), mouseX, mouseY);
+		if (l.pixel()) {
+			drawPixelRows(g, l, mouseX, mouseY);
+		} else if (!ParticleData.usesParticle(l.shape)) {
+			UiTheme.clipLabel(g, font, I18n.get(K + "part_cmd_no_particle"), particleField.getX(), rowY(0) + 4, x1 - particleField.getX(), UiTheme.cMuted());
 		} else {
 			int kind = ParticlePack.kind(l.particle);
 			switch (kind) {
@@ -1290,7 +1466,13 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		if (canAnim) drawCycleBox(g, animX, rowY(2), animW, I18n.get(K + "part_anim_" + l.anim), mouseX, mouseY);
 		else UiTheme.clipLabel(g, font, I18n.get(K + "part_anim_none_only"), animX, rowY(2) + 4, x1 - animX, UiTheme.cMuted());
 
-		if (ParticleData.usesText(l.shape)) {
+		if (l.pixel() && l.shape == ParticleData.SHAPE_SPREAD) {
+			axis(g, sxField, "X");
+			axis(g, syField, "Y");
+			axis(g, szField, "Z");
+			String cl = I18n.get(K + "part_l_count");
+			g.drawString(font, cl, countField.getX() - font.width(cl) - 3, rowY(3) + 4, UiTheme.cLabel(), false);
+		} else if (ParticleData.usesText(l.shape)) {
 			label(g, "part_l_shape_data", formX, rowY(3));
 			int n = l.shape == ParticleData.SHAPE_COMMANDS ? ParticleShapes.commandLines(l.text).size() : countPoints(l.text);
 			int tx = editTextBtn.getX() + editTextBtn.getWidth() + 6;
@@ -1310,28 +1492,31 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		axis(g, ozField, I18n.get(K + (world ? "part_ax_z" : "part_ax_f")));
 		drawCycleBox(g, faceX, rowY(4), faceW, I18n.get(K + "part_face_" + l.face), mouseX, mouseY);
 
-		if (ParticleData.usesSpread(l.shape)) {
-			label(g, "part_l_spread", formX, rowY(5));
-			axis(g, sxField, "X");
-			axis(g, syField, "Y");
-			axis(g, szField, "Z");
-			label(g, "part_l_count", formX, rowY(6));
-			String sl = I18n.get(K + "part_l_speed");
-			g.drawString(font, sl, speedField.getX() - font.width(sl) - 4, rowY(6) + 4, UiTheme.cLabel(), false);
-		} else if (ParticleData.velocity(l.shape)) {
-			UiTheme.clipLabel(g, font, I18n.get(K + "part_velocity_desc"), formX, rowY(5) + 4, formW, UiTheme.cMuted());
-		} else {
-			UiTheme.clipLabel(g, font, I18n.get(K + "part_cmds_desc"), formX, rowY(5) + 4, formW, UiTheme.cMuted());
+		if (!l.pixel()) {
+			if (ParticleData.usesSpread(l.shape)) {
+				label(g, "part_l_spread", formX, rowY(5));
+				axis(g, sxField, "X");
+				axis(g, syField, "Y");
+				axis(g, szField, "Z");
+				label(g, "part_l_count", formX, rowY(6));
+				String sl = I18n.get(K + "part_l_speed");
+				g.drawString(font, sl, speedField.getX() - font.width(sl) - 4, rowY(6) + 4, UiTheme.cLabel(), false);
+			} else if (ParticleData.velocity(l.shape)) {
+				UiTheme.clipLabel(g, font, I18n.get(K + "part_velocity_desc"), formX, rowY(5) + 4, formW, UiTheme.cMuted());
+			} else {
+				UiTheme.clipLabel(g, font, I18n.get(K + "part_cmds_desc"), formX, rowY(5) + 4, formW, UiTheme.cMuted());
+			}
 		}
 
+		int tr = timeRow();
 		int seg3 = (formW - font.width(I18n.get(K + "aj_unit_tick")) - 4) / 3;
-		label(g, "part_l_delay", formX, rowY(7));
-		label(g, "part_l_dur", formX + seg3, rowY(7));
-		label(g, "part_l_iv", formX + 2 * seg3, rowY(7));
-		g.drawString(font, I18n.get(K + "aj_unit_tick"), ivField.getX() + ivField.getWidth() + 3, rowY(7) + 4, UiTheme.cMuted(), false);
+		label(g, "part_l_delay", formX, rowY(tr));
+		label(g, "part_l_dur", formX + seg3, rowY(tr));
+		label(g, "part_l_iv", formX + 2 * seg3, rowY(tr));
+		g.drawString(font, I18n.get(K + "aj_unit_tick"), ivField.getX() + ivField.getWidth() + 3, rowY(tr) + 4, UiTheme.cMuted(), false);
 
 		int ix = delLayerBtn.getX() + delLayerBtn.getWidth() + 6;
-		UiTheme.clipLabel(g, font, layerInfo(l), ix, rowY(8) + 4, x1 - ix, UiTheme.cMuted());
+		UiTheme.clipLabel(g, font, layerInfo(l), ix, rowY(tr + 1) + 4, x1 - ix, UiTheme.cMuted());
 	}
 
 	private static int countPoints(String text) {
@@ -1340,6 +1525,10 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 	}
 
 	private String layerInfo(ParticleData.Layer l) {
+		if (l.pixel()) {
+			List<ParticleShapes.Pt> pts = ParticleShapes.spritePoints(l, 0, Math.max(1, ParticleShapes.frames(l)));
+			return pts == null ? "" : I18n.get(K + "part_info_px", pts.size(), ParticleShapes.frames(l));
+		}
 		if (l.shape == ParticleData.SHAPE_COMMANDS) return I18n.get(K + "part_info_cmds", ParticleShapes.frames(l));
 		List<ParticleShapes.Pt> base = ParticleShapes.base(l);
 		if (base == null) return "";
@@ -1363,12 +1552,25 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 			cycle = hit(mouseX, mouseY, anchorX, rowY(1), anchorW, FIELD_H);
 		} else {
 			ParticleData.Layer l = layer();
+			boolean sprite = l.render == ParticleData.RENDER_SPRITE;
 			cycle = hit(mouseX, mouseY, shapeX, rowY(2), shapeW, FIELD_H)
 				|| ParticleData.animatable(l.shape) && hit(mouseX, mouseY, animX, rowY(2), animW, FIELD_H)
-				|| hit(mouseX, mouseY, faceX, rowY(4), faceW, FIELD_H);
-			int kind = ParticleData.usesParticle(l.shape) ? ParticlePack.kind(l.particle) : ParticlePack.KIND_NONE;
-			boolean colored = kind == ParticlePack.KIND_DUST || kind == ParticlePack.KIND_TRANSITION || kind == ParticlePack.KIND_COLOR;
-			if (colored && (hit(mouseX, mouseY, swatchX, rowY(1), 15, FIELD_H) || kind == ParticlePack.KIND_TRANSITION && hit(mouseX, mouseY, swatch2X, rowY(1), 15, FIELD_H))) {
+				|| hit(mouseX, mouseY, faceX, rowY(4), faceW, FIELD_H)
+				|| hit(mouseX, mouseY, renderX, rowY(0), renderW, FIELD_H)
+				|| l.pixel() && (hit(mouseX, mouseY, orientX, rowY(5), orientW, FIELD_H) || hit(mouseX, mouseY, moveX, rowY(7), moveW, FIELD_H))
+				|| sprite && (hit(mouseX, mouseY, spriteX, rowY(0), spriteW, FIELD_H) || hit(mouseX, mouseY, framesX, rowY(1), framesW, FIELD_H));
+			if (sprite && hit(mouseX, mouseY, framesX, rowY(1), framesW, FIELD_H)) {
+				g.renderComponentTooltip(font, List.of(Component.translatable(K + "part_frames_tip_" + l.frameMode), Component.translatable(K + "aj_tip_cycle")), mouseX, mouseY);
+				return;
+			}
+			if (l.pixel() && hit(mouseX, mouseY, orientX, rowY(5), orientW, FIELD_H)) {
+				g.renderComponentTooltip(font, List.of(Component.translatable(K + "part_orient_tip_" + l.orient), Component.translatable(K + "aj_tip_cycle")), mouseX, mouseY);
+				return;
+			}
+			int kind = l.usesParticleId() ? ParticlePack.kind(l.particle) : ParticlePack.KIND_NONE;
+			boolean colored = l.pixel() || kind == ParticlePack.KIND_DUST || kind == ParticlePack.KIND_TRANSITION || kind == ParticlePack.KIND_COLOR;
+			boolean second = kind == ParticlePack.KIND_TRANSITION || l.render == ParticleData.RENDER_BLOCK;
+			if (colored && (hit(mouseX, mouseY, swatchX, rowY(1), 15, FIELD_H) || second && hit(mouseX, mouseY, swatch2X, rowY(1), 15, FIELD_H))) {
 				g.renderComponentTooltip(font, List.of(Component.translatable(K + "part_tip_swatch")), mouseX, mouseY);
 				return;
 			}
@@ -1408,7 +1610,23 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		pvLoop = model.loop && total <= 600;
 		pvCycle = pvLoop ? Math.max(1, total) : span + 24;
 		double extent = 1.5;
+		int tail = 0;
 		for (ParticleData.Layer l : model.layers) {
+			if (l.pixel()) {
+				PvLayer p = pixelPreview(l, span);
+				if (p == null) continue;
+				double reach = (l.move != ParticleData.MOVE_NONE ? num(l.moveDist) : 0) + Math.max(num(l.scale0), num(l.scale1)) / 2;
+				for (List<ParticleShapes.Pt> pts : p.frames) {
+					for (ParticleShapes.Pt pt : pts) {
+						extent = Math.max(extent, Math.abs(pt.a() + p.ox) + reach);
+						extent = Math.max(extent, Math.abs(pt.b() + p.oy) + reach);
+						extent = Math.max(extent, Math.abs(pt.c() + p.oz) + reach);
+					}
+				}
+				if (!p.emits.isEmpty()) tail = Math.max(tail, p.emits.get(p.emits.size() - 1)[0] + p.life);
+				pvLayers.add(p);
+				continue;
+			}
 			if (!ParticleData.usesParticle(l.shape)) continue;
 			List<ParticleShapes.Pt> base = ParticleShapes.base(l);
 			int delay = ParticleShapes.delay(l);
@@ -1451,7 +1669,159 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 			if (p.velocity) extent = Math.max(extent, p.speed * 10 + 1);
 			pvLayers.add(p);
 		}
+		if (!pvLoop) pvCycle = Math.max(pvCycle, Math.min(tail, 900) + 24);
 		pvExtent = Math.min(64, extent);
+	}
+
+	private PvLayer pixelPreview(ParticleData.Layer l, int span) {
+		int delay = ParticleShapes.delay(l);
+		int dur = ParticleShapes.duration(l);
+		int iv = ParticleShapes.interval(l);
+		int life = ParticleShapes.intVal(l.life, 1, ParticleShapes.MAX_LIFE);
+		if (delay < 0 || dur < 1 || iv < 1 || life < 1 || !ParticleData.pixelShape(l.shape)) return null;
+		boolean anim = ParticleShapes.spriteAnimated(l);
+		int frames = Math.min(ParticleShapes.frames(l), ParticleShapes.MAX_FRAMES);
+		PvLayer p = new PvLayer();
+		p.src = l.copy();
+		p.life = life;
+		p.ox = num(l.ox);
+		p.oy = num(l.oy);
+		p.oz = num(l.oz);
+		for (int f = 0; f < (anim ? frames : 1); f++) {
+			List<ParticleShapes.Pt> pts = ParticleShapes.spritePoints(l, f, frames);
+			if (pts == null) return null;
+			p.frames.add(pts.size() > ParticleShapes.MAX_SPRITES ? pts.subList(0, ParticleShapes.MAX_SPRITES) : pts);
+		}
+		for (int f = 0; f < Math.min(ParticleShapes.frames(l), 600); f++) {
+			int t = delay + f * iv;
+			if (t > delay + dur - 1 || t >= span) break;
+			p.emits.add(new int[]{t, anim ? Math.min(f, p.frames.size() - 1) : 0});
+		}
+		return p;
+	}
+
+	private double[] project(double a, double b, double c) {
+		double x = a * pvCosY - c * pvSinY;
+		double z = a * pvSinY + c * pvCosY;
+		double y = b * pvCosP + z * pvSinP;
+		double depth = -b * pvSinP + z * pvCosP;
+		double persp = pvDist / Math.max(0.5, pvDist + depth);
+		return new double[]{pvCx + x * camZoom * persp, pvCy - y * camZoom * persp, depth, persp};
+	}
+
+	private int collectSprites(PvLayer p, int tick, int budget) {
+		ParticleData.Layer l = p.src;
+		boolean sprite = l.render == ParticleData.RENDER_SPRITE;
+		List<SpritePack.Tex> texs = sprite ? SpritePack.textures(l.sprite) : List.of();
+		if (sprite && texs.isEmpty()) return budget;
+		int count = texs.size();
+		int ft = Math.max(1, ParticleShapes.intVal(l.frameTicks, 1, 100));
+		double s0 = num(l.scale0);
+		double s1 = num(l.scale1);
+		Double rr0 = ParticleShapes.num(l.roll0, -3600, 3600);
+		Double rr1 = ParticleShapes.num(l.roll1, -3600, 3600);
+		double r0 = rr0 == null ? 0 : rr0;
+		double r1 = rr1 == null ? 0 : rr1;
+		double dist = l.move != ParticleData.MOVE_NONE ? num(l.moveDist) : 0;
+		int td = Mth.clamp(p.life - 1, 1, 59);
+		Integer rgb = DisplayPack.parseRgb(l.color);
+		int tint = 0xFF000000 | (rgb == null ? 0xFFFFFF : rgb);
+		for (int[] e : p.emits) {
+			int age = tick - e[0];
+			if (pvLoop && age < 0) age += pvCycle;
+			if (age < 0 || age >= p.life) continue;
+			double t = p.life > 1 ? Mth.clamp((age - 1) / (double) (p.life - 1), 0, 1) : 0;
+			double scale = Math.max(0, s0 + (s1 - s0) * t);
+			double roll = Math.toRadians(r0 + (r1 - r0) * t);
+			double mp = dist > 0 && age >= 1 ? Mth.clamp((age - 1) / (double) td, 0, 1) * dist : 0;
+			int argb = sprite ? tint : ParticlePack.blockColor(l, t);
+			List<ParticleShapes.Pt> pts = p.frames.get(Math.min(e[1], p.frames.size() - 1));
+			for (int i = 0; i < pts.size(); i++) {
+				if (budget-- <= 0) return 0;
+				ParticleShapes.Pt pt = pts.get(i);
+				double a = pt.a() + p.ox;
+				double b = pt.b() + p.oy;
+				double c = pt.c() + p.oz;
+				if (mp > 0) {
+					switch (l.move) {
+						case ParticleData.MOVE_UP -> b += mp;
+						case ParticleData.MOVE_DOWN -> b -= mp;
+						case ParticleData.MOVE_FORWARD -> c += mp;
+						default -> {
+							double[] dir = ParticleShapes.outward(pt);
+							if (dir != null) {
+								a += dir[0] * mp;
+								b += dir[1] * mp;
+								c += dir[2] * mp;
+							}
+						}
+					}
+				}
+				SpritePack.Tex tex = null;
+				if (sprite) {
+					int fi = switch (l.frameMode) {
+						case ParticleData.FRAMES_LOOP -> (age / ft) % count;
+						case ParticleData.FRAMES_RANDOM -> ParticleShapes.variant(e[1], i, count);
+						default -> Math.min(age / ft, count - 1);
+					};
+					tex = texs.get(fi);
+				}
+				addSprite(a, b, c, l.orient, scale, roll, tex, argb);
+			}
+		}
+		return budget;
+	}
+
+	private void addSprite(double a, double b, double c, int orient, double scale, double roll, SpritePack.Tex tex, int argb) {
+		if (scale <= 0.001) return;
+		double[] at = project(a, b, c);
+		double cos = Math.cos(roll);
+		double sin = Math.sin(roll);
+		double ux;
+		double uy;
+		double vx;
+		double vy;
+		if (orient == ParticleData.ORIENT_CAMERA) {
+			double k = camZoom * at[3] * scale;
+			ux = k * cos;
+			uy = -k * sin;
+			vx = k * sin;
+			vy = k * cos;
+		} else {
+			double[] r = orient == ParticleData.ORIENT_UPRIGHT ? new double[]{pvCosY, 0, -pvSinY} : new double[]{1, 0, 0};
+			double[] d = orient == ParticleData.ORIENT_FLAT ? new double[]{0, 0, 1} : new double[]{0, -1, 0};
+			double[] rr = {r[0] * cos - d[0] * sin, r[1] * cos - d[1] * sin, r[2] * cos - d[2] * sin};
+			double[] dd = {d[0] * cos + r[0] * sin, d[1] * cos + r[1] * sin, d[2] * cos + r[2] * sin};
+			double[] pr = project(a + rr[0] * scale, b + rr[1] * scale, c + rr[2] * scale);
+			double[] pd = project(a + dd[0] * scale, b + dd[1] * scale, c + dd[2] * scale);
+			ux = pr[0] - at[0];
+			uy = pr[1] - at[1];
+			vx = pd[0] - at[0];
+			vy = pd[1] - at[1];
+		}
+		if (ux * vy - uy * vx < 0) {
+			ux = -ux;
+			uy = -uy;
+		}
+		spriteDraws.add(new SpriteDraw(at[2], (float) at[0], (float) at[1], (float) ux, (float) uy, (float) vx, (float) vy, tex, argb));
+	}
+
+	private void drawSpriteQuad(GuiGraphics g, SpriteDraw d) {
+		g.pose().pushPose();
+		g.pose().mulPose(new Matrix4f(d.ux() / 16f, d.uy() / 16f, 0, 0, d.vx() / 16f, d.vy() / 16f, 0, 0, 0, 0, 1, 0, d.cx(), d.cy(), 0, 1));
+		SpritePack.Tex t = d.tex();
+		if (t == null) {
+			g.fill(-8, -8, 8, 8, d.argb());
+		} else {
+			RenderSystem.enableBlend();
+			RenderSystem.defaultBlendFunc();
+			g.setColor(((d.argb() >> 16) & 0xFF) / 255f, ((d.argb() >> 8) & 0xFF) / 255f, (d.argb() & 0xFF) / 255f, 1f);
+			g.blit(t.base(), -8, -8, 16, 16, 0f, 0f, t.w(), t.h(), t.w(), t.h());
+			g.setColor(1f, 1f, 1f, 1f);
+			if (t.core() != null) g.blit(t.core(), -8, -8, 16, 16, 0f, 0f, t.w(), t.h(), t.w(), t.h());
+			RenderSystem.disableBlend();
+		}
+		g.pose().popPose();
 	}
 
 	private static double num(String raw) {
@@ -1489,6 +1859,14 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		double cosP = Math.cos(camPitch);
 		double sinP = Math.sin(camPitch);
 		double dist = Math.max(12, pvExtent * 4);
+		pvCx = cx;
+		pvCy = cy;
+		pvCosY = cosY;
+		pvSinY = sinY;
+		pvCosP = cosP;
+		pvSinP = sinP;
+		pvDist = dist;
+		spriteDraws.clear();
 		List<Dot> dots = new ArrayList<>();
 		int grid = (int) Math.min(8, Math.ceil(pvExtent));
 		for (int i = -grid; i <= grid; i++) {
@@ -1510,8 +1888,13 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		}
 		int tick = previewTick();
 		int budget = 9000;
+		int spriteBudget = 800;
 		for (int li = 0; li < pvLayers.size() && budget > 0; li++) {
 			PvLayer p = pvLayers.get(li);
+			if (p.src != null) {
+				spriteBudget = collectSprites(p, tick, spriteBudget);
+				continue;
+			}
 			for (int ei = 0; ei < p.emits.size() && budget > 0; ei++) {
 				int[] e = p.emits.get(ei);
 				int age = tick - e[0];
@@ -1546,6 +1929,8 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		dots.sort(Comparator.comparingDouble(Dot::depth).reversed());
 		g.enableScissor(x0 + 1, y0 + 1, x0 + w - 1, y0 + h - 1);
 		for (Dot d : dots) g.fill(d.x, d.y, d.x + d.size, d.y + d.size, d.color);
+		spriteDraws.sort(Comparator.comparingDouble(SpriteDraw::depth).reversed());
+		for (SpriteDraw d : spriteDraws) drawSpriteQuad(g, d);
 		g.disableScissor();
 		g.drawString(font, I18n.get(K + "part_preview"), x0 + 4, y0 + 4, UiTheme.cMuted(), false);
 		String play = pvPaused ? "\u25b6" : "\u2016";
@@ -1565,6 +1950,50 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		int sx = (int) Math.round(cx + x * camZoom * persp);
 		int sy = (int) Math.round(cy - y * camZoom * persp);
 		dots.add(new Dot(depth, sx, sy, size, color));
+	}
+
+	private boolean cyclePixel(ParticleData.Layer l, double mouseX, double mouseY, int dir) {
+		if (hit(mouseX, mouseY, renderX, rowY(0), renderW, FIELD_H)) {
+			l.setRender(l.render + dir);
+			confirmLayerDelete = false;
+			camZoom = -1;
+			particleHits = List.of();
+			particlePop = false;
+		} else if (l.render == ParticleData.RENDER_SPRITE && hit(mouseX, mouseY, spriteX, rowY(0), spriteW, FIELD_H)) {
+			List<String> keys = SpritePack.keys();
+			int idx = keys.indexOf(l.sprite);
+			l.sprite = keys.get(Math.floorMod(idx + dir, keys.size()));
+			SpritePack.Sprite s = SpritePack.sprite(l.sprite);
+			if (s != null) l.frameMode = s.mode();
+		} else if (l.render == ParticleData.RENDER_SPRITE && hit(mouseX, mouseY, framesX, rowY(1), framesW, FIELD_H)) {
+			l.frameMode = Math.floorMod(l.frameMode + dir, ParticleData.FRAMES_COUNT);
+		} else if (l.pixel() && hit(mouseX, mouseY, orientX, rowY(5), orientW, FIELD_H)) {
+			l.orient = Math.floorMod(l.orient + dir, ParticleData.ORIENT_COUNT);
+		} else if (l.pixel() && hit(mouseX, mouseY, moveX, rowY(7), moveW, FIELD_H)) {
+			l.move = Math.floorMod(l.move + dir, ParticleData.MOVE_COUNT);
+		} else {
+			return false;
+		}
+		syncAll();
+		return true;
+	}
+
+	private void importSprite() {
+		if (tab < 0) return;
+		ParticleData.Layer l = layer();
+		ResourcePacks.chooseFile(I18n.get(K + "part_px_import_title"), "*.png", "PNG", path -> {
+			try {
+				String key = SpritePack.importSprite(path);
+				l.sprite = key;
+				SpritePack.Sprite s = SpritePack.sprite(key);
+				l.frameMode = s == null ? ParticleData.FRAMES_ONCE : s.mode();
+				setStatus(Component.translatable(K + "part_px_imported", SpritePack.label(key), s == null ? 1 : s.frames()), OK);
+				syncAll();
+				ResourcePacks.enableAndReload(SpritePack.PACK);
+			} catch (Exception e) {
+				error(K + "part_px_import_failed", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+			}
+		});
 	}
 
 	private void cycleColor(boolean second, int dir) {
@@ -1633,21 +2062,26 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 			}
 		} else {
 			ParticleData.Layer l = layer();
-			int kind = ParticleData.usesParticle(l.shape) ? ParticlePack.kind(l.particle) : ParticlePack.KIND_NONE;
-			boolean colored = kind == ParticlePack.KIND_DUST || kind == ParticlePack.KIND_TRANSITION || kind == ParticlePack.KIND_COLOR;
+			if (cyclePixel(l, mouseX, mouseY, dir)) {
+				UiTheme.playClick();
+				setFocused(null);
+				return true;
+			}
+			int kind = l.usesParticleId() ? ParticlePack.kind(l.particle) : ParticlePack.KIND_NONE;
+			boolean colored = l.pixel() || kind == ParticlePack.KIND_DUST || kind == ParticlePack.KIND_TRANSITION || kind == ParticlePack.KIND_COLOR;
 			if (colored && hit(mouseX, mouseY, swatchX, rowY(1), 15, FIELD_H)) {
 				UiTheme.playClick();
 				cycleColor(false, dir);
 				return true;
 			}
-			if (kind == ParticlePack.KIND_TRANSITION && hit(mouseX, mouseY, swatch2X, rowY(1), 15, FIELD_H)) {
+			if ((kind == ParticlePack.KIND_TRANSITION || l.render == ParticleData.RENDER_BLOCK) && hit(mouseX, mouseY, swatch2X, rowY(1), 15, FIELD_H)) {
 				UiTheme.playClick();
 				cycleColor(true, dir);
 				return true;
 			}
 			if (hit(mouseX, mouseY, shapeX, rowY(2), shapeW, FIELD_H)) {
 				UiTheme.playClick();
-				l.applyShapeDefaults(l.shape + dir);
+				l.cycleShape(dir);
 				confirmLayerDelete = false;
 				camZoom = -1;
 				setFocused(null);
@@ -1722,11 +2156,42 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 			return false;
 		}
 		ParticleData.Layer l = layer();
+		if (cyclePixel(l, mouseX, mouseY, cycleDir)) return true;
 		if (hit(mouseX, mouseY, shapeX, rowY(2), shapeW, FIELD_H)) {
-			l.applyShapeDefaults(l.shape + cycleDir);
+			l.cycleShape(cycleDir);
 			camZoom = -1;
 			syncAll();
 			return true;
+		}
+		if (l.pixel()) {
+			for (EditBox b : List.of(scale0Field, scale1Field)) {
+				if (over(b, mouseX, mouseY)) {
+					nudgeBox(b, sign * (shift ? 0.5 : 0.05), 0, 32);
+					return true;
+				}
+			}
+			for (EditBox b : List.of(roll0Field, roll1Field)) {
+				if (over(b, mouseX, mouseY)) {
+					nudgeBox(b, sign * (shift ? 45 : 5), -3600, 3600);
+					return true;
+				}
+			}
+			if (over(moveField, mouseX, mouseY)) {
+				nudgeBox(moveField, sign * (shift ? 1 : 0.1), 0, 32);
+				return true;
+			}
+			if (over(lifeField, mouseX, mouseY)) {
+				nudgeBox(lifeField, sign * (shift ? 10 : 1), 1, ParticleShapes.MAX_LIFE);
+				return true;
+			}
+			if (over(ftField, mouseX, mouseY)) {
+				nudgeBox(ftField, sign, 1, 100);
+				return true;
+			}
+			if (over(countField, mouseX, mouseY)) {
+				nudgeBox(countField, sign * (shift ? 10 : 1), 1, ParticleShapes.MAX_SPRITES);
+				return true;
+			}
 		}
 		if (ParticleData.animatable(l.shape) && hit(mouseX, mouseY, animX, rowY(2), animW, FIELD_H)) {
 			l.anim = Math.floorMod(l.anim + cycleDir, ParticleData.ANIM_COUNT);
