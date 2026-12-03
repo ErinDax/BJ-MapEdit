@@ -9,6 +9,9 @@ public final class ParticleShapes {
 	public static final int MAX_FRAMES = 60;
 	public static final int MAX_ANIM_LINES = 12000;
 	public static final int MAX_TICKS = 72000;
+	public static final int MAX_SPRITES = 64;
+	public static final int MAX_SPRITES_TOTAL = 1024;
+	public static final int MAX_LIFE = 600;
 	private static final int HARD_LIMIT = 2000;
 	private static final double GOLDEN = Math.PI * (3.0 - Math.sqrt(5.0));
 	private static final double[][][] RANGES = {
@@ -238,6 +241,53 @@ public final class ParticleShapes {
 				return base;
 			}
 		}
+	}
+
+	public static boolean spriteAnimated(ParticleData.Layer l) {
+		return frames(l) > 1 && (l.shape == ParticleData.SHAPE_SPREAD || animated(l));
+	}
+
+	public static List<Pt> spritePoints(ParticleData.Layer l, int f, int frames) {
+		if (l.shape == ParticleData.SHAPE_SPREAD) {
+			int n = intVal(l.count, 1, MAX_SPRITES);
+			Double sx = num(l.sx, 0, 64);
+			Double sy = num(l.sy, 0, 64);
+			Double sz = num(l.sz, 0, 64);
+			if (n < 1 || sx == null || sy == null || sz == null) return null;
+			java.util.Random r = new java.util.Random(9157L * (f + 1) + n * 31L);
+			List<Pt> out = new ArrayList<>(n);
+			for (int i = 0; i < n; i++) {
+				double a = (r.nextDouble() * 2 - 1) * sx;
+				double b = (r.nextDouble() * 2 - 1) * sy;
+				double c = (r.nextDouble() * 2 - 1) * sz;
+				out.add(new Pt(a, b, c));
+			}
+			return out;
+		}
+		List<Pt> base = base(l);
+		if (base == null || !animated(l)) return base;
+		if (l.anim == ParticleData.ANIM_DRAW || l.anim == ParticleData.ANIM_TRAIL) {
+			int n = base.size();
+			int end = Math.min(n, (int) Math.ceil(n * (f + 1.0) / frames));
+			int start = f == 0 ? 0 : Math.min(end, (int) Math.ceil(n * (double) f / frames));
+			return base.subList(start, end);
+		}
+		return frame(l, base, f, frames);
+	}
+
+	public static int variant(int f, int i, int count) {
+		if (count <= 1) return 0;
+		int h = (f + 1) * 0x45d9f3b ^ (i + 7) * 0x119de1f3;
+		h ^= h >>> 16;
+		h *= 0x7feb352d;
+		h ^= h >>> 15;
+		return Math.floorMod(h, count);
+	}
+
+	public static double[] outward(Pt p) {
+		double len = Math.sqrt(p.a * p.a + p.b * p.b + p.c * p.c);
+		if (len < 1.0E-6) return null;
+		return new double[]{p.a / len, p.b / len, p.c / len};
 	}
 
 	public static List<Pt> customPoints(String text) {

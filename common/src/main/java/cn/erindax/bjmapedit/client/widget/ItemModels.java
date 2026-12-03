@@ -144,6 +144,14 @@ public final class ItemModels {
 	}
 
 	public static void put(Path pack, Item item, int cmd, String model, boolean oversizedInGui) throws IOException {
+		put(pack, item, cmd, model, oversizedInGui, false);
+	}
+
+	public static void putDyed(Path pack, Item item, int cmd, String model) throws IOException {
+		put(pack, item, cmd, model, false, true);
+	}
+
+	private static void put(Path pack, Item item, int cmd, String model, boolean oversizedInGui, boolean dyed) throws IOException {
 		Path file = mappingFile(pack, item);
 		JsonObject root = readJson(file);
 		if (root == null) {
@@ -167,6 +175,14 @@ public final class ItemModels {
 		JsonObject ref = new JsonObject();
 		ref.addProperty("type", "minecraft:model");
 		ref.addProperty("model", model);
+		if (dyed) {
+			JsonObject dye = new JsonObject();
+			dye.addProperty("type", "minecraft:dye");
+			dye.addProperty("default", -1);
+			JsonArray tints = new JsonArray();
+			tints.add(dye);
+			ref.add("tints", tints);
+		}
 		entry.add("model", ref);
 		list.add(entry);
 		if (oversizedInGui) root.addProperty("oversized_in_gui", true);
