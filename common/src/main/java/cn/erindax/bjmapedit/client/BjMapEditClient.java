@@ -14,6 +14,8 @@ import cn.erindax.bjmapedit.client.screen.AjMobScreen;
 import cn.erindax.bjmapedit.client.screen.ClockEditorScreen;
 import cn.erindax.bjmapedit.client.screen.DisplayEditorScreen;
 import cn.erindax.bjmapedit.client.screen.ParticleEditorScreen;
+import cn.erindax.bjmapedit.client.screen.CameraEditorScreen;
+import cn.erindax.bjmapedit.client.widget.CameraTool;
 import cn.erindax.bjmapedit.client.screen.PropEditorScreen;
 import cn.erindax.bjmapedit.client.screen.StructEditorScreen;
 import cn.erindax.bjmapedit.client.widget.StructWand;
@@ -62,6 +64,7 @@ public final class BjMapEditClient {
 	public static final KeyMapping OPEN_DISP_EDITOR = key("key.bj_mapedit.open_disp_editor", GLFW.GLFW_KEY_UNKNOWN);
 	public static final KeyMapping OPEN_PART_EDITOR = key("key.bj_mapedit.open_part_editor", GLFW.GLFW_KEY_UNKNOWN);
 	public static final KeyMapping OPEN_STRUCT_EDITOR = key("key.bj_mapedit.open_struct_editor", GLFW.GLFW_KEY_UNKNOWN);
+	public static final KeyMapping OPEN_CAM_EDITOR = key("key.bj_mapedit.open_cam_editor", GLFW.GLFW_KEY_UNKNOWN);
 
 	public static final List<KeyMapping> KEY_MAPPINGS = List.of(
 		OPEN_HUB,
@@ -81,7 +84,8 @@ public final class BjMapEditClient {
 		OPEN_PROP_EDITOR,
 		OPEN_DISP_EDITOR,
 		OPEN_PART_EDITOR,
-		OPEN_STRUCT_EDITOR
+		OPEN_STRUCT_EDITOR,
+		OPEN_CAM_EDITOR
 	);
 
 	private BjMapEditClient() {
@@ -121,6 +125,7 @@ public final class BjMapEditClient {
 
 	public static void tick() {
 		StructWand.tick(Minecraft.getInstance());
+		CameraTool.tick(Minecraft.getInstance());
 		releaseOldHubKey();
 		while (OPEN_HUB.consumeClick()) {
 			openScreen(new EditorHubScreen());
@@ -175,6 +180,9 @@ public final class BjMapEditClient {
 		}
 		while (OPEN_STRUCT_EDITOR.consumeClick()) {
 			openScreen(new StructEditorScreen());
+		}
+		while (OPEN_CAM_EDITOR.consumeClick()) {
+			openScreen(new CameraEditorScreen());
 		}
 	}
 
