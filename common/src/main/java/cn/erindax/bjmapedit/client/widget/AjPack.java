@@ -33,7 +33,7 @@ public final class AjPack {
 	public static final String PACK = AjScan.PACK;
 	private static final String DATA = PACK + "/data/";
 	private static final String FN = DATA + PACK + "/function/";
-	private static final String META = "{\n  \"pack\": {\n    \"pack_format\": 48,\n    \"description\": \"BJ-MapEdit AJ Mobs\"\n  }\n}\n";
+	private static final String META = "{\n  \"pack\": {\n    \"pack_format\": 61,\n    \"description\": \"BJ-MapEdit AJ Mobs\"\n  }\n}\n";
 	private static final String PASSABLE = "{\n  \"values\": [\n    \"#minecraft:replaceable\",\n    \"#minecraft:flowers\",\n    \"#minecraft:crops\",\n    \"#minecraft:buttons\",\n    \"#minecraft:pressure_plates\",\n    \"#minecraft:rails\",\n    \"#minecraft:all_signs\",\n    \"#minecraft:banners\",\n    \"minecraft:torch\",\n    \"minecraft:wall_torch\",\n    \"minecraft:soul_torch\",\n    \"minecraft:soul_wall_torch\",\n    \"minecraft:redstone_torch\",\n    \"minecraft:redstone_wall_torch\"\n  ]\n}\n";
 	private static final String ID = " bjaj.id";
 	private static final String NEW_ROOT = "execute as @e[type=minecraft:item_display,tag=aj.global.root,tag=!bjaj.root,distance=..0.01,limit=1,sort=nearest] run function ";
