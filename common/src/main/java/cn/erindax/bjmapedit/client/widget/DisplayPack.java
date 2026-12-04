@@ -42,7 +42,7 @@ public final class DisplayPack {
 	public static final String PROJECT_DIR = PACK + "/data/" + PACK + "/bjmapedit";
 	private static final String DATA = PACK + "/data/";
 	private static final String FN = DATA + PACK + "/functions/";
-	private static final String META = "{\n  \"pack\": {\n    \"pack_format\": 48,\n    \"description\": \"BJ-MapEdit Display & Interaction\"\n  }\n}\n";
+	private static final String META = "{\n  \"pack\": {\n    \"pack_format\": 15,\n    \"description\": \"BJ-MapEdit Display & Interaction\"\n  }\n}\n";
 	private static final String ADV_ATK = "{\"criteria\":{\"a\":{\"trigger\":\"minecraft:player_hurt_entity\",\"conditions\":{\"entity\":{\"nbt\":\"{Tags:[\\\"bjdisp.i\\\"]}\"}}}},\"rewards\":{\"function\":\"bjdisp:z/on_atk\"}}\n";
 	private static final String ADV_USE = "{\"criteria\":{\"a\":{\"trigger\":\"minecraft:player_interacted_with_entity\",\"conditions\":{\"entity\":{\"nbt\":\"{Tags:[\\\"bjdisp.i\\\"]}\"}}}},\"rewards\":{\"function\":\"bjdisp:z/on_use\"}}\n";
 
