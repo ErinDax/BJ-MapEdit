@@ -107,6 +107,10 @@ public final class ParticlePack {
 		return "-0".equals(s) ? "0" : s;
 	}
 
+	private static String nf(double v) {
+		return fl(v) + "f";
+	}
+
 	private static String vec(int rgb) {
 		return fl(((rgb >> 16) & 0xFF) / 255.0) + " " + fl(((rgb >> 8) & 0xFF) / 255.0) + " " + fl((rgb & 0xFF) / 255.0);
 	}
@@ -460,16 +464,16 @@ public final class ParticlePack {
 		double roll = Math.toRadians(lerp(val(l.roll0), val(l.roll1), t));
 		double sin = Math.sin(roll / 2);
 		double cos = Math.cos(roll / 2);
-		String q = "[0f,0f," + fl(sin) + "," + fl(cos) + "]";
+		String q = "[0f,0f," + nf(sin) + "," + nf(cos) + "]";
 		if (l.render == ParticleData.RENDER_BLOCK) {
 			double cx = 0.1 * s;
 			double cy = 0.5 * s;
 			double tx = -(cx * Math.cos(roll) - cy * Math.sin(roll));
 			double ty = -(cx * Math.sin(roll) + cy * Math.cos(roll));
-			return "{left_rotation:" + q + ",right_rotation:[0f,0f,0f,1f],translation:[" + fl(tx) + "," + fl(ty) + ",0f],scale:["
-				+ fl(s / 0.125) + "," + fl(s / 0.275) + ",1f]}";
+			return "{left_rotation:" + q + ",right_rotation:[0f,0f,0f,1f],translation:[" + nf(tx) + "," + nf(ty) + ",0f],scale:["
+				+ nf(s / 0.125) + "," + nf(s / 0.275) + ",1f]}";
 		}
-		String sc = fl(s);
+		String sc = nf(s);
 		return "{left_rotation:" + q + ",right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[" + sc + "," + sc + "," + sc + "]}";
 	}
 
