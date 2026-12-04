@@ -545,7 +545,7 @@ public final class PropPack {
 				out.put(dir + "z/" + boomFn + ".mcfunction",
 					"playsound minecraft:entity.lightning_bolt.thunder weather @a ~ ~ ~ 2.0 1.2\n"
 					+ "playsound minecraft:entity.generic.explode player @a ~ ~ ~ 1.5 1.1\n"
-					+ "particle minecraft:flash ~ ~1 ~ 0 0 0 0 1 force\n"
+					+ "particle minecraft:flash{color:-1} ~ ~1 ~ 0 0 0 0 1 force\n"
 					+ "particle " + pt + " ~ ~7 ~ 0.25 7 0.25 0.03 80 force\n"
 					+ "particle " + pt + " ~ ~0.3 ~ 1.8 0.2 1.8 0.18 55 force\n"
 					+ "execute as @e[" + targetFilter + ",distance=..3.6] run damage @s " + Math.max(1, power) + " minecraft:player_attack by @p[tag=bjprop.self,limit=1]\n");

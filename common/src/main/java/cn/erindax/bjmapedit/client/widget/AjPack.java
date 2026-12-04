@@ -1165,7 +1165,7 @@ public final class AjPack {
 			out.put(dir + "z/" + strike + ".mcfunction",
 				"playsound minecraft:entity.lightning_bolt.thunder weather @a ~ ~ ~ 2 1\n"
 				+ "playsound minecraft:entity.lightning_bolt.impact weather @a ~ ~ ~ 2 1\n"
-				+ "particle minecraft:flash ~ ~1 ~ 0 0 0 0 1 force\n"
+				+ "particle minecraft:flash{color:-1} ~ ~1 ~ 0 0 0 0 1 force\n"
 				+ "particle minecraft:end_rod ~ ~6 ~ 0.15 6 0.15 0.02 60 force\n"
 				+ "particle minecraft:electric_spark ~ ~1 ~ 0.8 1 0.8 0.25 45 force\n"
 				+ "execute as @a[distance=..2.4," + gamemode + "] run damage @s " + power + " minecraft:lightning_bolt by @e[tag=bjaj.cast,limit=1]\n"
@@ -1287,7 +1287,7 @@ public final class AjPack {
 			case AjData.SKILL_LIGHTNING -> {
 				fire.append("execute at @p[tag=bjaj.tgt,limit=1] run playsound minecraft:entity.lightning_bolt.thunder weather @a ~ ~ ~ 2 1\n");
 				fire.append("execute at @p[tag=bjaj.tgt,limit=1] run playsound minecraft:entity.lightning_bolt.impact weather @a ~ ~ ~ 2 1\n");
-				fire.append("execute at @p[tag=bjaj.tgt,limit=1] run particle minecraft:flash ~ ~1 ~ 0 0 0 0 1 force\n");
+				fire.append("execute at @p[tag=bjaj.tgt,limit=1] run particle minecraft:flash{color:-1} ~ ~1 ~ 0 0 0 0 1 force\n");
 				fire.append("execute at @p[tag=bjaj.tgt,limit=1] run particle minecraft:end_rod ~ ~6 ~ 0.15 6 0.15 0.02 60 force\n");
 				fire.append("execute at @p[tag=bjaj.tgt,limit=1] run particle minecraft:electric_spark ~ ~1 ~ 0.8 1 0.8 0.25 45 force\n");
 				fire.append("damage @p[tag=bjaj.tgt,limit=1] ").append(power).append(" minecraft:lightning_bolt by @s\n");
