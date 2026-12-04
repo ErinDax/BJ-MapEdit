@@ -39,7 +39,7 @@ public final class AjPack {
 	private static final String[] OBJECTIVES = {
 		"bjaj.id", "bjaj.st", "bjaj.at", "bjaj.t", "bjaj.live", "bjaj.still", "bjaj.mv", "bjaj.ev",
 		"bjaj.yaw", "bjaj.px", "bjaj.pz", "bjaj.mt", "bjaj.mcd",
-		"bjaj.ph", "bjaj.pt", "bjaj.sk", "bjaj.sw",
+		"bjaj.ph", "bjaj.pt", "bjaj.sk", "bjaj.sw", "bjaj.rt",
 		"bjaj.s0", "bjaj.s1", "bjaj.s2", "bjaj.s3", "bjaj.s4", "bjaj.s5", "bjaj.s6", "bjaj.s7"
 	};
 
@@ -343,6 +343,9 @@ public final class AjPack {
 	}
 
 	public static Map<String, String> globalFiles(Collection<String> models) {
+		return FnCompat.lowerReturns(buildGlobalFiles(models), "bjaj.rt");
+	}
+	private static Map<String, String> buildGlobalFiles(Collection<String> models) {
 		Map<String, String> out = new LinkedHashMap<>();
 		StringBuilder ticks = new StringBuilder();
 		StringBuilder eggs = new StringBuilder();
@@ -378,6 +381,9 @@ public final class AjPack {
 	}
 
 	public static Map<String, String> modelFiles(AjData m, List<AjData.Rig> rigs, java.util.function.Function<String, String> missingText) {
+		return FnCompat.lowerReturns(buildModelFiles(m, rigs, missingText), "bjaj.rt");
+	}
+	private static Map<String, String> buildModelFiles(AjData m, List<AjData.Rig> rigs, java.util.function.Function<String, String> missingText) {
 		Map<String, String> out = new LinkedHashMap<>();
 		String dir = FN + m.id + "/";
 		String p = "bjaj:" + m.id + "/z/";

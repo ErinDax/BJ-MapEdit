@@ -453,6 +453,9 @@ public final class DisplayPack {
 	}
 
 	public static Map<String, String> globalFiles(Collection<String> ids) {
+		return FnCompat.lowerReturns(buildGlobalFiles(ids), "bjdisp.rt");
+	}
+	private static Map<String, String> buildGlobalFiles(Collection<String> ids) {
 		Map<String, String> out = new LinkedHashMap<>();
 		StringBuilder eggs = new StringBuilder();
 		StringBuilder lefts = new StringBuilder();
@@ -476,7 +479,7 @@ public final class DisplayPack {
 		out.put(DATA + PACK + "/advancements/z/atk.json", ADV_ATK);
 		out.put(DATA + PACK + "/advancements/z/use.json", ADV_USE);
 
-		out.put(FN + "z/load.mcfunction", "scoreboard objectives add bjdisp.cd dummy\n");
+		out.put(FN + "z/load.mcfunction", "scoreboard objectives add bjdisp.cd dummy\nscoreboard objectives add bjdisp.rt dummy\n");
 		out.put(FN + "z/egg.mcfunction", "function #bjdisp:egg\nkill @s\n");
 		out.put(FN + "z/tick.mcfunction",
 			"execute as @e[type=minecraft:marker,tag=bjdisp.egg] at @s run function bjdisp:z/egg\n"
@@ -503,6 +506,9 @@ public final class DisplayPack {
 	}
 
 	public static Map<String, String> modelFiles(DisplayData d) {
+		return FnCompat.lowerReturns(buildModelFiles(d), "bjdisp.rt");
+	}
+	private static Map<String, String> buildModelFiles(DisplayData d) {
 		Map<String, String> out = new LinkedHashMap<>();
 		String dir = FN + d.id + "/";
 		String p = "bjdisp:" + d.id + "/z/";

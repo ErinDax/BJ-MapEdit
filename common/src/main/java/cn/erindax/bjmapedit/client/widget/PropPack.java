@@ -195,6 +195,9 @@ public final class PropPack {
 	}
 
 	public static Map<String, String> globalFiles(Collection<String> props) {
+		return FnCompat.lowerReturns(buildGlobalFiles(props), "bjprop.rt");
+	}
+	private static Map<String, String> buildGlobalFiles(Collection<String> props) {
 		Map<String, String> out = new LinkedHashMap<>();
 		StringBuilder loads = new StringBuilder();
 		StringBuilder ticks = new StringBuilder();
@@ -229,6 +232,7 @@ public final class PropPack {
 			+ "scoreboard objectives add bjprop.lh dummy\n"
 			+ "scoreboard objectives add bjprop.dt dummy\n"
 			+ "scoreboard objectives add bjprop.csw dummy\n"
+			+ "scoreboard objectives add bjprop.rt dummy\n"
 			+ "scoreboard objectives add bjprop.cs0 minecraft.used:minecraft.carrot_on_a_stick\n"
 			+ "scoreboard objectives add bjprop.cs1 minecraft.used:minecraft.warped_fungus_on_a_stick\n"
 			+ "function #bjprop:load\n");
@@ -269,6 +273,9 @@ public final class PropPack {
 	}
 
 	public static Map<String, String> propFiles(PropData m) {
+		return FnCompat.lowerReturns(buildPropFiles(m), "bjprop.rt");
+	}
+	private static Map<String, String> buildPropFiles(PropData m) {
 		Map<String, String> out = new LinkedHashMap<>();
 		String dir = FN + m.id + "/";
 		String p = "bjprop:" + m.id + "/z/";
