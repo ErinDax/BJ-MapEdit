@@ -406,18 +406,23 @@ public final class ParticlePack {
 		return s == null ? 1 : Math.max(1, s.frames());
 	}
 
-	private static List<String> spawnLines(ParticleData.Layer l, int k, String fn, List<ParticleShapes.Pt> pts, int f) {
+	private static List<String> spawnLines(ParticleData.Layer l, int k, String fn, List<ParticleShapes.Pt> pts, int f, boolean timed) {
 		List<String> out = new ArrayList<>();
 		if (pts == null) return out;
 		boolean local = l.face != ParticleData.FACE_WORLD;
 		int variants = spriteVariants(l);
-		String head = " summon " + entityType(l) + " run function " + fn + "s" + k;
+		String head = timed ? " run function " + fn + "s" + k : " summon " + entityType(l) + " run function " + fn + "s" + k;
+		String with = timed && turns(l) ? " with storage bjpt:z r" : "";
 		for (int i = 0; i < pts.size(); i++) {
 			ParticleShapes.Pt pt = pts.get(i);
 			String tail = variants > 1 ? "v" + ParticleShapes.variant(f, i, variants) : "";
-			out.add("execute positioned " + pos(pt.a(), pt.b(), pt.c(), local) + head + tail);
+			out.add("execute positioned " + pos(pt.a(), pt.b(), pt.c(), local) + head + tail + with);
 		}
 		return out;
+	}
+
+	private static boolean turns(ParticleData.Layer l) {
+		return l.orient == ParticleData.ORIENT_FLAT || l.orient == ParticleData.ORIENT_FACE;
 	}
 
 	private static List<String> moveLines(ParticleData.Layer l, int k, String id, List<ParticleShapes.Pt> pts) {
@@ -483,14 +488,21 @@ public final class ParticlePack {
 		return "{floats:[" + cmd + "f]}";
 	}
 
-	private static String initBody(ParticleData.Layer l, String id, int k, int cmd) {
+	private static String initBody(ParticleData.Layer l, String id, int k, int cmd, boolean timed) {
 		StringBuilder sb = new StringBuilder();
-		switch (l.orient) {
-			case ParticleData.ORIENT_UPRIGHT -> sb.append("tp @s ~ ~ ~ ~ 0\n");
-			case ParticleData.ORIENT_FLAT -> sb.append("tp @s ~ ~ ~ ~ 90\n");
-			case ParticleData.ORIENT_FACE -> sb.append("tp @s ~ ~ ~ ~ ~\n");
-			default -> {
+		if (timed) {
+			String pitch = l.orient == ParticleData.ORIENT_FLAT ? "90f" : l.face == ParticleData.FACE_YAW ? "0f" : "$(p)f";
+			if (turns(l)) sb.append("$summon ").append(entityType(l)).append(" ~ ~ ~ {Rotation:[$(y)f,").append(pitch).append("],");
+			else sb.append("summon ").append(entityType(l)).append(" ~ ~ ~ {");
+		} else {
+			switch (l.orient) {
+				case ParticleData.ORIENT_UPRIGHT -> sb.append("tp @s ~ ~ ~ ~ 0\n");
+				case ParticleData.ORIENT_FLAT -> sb.append("tp @s ~ ~ ~ ~ 90\n");
+				case ParticleData.ORIENT_FACE -> sb.append("tp @s ~ ~ ~ ~ ~\n");
+				default -> {
+				}
 			}
+			sb.append("data merge entity @s {");
 		}
 		int life = Math.max(1, ParticleShapes.intVal(l.life, 1, ParticleShapes.MAX_LIFE));
 		String billboard = switch (l.orient) {
@@ -498,7 +510,7 @@ public final class ParticlePack {
 			case ParticleData.ORIENT_UPRIGHT -> "vertical";
 			default -> "fixed";
 		};
-		sb.append("data merge entity @s {Tags:[\"bjpt.px\",\"bjpt.new\",\"bjpt.x.").append(id).append("\",\"bjpt.l").append(k).append('"');
+		sb.append("Tags:[\"bjpt.px\",\"bjpt.new\",\"bjpt.x.").append(id).append("\",\"bjpt.l").append(k).append('"');
 		if (moves(l)) sb.append(",\"bjpt.pm\"");
 		sb.append("],billboard:\"").append(billboard).append("\",brightness:{sky:15,block:15},shadow_radius:0f,interpolation_duration:0");
 		if (moves(l)) sb.append(",teleport_duration:").append(Mth.clamp(life - 1, 1, 59));
@@ -565,14 +577,14 @@ public final class ParticlePack {
 		return sb.toString();
 	}
 
-	private static void pixelFiles(Map<String, String> out, String dir, String fn, String id, ParticleData.Layer l, int k) {
+	private static void pixelFiles(Map<String, String> out, String dir, String fn, String id, ParticleData.Layer l, int k, boolean timed) {
 		SpritePack.Sprite sprite = l.render == ParticleData.RENDER_SPRITE ? SpritePack.sprite(l.sprite) : null;
 		int cmd = sprite == null ? 0 : sprite.cmd();
 		int variants = spriteVariants(l);
 		if (variants > 1) {
-			for (int j = 0; j < variants; j++) out.put(dir + "z/s" + k + "v" + j + ".mcfunction", initBody(l, id, k, cmd + j));
+			for (int j = 0; j < variants; j++) out.put(dir + "z/s" + k + "v" + j + ".mcfunction", initBody(l, id, k, cmd + j, timed));
 		} else {
-			out.put(dir + "z/s" + k + ".mcfunction", initBody(l, id, k, cmd));
+			out.put(dir + "z/s" + k + ".mcfunction", initBody(l, id, k, cmd, timed));
 		}
 		out.put(dir + "z/p" + k + ".mcfunction", tickBody(l, fn, k, sprite, out, dir));
 	}
@@ -633,7 +645,7 @@ public final class ParticlePack {
 	}
 
 	private static String staticBody(ParticleData.Layer l, int k, String fn) {
-		if (l.pixel()) return join(spawnLines(l, k, fn, ParticleShapes.spritePoints(l, 0, 1), 0));
+		if (l.pixel()) return join(spawnLines(l, k, fn, ParticleShapes.spritePoints(l, 0, 1), 0, false));
 		return staticBody(l);
 	}
 
@@ -660,7 +672,7 @@ public final class ParticlePack {
 
 	private static void timedLayer(Map<String, String> out, String dir, String fn, StringBuilder emit, ParticleData.Layer l, int k, String id) {
 		if (l.pixel()) {
-			pixelPass(out, dir, fn, emit, l, "l" + k, 0, (f, frames) -> spawnLines(l, k, fn, ParticleShapes.spritePoints(l, f, frames), f));
+			pixelPass(out, dir, fn, emit, l, "l" + k, 0, (f, frames) -> spawnLines(l, k, fn, ParticleShapes.spritePoints(l, f, frames), f, true));
 			if (moves(l)) pixelPass(out, dir, fn, emit, l, "m" + k, 1, (f, frames) -> moveLines(l, k, id, ParticleShapes.spritePoints(l, f, frames)));
 			return;
 		}
@@ -782,10 +794,13 @@ public final class ParticlePack {
 		StringBuilder main = new StringBuilder();
 		if (start != null && !start.isEmpty()) main.append(exec(anchor, start)).append('\n');
 		StringBuilder px = new StringBuilder("scoreboard players add @s bjpt.t 1\n");
+		boolean timedFx = timed(d);
+		boolean turning = false;
 		for (int k = 0; k < d.layers.size(); k++) {
 			ParticleData.Layer l = d.layers.get(k);
 			if (!l.pixel()) continue;
-			pixelFiles(out, dir, fn, id, l, k);
+			turning |= turns(l);
+			pixelFiles(out, dir, fn, id, l, k, timedFx);
 			px.append("execute if entity @s[tag=bjpt.l").append(k).append("] run return run function ").append(fn).append('p').append(k).append('\n');
 		}
 		if (hasPixel(d)) {
@@ -823,6 +838,10 @@ public final class ParticlePack {
 					.append("execute if score #oid bjpt matches 1.. ").append(OWNER).append("run function bjpt:z/")
 					.append(d.anchor == ParticleData.AT_EYES ? "follow_eyes" : "follow").append('\n')
 					.append("tag @s remove bjpt.cur\n");
+			}
+			if (turning) {
+				run.append("data modify storage bjpt:z r.y set from entity @s Rotation[0]\n");
+				run.append("data modify storage bjpt:z r.p set from entity @s Rotation[1]\n");
 			}
 			run.append("execute at @s run function ").append(fn).append("emit\n");
 			run.append("scoreboard players add @s bjpt.t 1\n");
