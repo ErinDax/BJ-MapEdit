@@ -96,6 +96,7 @@ public class CameraEditorScreen extends Screen {
 
 	private Button newBtn;
 	private Button delKeyBtn;
+	private Button easeAllBtn;
 	private Button setHereBtn;
 	private Button gotoBtn;
 	private Button upBtn;
@@ -156,6 +157,7 @@ public class CameraEditorScreen extends Screen {
 		timeField = intField(v -> key().time = Mth.clamp(v, 1, CameraData.MAX_SEGMENT));
 		holdField = intField(v -> key().hold = Mth.clamp(v, 0, CameraData.MAX_SEGMENT));
 		delKeyBtn = button("cam_del_key", this::deleteKey);
+		easeAllBtn = button("cam_ease_all", this::easeAll);
 		setHereBtn = button("cam_set_here", this::setHere);
 		gotoBtn = button("cam_goto", this::gotoKey);
 		upBtn = button("cam_up", () -> moveKey(-1));
@@ -285,6 +287,9 @@ public class CameraEditorScreen extends Screen {
 		put(holdField, colB + half + lb, rowY(3), b1 - unit - (colB + half + lb));
 		easeX = fieldB;
 		easeW = Math.min(b1 - fieldB, widest("cam_ease_0", "cam_ease_1", "cam_ease_2", "cam_ease_3") + 14);
+		int allW = widest("cam_ease_all") + 12;
+		put(easeAllBtn, b1 - allW, rowY(4), allW);
+		easeW = Math.max(30, Math.min(easeW, easeAllBtn.getX() - 4 - easeX));
 		put(setHereBtn, colB, rowY(5), half - 2);
 		put(gotoBtn, colB + half + 2, rowY(5), colBW - half - 2);
 		put(upBtn, colB, rowY(6), half - 2);
@@ -333,6 +338,8 @@ public class CameraEditorScreen extends Screen {
 		syncing = false;
 		boolean has = k != null;
 		for (AbstractWidget w : List.of(delKeyBtn, xField, yField, zField, yawField, pitchField, holdField, setHereBtn, gotoBtn, upBtn, downBtn)) w.visible = has;
+		easeAllBtn.visible = has && sel > 0;
+		easeAllBtn.active = model.keys.size() > 2;
 		timeField.visible = has && sel > 0;
 		upBtn.active = sel > 0;
 		downBtn.active = sel < model.keys.size() - 1;
@@ -401,6 +408,15 @@ public class CameraEditorScreen extends Screen {
 		model.keys.add(to, k);
 		sel = to;
 		reveal();
+		syncAll();
+	}
+
+	private void easeAll() {
+		CameraData.Key k = key();
+		if (k == null || sel <= 0) return;
+		for (int i = 1; i < model.keys.size(); i++) model.keys.get(i).ease = k.ease;
+		setStatus(Component.translatable(K + "cam_ease_applied", I18n.get(K + "cam_ease_" + k.ease)), OK);
+		setFocused(null);
 		syncAll();
 	}
 
