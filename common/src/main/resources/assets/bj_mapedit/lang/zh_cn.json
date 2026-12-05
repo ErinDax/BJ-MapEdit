@@ -1378,6 +1378,8 @@
   "screen.bj_mapedit.cam_ease_1": "缓入缓出",
   "screen.bj_mapedit.cam_ease_2": "缓入",
   "screen.bj_mapedit.cam_ease_3": "缓出",
+  "screen.bj_mapedit.cam_ease_all": "应用到全部",
+  "screen.bj_mapedit.cam_ease_applied": "已把%s应用到所有关键帧",
   "screen.bj_mapedit.cam_first_hint": "从这里开始",
   "screen.bj_mapedit.cam_set_here": "设为当前位置",
   "screen.bj_mapedit.cam_goto": "传送过去",

@@ -1378,6 +1378,8 @@
   "screen.bj_mapedit.cam_ease_1": "In and out",
   "screen.bj_mapedit.cam_ease_2": "Ease in",
   "screen.bj_mapedit.cam_ease_3": "Ease out",
+  "screen.bj_mapedit.cam_ease_all": "Apply to all",
+  "screen.bj_mapedit.cam_ease_applied": "Applied %s to every keyframe",
   "screen.bj_mapedit.cam_first_hint": "Starts here",
   "screen.bj_mapedit.cam_set_here": "Set to here",
   "screen.bj_mapedit.cam_goto": "Go there",
