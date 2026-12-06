@@ -3,6 +3,7 @@ package cn.erindax.bjmapedit.client.screen;
 import cn.erindax.bjmapedit.client.DatapackNet;
 import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.CommandSuggestionHost;
+import cn.erindax.bjmapedit.client.widget.FilteredEditBox;
 import cn.erindax.bjmapedit.client.widget.GiveCommands;
 import cn.erindax.bjmapedit.client.widget.InvPicker;
 import cn.erindax.bjmapedit.client.widget.ItemNames;
@@ -16,7 +17,7 @@ import cn.erindax.bjmapedit.networking.payload.DatapackOpResultPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CommandSuggestions;
@@ -202,7 +203,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		layout();
 		newBtn = button("prop_new", this::newProp, FIELD_H);
 		idField = field(24, "aj_id_hint");
-		idField.setFilter(s -> s.matches("[a-z0-9_]{0,24}"));
+		FilteredEditBox.set(idField, s -> s.matches("[a-z0-9_]{0,24}"));
 		idField.setResponder(s -> {
 			if (!syncing) prop.id = s;
 		});
@@ -224,14 +225,14 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		skillAddBtn = button("aj_skill_add", this::addSkill, FIELD_H);
 		skillDelBtn = button("aj_skill_del", this::deleteSkill, FIELD_H);
 		chargeField = field(4, null);
-		chargeField.setFilter(s -> s.matches(PropData.DIGITS_4));
+		FilteredEditBox.set(chargeField, s -> s.matches(PropData.DIGITS_4));
 		chargeField.setResponder(s -> {
 			PropData.Skill sk = syncing ? null : curSkill();
 			if (sk != null) sk.charge = s;
 		});
 		consumeBtn = button("prop_consume_off", this::toggleConsume, FIELD_H);
 		cdField = field(5, null);
-		cdField.setFilter(s -> s.matches(PropData.DIGITS_5));
+		FilteredEditBox.set(cdField, s -> s.matches(PropData.DIGITS_5));
 		cdField.setResponder(s -> {
 			PropData.Skill sk = syncing ? null : curSkill();
 			if (sk != null) sk.cooldown = s;
@@ -242,13 +243,13 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 			if (sk != null) sk.name = s;
 		});
 		rangeField = field(3, null);
-		rangeField.setFilter(s -> s.matches(PropData.DIGITS_3));
+		FilteredEditBox.set(rangeField, s -> s.matches(PropData.DIGITS_3));
 		rangeField.setResponder(s -> {
 			PropData.Skill sk = syncing ? null : curSkill();
 			if (sk != null) sk.range = s;
 		});
 		powerField = field(4, null);
-		powerField.setFilter(s -> s.matches(PropData.DIGITS_4));
+		FilteredEditBox.set(powerField, s -> s.matches(PropData.DIGITS_4));
 		powerField.setResponder(s -> {
 			PropData.Skill sk = syncing ? null : curSkill();
 			if (sk != null) sk.power = s;
@@ -612,7 +613,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	@Override
-	public void renderCommandUsage(GuiGraphics g, List<FormattedCharSequence> lines, int x, int w, int color, Font usageFont, EditBox box) {
+	public void renderCommandUsage(GuiGraphicsExtractor g, List<FormattedCharSequence> lines, int x, int w, int color, Font usageFont, EditBox box) {
 		if (lines == null || lines.isEmpty() || box == null) return;
 		int boxH = lines.size() * 12;
 		w = Mth.clamp(w, 20, Math.max(20, this.width - 4));
@@ -622,7 +623,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		for (int i = 0; i < lines.size(); i++) {
 			int yy = y + i * 12;
 			g.fill(x - 1, yy, x + w, yy + 12, color);
-			g.drawString(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
+			g.text(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
 		}
 	}
 
@@ -925,14 +926,14 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, panelW, panelH);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.render(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, panelW);
 		int fy = topPos + panelH - FOOTER_H;
 		g.fill(leftPos + 1, fy, leftPos + panelW - 1, fy + 1, 0xFF2B2C2D);
@@ -948,7 +949,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 			SuggestionPopup.draw(g, font, fieldX, particlePopY(), popW(), particleHits.size(), particleScroll, particleIdx, mouseX, mouseY, i -> particleHits.get(i).label());
 		} else if (cmdModeActive()) {
 			UiTheme.pushOverlay(g);
-			cmdSuggestions.render(g, mouseX, mouseY);
+			cmdSuggestions.extractRenderState(g, mouseX, mouseY);
 		}
 		if (restX == Integer.MIN_VALUE) {
 			restX = mouseX;
@@ -959,10 +960,10 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		else if (pointerMoved && !overItemPop(mouseX, mouseY) && !overParticlePop(mouseX, mouseY)) drawTip(g, mouseX, mouseY);
 	}
 
-	private void drawLeftRail(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawLeftRail(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		UiTheme.drawSlot(g, slotPreviewX, slotPreviewY);
 		ItemStack preview = PropPack.buildStack(prop);
-		if (!preview.isEmpty()) g.renderItem(preview, slotPreviewX + 1, slotPreviewY + 1);
+		if (!preview.isEmpty()) g.item(preview, slotPreviewX + 1, slotPreviewY + 1);
 		int x0 = listX;
 		int x1 = listX + LIST_W;
 		int h = madeRows * ROW_H;
@@ -980,23 +981,23 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 			else if (hover) g.fill(x0, y, x1, y + ROW_H, 0xFF191A1B);
 			UiTheme.clipLabel(g, font, id, x0 + 4, y + 2, LIST_W - 22, UiTheme.cLabel());
 			boolean del = hover && mouseX >= x1 - 14;
-			g.drawString(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
+			g.text(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
 		}
 		UiTheme.drawThinScrollBar(g, x1 - 3, madeTop, h, madeScroll, Math.max(0, made.size() - madeRows));
 	}
 
-	private void label(GuiGraphics g, String key, int x, int y) {
-		g.drawString(font, I18n.get(K + key), x, y + 4, UiTheme.cLabel(), false);
+	private void label(GuiGraphicsExtractor g, String key, int x, int y) {
+		g.text(font, I18n.get(K + key), x, y + 4, UiTheme.cLabel(), false);
 	}
 
-	private void drawCycleBox(GuiGraphics g, int x, int y, int w, String text, int mouseX, int mouseY) {
+	private void drawCycleBox(GuiGraphicsExtractor g, int x, int y, int w, String text, int mouseX, int mouseY) {
 		boolean hover = hit(mouseX, mouseY, x, y, w, FIELD_H);
 		UiTheme.drawButton(g, font, Component.empty(), x, y, w, FIELD_H, hover, true);
 		int textW = Math.min(font.width(text), w - 8);
 		UiTheme.clipLabel(g, font, text, x + (w - textW) / 2, y + 4, Math.max(8, w - 8), UiTheme.cButtonText());
 	}
 
-	private void drawForm(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawForm(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		label(g, "prop_id", rightX, idField.getY());
 		label(g, "prop_item", rightX, itemField.getY());
 		label(g, "prop_name", rightX, nameField.getY());
@@ -1008,7 +1009,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 			boolean hov = hit(mouseX, mouseY, px, pillY, 17, FIELD_H);
 			int bg = sel ? UiTheme.cAccent() : hov ? UiTheme.cButtonHover() : UiTheme.cInputBg();
 			g.fill(px, pillY, px + 17, pillY + FIELD_H, bg);
-			g.drawCenteredString(font, String.valueOf(i + 1), px + 8, pillY + 4, sel ? 0xFFFFFFFF : UiTheme.cLabel());
+			g.centeredText(font, String.valueOf(i + 1), px + 8, pillY + 4, sel ? 0xFFFFFFFF : UiTheme.cLabel());
 		}
 		PropData.Skill sk = curSkill();
 		if (sk == null) return;
@@ -1016,12 +1017,12 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		drawCycleBox(g, interactX, interactY, interactW, I18n.get(K + "prop_in_" + sk.interact), mouseX, mouseY);
 		if (PropData.usesCharge(sk.interact)) {
 			label(g, "prop_charge", chargeLabelX, interactY);
-			g.drawString(font, I18n.get(K + "aj_unit_tick"), chargeField.getX() + chargeField.getWidth() + 2, interactY + 4, UiTheme.cMuted(), false);
+			g.text(font, I18n.get(K + "aj_unit_tick"), chargeField.getX() + chargeField.getWidth() + 2, interactY + 4, UiTheme.cMuted(), false);
 		}
 		label(g, "prop_effect", rightX, effectY);
 		drawCycleBox(g, effectX, effectY, effectW, I18n.get(K + "prop_ef_" + sk.effect), mouseX, mouseY);
 		label(g, sk.interact == PropData.INTERACT_RIGHT_HOLD ? "prop_interval" : "prop_cd", cdLabelX, effectY);
-		g.drawString(font, I18n.get(K + "aj_unit_tick"), cdField.getX() + cdField.getWidth() + 2, effectY + 4, UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + "aj_unit_tick"), cdField.getX() + cdField.getWidth() + 2, effectY + 4, UiTheme.cMuted(), false);
 		label(g, "prop_skill_name", rightX, skillNameField.getY());
 
 		int rY = rangeField.getY();
@@ -1045,13 +1046,13 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		int maxBottom = bodyY + bodyH - 12;
 		int shown = 0;
 		for (int i = 0; i < lines.size() && descY + i * 11 + 9 <= maxBottom; i++) {
-			g.drawString(font, lines.get(i), rightX, descY + i * 11 + 2, UiTheme.cMuted(), false);
+			g.text(font, lines.get(i), rightX, descY + i * 11 + 2, UiTheme.cMuted(), false);
 			shown++;
 		}
 		descCut = shown < lines.size();
 	}
 
-	private void drawStatus(GuiGraphics g) {
+	private void drawStatus(GuiGraphicsExtractor g) {
 		String text = status.getString();
 		int color = statusColor;
 		if (text.isEmpty()) {
@@ -1061,7 +1062,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		UiTheme.clipLabel(g, font, text, rightX, bodyY + bodyH - 9, rightW, color);
 	}
 
-	private void drawTip(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		if (hit(mouseX, mouseY, slotPreviewX, slotPreviewY, 18, 18)) {
 			ItemStack preview = PropPack.buildStack(prop);
 			List<Component> lines = new ArrayList<>();

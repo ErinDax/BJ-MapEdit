@@ -1,7 +1,7 @@
 package cn.erindax.bjmapedit.client.widget;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.util.Mth;
 
@@ -129,7 +129,7 @@ public final class SuggestionPopup {
 	}
 
 	public static void draw(
-		GuiGraphics g, Font font,
+		GuiGraphicsExtractor g, Font font,
 		int sx, int sy, int w,
 		int total, int scroll, int selected,
 		int mouseX, int mouseY,
@@ -142,7 +142,7 @@ public final class SuggestionPopup {
 		int textW = w - (total > vis ? 8 : 4);
 		g.fill(sx, sy, sx + w, sy + h, UiTheme.cListBorder());
 		g.fill(sx + 1, sy + 1, sx + w - 1, sy + h - 1, UiTheme.cListBg());
-		g.renderOutline(sx, sy, w, h, UiTheme.cListBorder());
+		g.outline(sx, sy, w, h, UiTheme.cListBorder());
 		boolean barHot = dragging || overBar(mouseX, mouseY, sx, sy, w, total);
 		g.enableScissor(sx + 1, sy + 1, sx + w - 1, sy + h - 1);
 		for (int i = 0; i < vis; i++) {
@@ -157,7 +157,7 @@ public final class SuggestionPopup {
 			String text = labelAt.apply(real);
 			if (text == null) text = "";
 			if (font.width(text) > textW) text = font.plainSubstrByWidth(text, Math.max(8, textW - 6)) + "...";
-			g.drawString(font, text, sx + 3, lineY + 3, mouseRow || real == selected ? 0xFFFFFFFF : UiTheme.cListText(), false);
+			g.text(font, text, sx + 3, lineY + 3, mouseRow || real == selected ? 0xFFFFFFFF : UiTheme.cListText(), false);
 		}
 		g.disableScissor();
 		if (total > vis) {

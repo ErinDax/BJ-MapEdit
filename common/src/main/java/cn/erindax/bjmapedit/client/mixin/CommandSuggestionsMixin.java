@@ -4,7 +4,7 @@ import cn.erindax.bjmapedit.client.widget.CommandSuggestionHost;
 import com.mojang.brigadier.ParseResults;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.util.FormattedCharSequence;
@@ -38,8 +38,8 @@ public abstract class CommandSuggestionsMixin {
 		commandUsage.clear();
 	}
 
-	@Inject(method = "renderUsage", at = @At("HEAD"), cancellable = true)
-	private void mapedit$usageInEditor(GuiGraphics g, CallbackInfo ci) {
+	@Inject(method = "extractUsage", at = @At("HEAD"), cancellable = true)
+	private void mapedit$usageInEditor(GuiGraphicsExtractor g, CallbackInfo ci) {
 		if (!(Minecraft.getInstance().screen instanceof CommandSuggestionHost ed)) return;
 		ci.cancel();
 		ed.renderCommandUsage(g, commandUsage, commandUsagePosition, commandUsageWidth, fillColor, font, input);

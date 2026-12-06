@@ -37,7 +37,7 @@ public final class ParticlePack {
 	public static final int KIND_OTHER = 6;
 	private static final String DATA = PACK + "/data/";
 	private static final String FN = DATA + PACK + "/function/";
-	private static final String META = "{\n  \"pack\": {\n    \"min_format\": [94, 1],\n    \"max_format\": [94, 1],\n    \"description\": \"BJ-MapEdit Particles\"\n  }\n}\n";
+	private static final String META = "{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"BJ-MapEdit Particles\"\n  }\n}\n";
 	private static final String OWNER = "as @e[scores={bjpt.id=1..}] if score @s bjpt.id = #oid bjpt ";
 	private static final int CHUNK_FRAMES = 8;
 	private static final int CHUNK_LINES = 2500;

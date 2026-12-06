@@ -19,10 +19,12 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.JsonOps;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.util.Util;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -592,7 +594,7 @@ public class RecipeEditorScreen extends Screen {
 		Item item = BuiltInRegistries.ITEM.getValue(id);
 		if (item == Items.AIR) return false;
 		ItemStack stack = new ItemStack(item);
-		if (containsIgnoreCase(item.getName().getString(), query)) return true;
+		if (containsIgnoreCase(item.components().getOrDefault(DataComponents.ITEM_NAME, CommonComponents.EMPTY).getString(), query)) return true;
 		return containsIgnoreCase(item.getName(stack).getString(), query);
 	}
 
@@ -764,22 +766,22 @@ public class RecipeEditorScreen extends Screen {
 		return x < sx + sw && x + s > sx && y < sy + sh && y + s > sy;
 	}
 
-	private void drawCraftItem(GuiGraphics g, ItemStack stack, int lx, int ly) {
+	private void drawCraftItem(GuiGraphicsExtractor g, ItemStack stack, int lx, int ly) {
 		if (stack.isEmpty() || coveredByGroupList(lx, ly, 16)) return;
-		g.renderItem(stack, lx, ly);
-		g.renderItemDecorations(font, stack, lx, ly);
+		g.item(stack, lx, ly);
+		g.itemDecorations(font, stack, lx, ly);
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, railX, topPos, railW, HEIGHT);
 		UiTheme.drawPanel(g, leftPos, topPos, WIDTH, HEIGHT);
 		UiTheme.drawPanel(g, rightRailX, topPos, rightRailW, HEIGHT);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		UiTheme.drawHeader(g, font, Component.translatable("screen.bj_mapedit.recipe_items"), railX, topPos, railW);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, WIDTH);
 		UiTheme.drawHeader(g, font, Component.translatable("screen.bj_mapedit.recipe_existing"), rightRailX, topPos, rightRailW);
@@ -797,7 +799,7 @@ public class RecipeEditorScreen extends Screen {
 
 		for (var child : this.children()) {
 			if (child instanceof AbstractWidget w && !isNamingWidget(w) && !coversGroupList(w)) {
-				w.render(g, mouseX, mouseY, partialTick);
+				w.extractRenderState(g, mouseX, mouseY, partialTick);
 			}
 		}
 
@@ -831,15 +833,15 @@ public class RecipeEditorScreen extends Screen {
 		}
 	}
 
-	private void drawDragGhost(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawDragGhost(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		ItemStack stack = dragStack.isEmpty() ? stackOf(dragItem, 1) : dragStack;
 		if (stack.isEmpty()) return;
 		UiTheme.pushOverlay(g);
-		g.renderItem(stack, mouseX - 8, mouseY - 8);
-		g.renderItemDecorations(font, stack, mouseX - 8, mouseY - 8);
+		g.item(stack, mouseX - 8, mouseY - 8);
+		g.itemDecorations(font, stack, mouseX - 8, mouseY - 8);
 	}
 
-	private void renderPalette(GuiGraphics g, int mouseX, int mouseY) {
+	private void renderPalette(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int listTop = paletteListTop();
 		int listBottom = paletteListBottom();
 		int cols = paletteCols();
@@ -866,8 +868,8 @@ public class RecipeEditorScreen extends Screen {
 			UiTheme.drawSlotBox(g, cx + 1, cy + 1, 18);
 			ItemStack stack = PALETTE_STACKS.computeIfAbsent(id, k -> stackOf(k, 1));
 			if (!stack.isEmpty()) {
-				g.renderItem(stack, cx + 2, cy + 2);
-				g.renderItemDecorations(font, stack, cx + 2, cy + 2);
+				g.item(stack, cx + 2, cy + 2);
+				g.itemDecorations(font, stack, cx + 2, cy + 2);
 			}
 		}
 		g.disableScissor();
@@ -878,7 +880,7 @@ public class RecipeEditorScreen extends Screen {
 		UiTheme.drawThinScrollBar(g, paletteScrollX(), listTop, paletteListH(), searchScroll, maxSearchScroll);
 	}
 
-	private void renderRecipeList(GuiGraphics g, int mouseX, int mouseY) {
+	private void renderRecipeList(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int listTop = recipeListTop();
 		int listBottom = recipeListBottom();
 		int hx = mouseX;
@@ -909,7 +911,7 @@ public class RecipeEditorScreen extends Screen {
 				int iconX = rightRailX + 6;
 				int iconY = rowY + 3;
 				if (!row.result.isEmpty()) {
-					g.renderItem(row.result, iconX, iconY);
+					g.item(row.result, iconX, iconY);
 				} else {
 					UiTheme.drawTemplateFileIcon(g, rightRailX, rowY, hover || sel);
 				}
@@ -923,15 +925,15 @@ public class RecipeEditorScreen extends Screen {
 		UiTheme.drawThinScrollBar(g, recipeScrollBarX(), listTop, recipeListH(), recipeScroll, recipeMaxScroll);
 	}
 
-	private void renderCrafting(GuiGraphics g, int mouseX, int mouseY) {
+	private void renderCrafting(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		g.pose().pushMatrix();
 		g.pose().translate(tableX, tableY);
 		if (tableScale != 1) {
 			g.pose().scale(tableScale, tableScale);
 		}
 		g.blit(RenderPipelines.GUI_TEXTURED, CRAFTING_TABLE, 0, 0, 0, 0, TABLE_W, TABLE_H, 256, 256);
-		g.drawString(font, Component.translatable("container.crafting"), 28, 6, 0xFF404040, false);
-		g.drawString(font, Component.translatable("container.inventory"), 8, 72, 0xFF404040, false);
+		g.text(font, Component.translatable("container.crafting"), 28, 6, 0xFF404040, false);
+		g.text(font, Component.translatable("container.inventory"), 8, 72, 0xFF404040, false);
 
 		int drop = dragActive ? slotAt(mouseX, mouseY) : SRC_NONE;
 		for (int i = 0; i < 9; i++) {
@@ -975,16 +977,16 @@ public class RecipeEditorScreen extends Screen {
 		g.pose().popMatrix();
 	}
 
-	private void renderCountSteppers(GuiGraphics g, int mouseX, int mouseY) {
+	private void renderCountSteppers(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int stepW = 14;
 		boolean plusHot = hitRect(plusX, plusY, stepW, countBoxH, mouseX, mouseY);
 		boolean minusHot = hitRect(minusX, minusY, stepW, countBoxH, mouseX, mouseY);
 		g.fill(minusX, minusY, minusX + stepW, minusY + countBoxH, minusHot ? 0xFF30363D : 0xFF21262D);
 		g.fill(plusX, plusY, plusX + stepW, plusY + countBoxH, plusHot ? 0xFF30363D : 0xFF21262D);
 		g.fill(countNumX - 3, countBoxY, countNumX + countNumW + 3, countBoxY + countBoxH, 0xFF0E0F10);
-		g.drawCenteredString(font, "-", minusX + stepW / 2, minusY + 3, minusHot ? 0xFFFF7B72 : 0xFFF85149);
-		g.drawCenteredString(font, String.valueOf(resultCount), countNumX + countNumW / 2, countBoxY + 3, 0xFFE6EDF3);
-		g.drawCenteredString(font, "+", plusX + stepW / 2, plusY + 3, plusHot ? 0xFF6EE7A0 : 0xFF3FB950);
+		g.centeredText(font, "-", minusX + stepW / 2, minusY + 3, minusHot ? 0xFFFF7B72 : 0xFFF85149);
+		g.centeredText(font, String.valueOf(resultCount), countNumX + countNumW / 2, countBoxY + 3, 0xFFE6EDF3);
+		g.centeredText(font, "+", plusX + stepW / 2, plusY + 3, plusHot ? 0xFF6EE7A0 : 0xFF3FB950);
 	}
 
 	private boolean hitStepper(int x, int y, double mouseX, double mouseY) {
@@ -1606,7 +1608,7 @@ public class RecipeEditorScreen extends Screen {
 		}
 		if (resultItem == null || !hasAnyIngredient()) {
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.recipe_incomplete"), true);
+				mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.recipe_incomplete"));
 			}
 			return;
 		}
@@ -1726,7 +1728,7 @@ public class RecipeEditorScreen extends Screen {
 		return mouseX >= px && mouseX < px + pw && mouseY >= py && mouseY < py + ph;
 	}
 
-	private void renderNamePopup(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	private void renderNamePopup(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		int pw = 300;
 		int ph = namingError ? 114 : 96;
 		int px = (this.width - pw) / 2;
@@ -1735,13 +1737,13 @@ public class RecipeEditorScreen extends Screen {
 		g.fill(0, 0, this.width, this.height, 0xB0000000);
 		UiTheme.drawPanel(g, px, py, pw, ph);
 		UiTheme.drawHeader(g, font, Component.translatable("screen.bj_mapedit.recipe_name_hint"), px, py, pw);
-		if (nameField != null) nameField.render(g, mouseX, mouseY, partialTick);
+		if (nameField != null) nameField.extractRenderState(g, mouseX, mouseY, partialTick);
 		if (namingError) {
-			g.drawCenteredString(font, Component.translatable("screen.bj_mapedit.recipe_name_retry"),
+			g.centeredText(font, Component.translatable("screen.bj_mapedit.recipe_name_retry"),
 				px + pw / 2, nameField.getY() + 20, 0xFFF85149);
 		}
-		if (nameCancelBtn != null) nameCancelBtn.render(g, mouseX, mouseY, partialTick);
-		if (nameOkBtn != null) nameOkBtn.render(g, mouseX, mouseY, partialTick);
+		if (nameCancelBtn != null) nameCancelBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (nameOkBtn != null) nameOkBtn.extractRenderState(g, mouseX, mouseY, partialTick);
 	}
 
 	private static String jsonString(String raw) {
@@ -1913,7 +1915,7 @@ public class RecipeEditorScreen extends Screen {
 		Minecraft mc = Minecraft.getInstance();
 		mc.keyboardHandler.setClipboard(buildRecipeJson());
 		if (mc.player != null) {
-			mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.copied"), true);
+			mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.copied"));
 		}
 	}
 
@@ -1967,7 +1969,7 @@ public class RecipeEditorScreen extends Screen {
 			server.execute(() -> enablePackAndReload(server, recipeId, true));
 		} catch (IOException e) {
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.recipe_export_fail"), true);
+				mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.recipe_export_fail"));
 			}
 		}
 	}
@@ -2062,12 +2064,12 @@ public class RecipeEditorScreen extends Screen {
 			IntegratedServer server = mc.getSingleplayerServer();
 			if (server != null) server.execute(() -> enablePackAndReload(server, row.id, false));
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.deleted"), true);
+				mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.deleted"));
 			}
 		} catch (IOException e) {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.recipe_export_fail"), true);
+				mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.recipe_export_fail"));
 			}
 		}
 	}
@@ -2106,7 +2108,7 @@ public class RecipeEditorScreen extends Screen {
 		if (from == null) {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.file_op_failed"), true);
+				mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.file_op_failed"));
 			}
 			refreshRecipeList();
 			return;
@@ -2126,7 +2128,7 @@ public class RecipeEditorScreen extends Screen {
 		} catch (IOException e) {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.recipe_export_fail"), true);
+				mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.recipe_export_fail"));
 			}
 		}
 	}
@@ -2134,7 +2136,7 @@ public class RecipeEditorScreen extends Screen {
 	private static void nameExists() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
-			mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.name_exists"), true);
+			mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.name_exists"));
 		}
 	}
 
@@ -2170,7 +2172,7 @@ public class RecipeEditorScreen extends Screen {
 	private void notifyLoadFailed() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
-			mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.recipe_load_failed"), true);
+			mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.recipe_load_failed"));
 		}
 	}
 
@@ -2214,7 +2216,7 @@ public class RecipeEditorScreen extends Screen {
 					if (ing != null) putLoadedIngredient(r * 3 + c, ing);
 				}
 			}
-			applyCraftingMeta(shapedRecipe, shapedRecipe.assemble(CraftingInput.EMPTY, lookup));
+			applyCraftingMeta(shapedRecipe, shapedRecipe.assemble(CraftingInput.EMPTY));
 			return true;
 		}
 		if (recipe instanceof ShapelessRecipe shapelessRecipe) {
@@ -2224,7 +2226,7 @@ public class RecipeEditorScreen extends Screen {
 			for (int i = 0; i < n; i++) {
 				putLoadedIngredient(i, ings.get(i));
 			}
-			applyCraftingMeta(shapelessRecipe, shapelessRecipe.assemble(CraftingInput.EMPTY, lookup));
+			applyCraftingMeta(shapelessRecipe, shapelessRecipe.assemble(CraftingInput.EMPTY));
 			return true;
 		}
 		return false;
@@ -2270,7 +2272,7 @@ public class RecipeEditorScreen extends Screen {
 				if (!(holder.value() instanceof CraftingRecipe recipe)) continue;
 				if (!(recipe instanceof ShapedRecipe) && !(recipe instanceof ShapelessRecipe)) continue;
 				Identifier id = holder.id().identifier();
-				ItemStack result = recipe.assemble(CraftingInput.EMPTY, lookup);
+				ItemStack result = recipe.assemble(CraftingInput.EMPTY);
 				String label = result.isEmpty() ? id.getPath() : result.getHoverName().getString();
 				map.put(id, new ListedRecipe(id, result, label, owned.contains(id)));
 			}
@@ -2516,7 +2518,7 @@ public class RecipeEditorScreen extends Screen {
 			}
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null && payload.extra() != null && !payload.extra().isEmpty()) {
-				mc.player.displayClientMessage(Component.translatable(payload.extra()), true);
+				mc.player.sendOverlayMessage(Component.translatable(payload.extra()));
 			}
 			return;
 		}
@@ -2555,7 +2557,7 @@ public class RecipeEditorScreen extends Screen {
 			if ("screen.bj_mapedit.deleted".equals(payload.extra())) {
 				Minecraft mc = Minecraft.getInstance();
 				if (mc.player != null) {
-					mc.player.displayClientMessage(Component.translatable(payload.extra()), true);
+					mc.player.sendOverlayMessage(Component.translatable(payload.extra()));
 				}
 			}
 			refreshRecipeList();
@@ -2604,7 +2606,7 @@ public class RecipeEditorScreen extends Screen {
 		Path meta = packRoot.resolve("pack.mcmeta");
 		if (Files.isRegularFile(meta)) return;
 		Files.writeString(meta,
-			"{\n  \"pack\": {\n    \"min_format\": [94, 1],\n    \"max_format\": [94, 1],\n    \"description\": \"BJ-MapEdit\"\n  }\n}\n",
+			"{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"BJ-MapEdit\"\n  }\n}\n",
 			StandardCharsets.UTF_8);
 	}
 
@@ -2618,7 +2620,7 @@ public class RecipeEditorScreen extends Screen {
 				if (expectLoaded && !loaded) {
 					var player = Minecraft.getInstance().player;
 					if (player != null) {
-						player.displayClientMessage(Component.translatable("screen.bj_mapedit.recipe_not_loaded"), true);
+						player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.recipe_not_loaded"));
 					}
 				}
 				if (Minecraft.getInstance().screen instanceof RecipeEditorScreen screen) {

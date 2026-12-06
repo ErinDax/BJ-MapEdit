@@ -2,7 +2,7 @@ package cn.erindax.bjmapedit.client.mixin;
 
 import cn.erindax.bjmapedit.client.widget.UiTheme;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Checkbox;
@@ -27,8 +27,8 @@ public abstract class AbstractButtonThemeMixin extends AbstractWidget {
 		return s != null && s.getClass().getName().startsWith("cn.erindax.bjmapedit");
 	}
 
-	@Inject(method = "renderWidget", at = @At("HEAD"), cancellable = true)
-	private void mapedit$drawThemedButton(GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+	@Inject(method = "extractWidgetRenderState", at = @At("HEAD"), cancellable = true)
+	private void mapedit$drawThemedButton(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 		if (!mapedit$ours() || (Object) this instanceof Checkbox) return;
 		boolean primary = false;
 		if (this.getMessage().getContents() instanceof TranslatableContents tc) {

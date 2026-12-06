@@ -3,7 +3,7 @@ package cn.erindax.bjmapedit.client.widget;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
@@ -40,7 +40,7 @@ public final class TemplateRailUi {
 	public static boolean rejectTakenFolder(List<String> folders, String from, String to) {
 		if (!TemplateOrg.folderTaken(folders, from, to)) return false;
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null) mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.folder_exists"), true);
+		if (mc.player != null) mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.folder_exists"));
 		return true;
 	}
 
@@ -56,7 +56,7 @@ public final class TemplateRailUi {
 		return scroll;
 	}
 
-	public static void drawHeader(GuiGraphics g, Font font, String title, int x, int w, int headerY, int mouseX, int mouseY, boolean hasSel) {
+	public static void drawHeader(GuiGraphicsExtractor g, Font font, String title, int x, int w, int headerY, int mouseX, int mouseY, boolean hasSel) {
 		g.fill(x + 1, headerY + 1, x + w - 1, headerY + UiTheme.HEADER_H, UiTheme.cHeaderBg());
 		UiTheme.clipLabel(g, font, title, x + 8, headerY + 7, UiTheme.templateHeaderTitleW(w, font, false), UiTheme.cHeaderTitle());
 		UiTheme.drawNewFolder(g, font, x, w, headerY, mouseX, mouseY, false);
@@ -75,7 +75,7 @@ public final class TemplateRailUi {
 		return TemplateOrg.norm(rows.get(idx).folderName);
 	}
 
-	public static void drawDragOverlay(GuiGraphics g, Font font, TemplateDrag drag, int mouseX, int mouseY, int railX, int railW, int headerY) {
+	public static void drawDragOverlay(GuiGraphicsExtractor g, Font font, TemplateDrag drag, int mouseX, int mouseY, int railX, int railW, int headerY) {
 		if (drag == null || !drag.active) return;
 		if (drag.hoverFolder != null && drag.hoverFolder.isEmpty()) {
 			g.fill(railX + 1, headerY + 1, railX + railW - 1, headerY + UiTheme.HEADER_H, 0x662D333B);
@@ -88,7 +88,7 @@ public final class TemplateRailUi {
 	}
 
 	public static void drawRows(
-		GuiGraphics g, Font font,
+		GuiGraphicsExtractor g, Font font,
 		int x, int w, int listTop, int listBottom, int rowH, int scroll,
 		List<TemplateOrg.Row> rows,
 		int selectedTemplate, String selectedFolder,
@@ -126,7 +126,7 @@ public final class TemplateRailUi {
 			int nameX = TemplateOrg.rowNameX(x, row.depth);
 			int nameW = Math.max(24, nameRight - nameX - 4);
 			if (renameRow == i && renameBox != null && renameBox.visible) {
-				renameBox.render(g, mouseX, mouseY, 0);
+				renameBox.extractRenderState(g, mouseX, mouseY, 0);
 			} else {
 				String name = row.name == null || row.name.isBlank() ? (row.folder ? I18n.get("screen.bj_mapedit.folder_default") : I18n.get("screen.bj_mapedit.template_default")) : row.name;
 				int color = dragging ? 0xFF6E7681 : (hot ? 0xFFE6EDF3 : UiTheme.cListText());

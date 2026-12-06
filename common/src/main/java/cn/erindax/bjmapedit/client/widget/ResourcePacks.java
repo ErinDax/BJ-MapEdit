@@ -31,7 +31,7 @@ public final class ResourcePacks {
 	}
 
 	public static String packMcmeta() {
-		return "{\n  \"pack\": {\n    \"min_format\": [75, 0],\n    \"max_format\": [75, 0],\n    \"description\": \"BJ-MapEdit\"\n  }\n}\n";
+		return "{\n  \"pack\": {\n    \"min_format\": [84, 0],\n    \"max_format\": 84,\n    \"description\": \"BJ-MapEdit\"\n  }\n}\n";
 	}
 
 	public static List<String> folderPacks() {
@@ -123,7 +123,7 @@ public final class ResourcePacks {
 
 	public static void notify(Component message) {
 		var player = Minecraft.getInstance().player;
-		if (player != null) player.displayClientMessage(message, true);
+		if (player != null) player.sendOverlayMessage(message);
 	}
 
 	public static void chooseFile(String title, String pattern, String description, Consumer<Path> onChosen) {

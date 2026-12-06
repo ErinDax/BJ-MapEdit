@@ -1,7 +1,7 @@
 package cn.erindax.bjmapedit.client.widget;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
@@ -20,14 +20,14 @@ public class ThemedEditBox extends EditBox {
 		box.setMaxLength(32767);
 	}
 
-	public static void renderBackground(GuiGraphics g, EditBox box) {
+	public static void renderBackground(GuiGraphicsExtractor g, EditBox box) {
 		if (!box.isVisible()) return;
 		UiTheme.drawInputWell(g, box.getX(), box.getY(), box.getWidth(), box.getHeight(), box.isFocused());
 	}
 
 	@Override
-	public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		renderBackground(g, this);
-		super.renderWidget(g, mouseX, mouseY, partialTick);
+		super.extractWidgetRenderState(g, mouseX, mouseY, partialTick);
 	}
 }

@@ -19,7 +19,7 @@ import com.mojang.brigadier.tree.CommandNode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
@@ -387,7 +387,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		if (truncated && !treeTruncated) {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.tree_truncated"), true);
+				mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.tree_truncated"));
 			}
 		}
 		treeTruncated = truncated;
@@ -451,13 +451,13 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, WIDTH, HEIGHT);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, WIDTH);
 		layoutRefreshIcon();
 		boolean refreshHover = UiTheme.hitIcon(refreshX, refreshY, mouseX, mouseY);
@@ -478,18 +478,18 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		UiTheme.drawThinScrollBar(g, editorScrollBarX(), editorY, editorH, scrollLines, editorMaxScroll);
 		UiTheme.drawThinHScrollBar(g, editorHBarX(), editorHBarY(), editorHBarW(), hScroll, editorMaxHScroll);
 
-		if (newDatapackBtn != null) newDatapackBtn.render(g, mouseX, mouseY, partialTick);
-		if (newFileBtn != null) newFileBtn.render(g, mouseX, mouseY, partialTick);
-		if (newFolderBtn != null) newFolderBtn.render(g, mouseX, mouseY, partialTick);
-		if (modelBtn != null) modelBtn.render(g, mouseX, mouseY, partialTick);
-		if (saveBtn != null) saveBtn.render(g, mouseX, mouseY, partialTick);
+		if (newDatapackBtn != null) newDatapackBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (newFileBtn != null) newFileBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (newFolderBtn != null) newFolderBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (modelBtn != null) modelBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (saveBtn != null) saveBtn.extractRenderState(g, mouseX, mouseY, partialTick);
 		if (fileNameEditBox != null && fileNameEditBox.isVisible()) {
-			fileNameEditBox.render(g, mouseX, mouseY, partialTick);
+			fileNameEditBox.extractRenderState(g, mouseX, mouseY, partialTick);
 		}
 		if (commandSuggestions != null && canSuggestCommands()) {
 			UiTheme.pushOverlay(g);
 			g.enableScissor(editorX, editorY, editorX + editorW, editorY + editorH);
-			commandSuggestions.render(g, mouseX, mouseY);
+			commandSuggestions.extractRenderState(g, mouseX, mouseY);
 			g.disableScissor();
 		}
 		drawTreeMenu(g, mouseX, mouseY);
@@ -508,7 +508,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		}
 	}
 
-	private void drawFileRail(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawFileRail(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int hx = mouseX;
 		int hy = mouseY;
 		if (treeMenu.covers(mouseX, mouseY)) {
@@ -558,7 +558,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 			int nameW = Math.max(16, treeActionRight() - nameX - 4);
 			int nameY = itemY + 5;
 			if (editingFileNameNode == node && fileNameEditBox != null && fileNameEditBox.isVisible()) {
-				fileNameEditBox.render(g, mouseX, mouseY, 0);
+				fileNameEditBox.extractRenderState(g, mouseX, mouseY, 0);
 			} else {
 				int color = dragging ? 0xFF6E7681 : (hot ? 0xFFE6EDF3 : UiTheme.cListText());
 				UiTheme.clipLabel(g, font, node.name, nameX, nameY, nameW, color);
@@ -580,7 +580,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		}
 	}
 
-	private void renderEditor(GuiGraphics g, int mouseX, int mouseY) {
+	private void renderEditor(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int gutterRight = editorX + LINE_NUM_W;
 		int ex = editorTextLeft() - hScroll;
 		int ey = editorY + 2;
@@ -593,7 +593,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 			int drawY = ey + (i - startLine) * LINE_H;
 			String lineNumStr = String.valueOf(i + 1);
 			int lnX = gutterRight - font.width(lineNumStr) - 2;
-			g.drawString(font, lineNumStr, lnX, drawY, LINE_NUM_GRAY);
+			g.text(font, lineNumStr, lnX, drawY, LINE_NUM_GRAY);
 		}
 		g.disableScissor();
 
@@ -606,9 +606,9 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		g.disableScissor();
 	}
 
-	private void renderHighlightedLine(GuiGraphics g, String rawLine, int x, int y) {
+	private void renderHighlightedLine(GuiGraphicsExtractor g, String rawLine, int x, int y) {
 		if (rawLine.isEmpty()) return;
-		g.drawString(font, highlighted(rawLine), x, y, DEFAULT_WHITE, true);
+		g.text(font, highlighted(rawLine), x, y, DEFAULT_WHITE, true);
 	}
 
 	private FormattedCharSequence highlighted(String rawLine) {
@@ -654,7 +654,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		SnbtHighlight.command(rawLine.substring(firstSpace), SnbtHighlight.PLAIN, parts);
 	}
 
-	private void renderCursorAndSelection(GuiGraphics g, int ex, int ey, int startLine, int endLine) {
+	private void renderCursorAndSelection(GuiGraphicsExtractor g, int ex, int ey, int startLine, int endLine) {
 		for (int lineIdx = startLine; lineIdx < endLine; lineIdx++) {
 			int drawY = ey + (lineIdx - startLine) * LINE_H;
 			String rawLine = lineIdx < editorLines.size() ? editorLines.get(lineIdx) : "";
@@ -892,7 +892,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		return false;
 	}
 
-	private void drawTreeMenu(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTreeMenu(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		treeMenu.draw(g, font, mouseX, mouseY);
 	}
 
@@ -1472,7 +1472,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 	}
 
 	@Override
-	public void renderCommandUsage(GuiGraphics g, List<FormattedCharSequence> lines,
+	public void renderCommandUsage(GuiGraphicsExtractor g, List<FormattedCharSequence> lines,
 			int x, int w, int color, Font usageFont, EditBox box) {
 		if (lines == null || lines.isEmpty() || box == null) return;
 		int n = lines.size();
@@ -1491,7 +1491,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		for (int i = 0; i < n; i++) {
 			int yy = y + i * 12;
 			g.fill(x - 1, yy, x + w, yy + 12, color);
-			g.drawString(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
+			g.text(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
 		}
 	}
 
@@ -1715,7 +1715,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 	private static void notifyKey(String key) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
-			mc.player.displayClientMessage(Component.translatable(key), true);
+			mc.player.sendOverlayMessage(Component.translatable(key));
 		}
 	}
 
@@ -1756,7 +1756,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 				Minecraft.getInstance().execute(() -> {
 					var player = Minecraft.getInstance().player;
 					if (player != null) {
-						player.displayClientMessage(msg, true);
+						player.sendOverlayMessage(msg);
 					}
 				});
 			});
@@ -1827,7 +1827,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		try {
 			Files.createDirectories(newPath);
 			String namespace = newPath.getFileName().toString();
-			String mcmeta = "{\n  \"pack\": {\n    \"min_format\": [94, 1],\n    \"max_format\": [94, 1],\n    \"description\": \"My Datapack\"\n  }\n}\n";
+			String mcmeta = "{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"My Datapack\"\n  }\n}\n";
 			Files.writeString(newPath.resolve("pack.mcmeta"), mcmeta, StandardCharsets.UTF_8);
 			Path dataDir = newPath.resolve("data").resolve(namespace);
 			Files.createDirectories(dataDir.resolve("function"));
@@ -1926,7 +1926,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 			if (!isSafeFileName(newName)) {
 				Minecraft mc = Minecraft.getInstance();
 				if (mc.player != null) {
-					mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.name_invalid"), true);
+					mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.name_invalid"));
 				}
 				cancelRename();
 				return;
@@ -1936,7 +1936,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 			if (pathOccupied(newPath) && !newName.equalsIgnoreCase(editingFileNameNode.name)) {
 				Minecraft mc = Minecraft.getInstance();
 				if (mc.player != null) {
-					mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.name_exists"), true);
+					mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.name_exists"));
 				}
 				cancelRename();
 				return;
@@ -2138,7 +2138,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		return false;
 	}
 
-	private void drawTreeIcon(GuiGraphics g, FileNode node, int x, int y, boolean hot) {
+	private void drawTreeIcon(GuiGraphicsExtractor g, FileNode node, int x, int y, boolean hot) {
 		if (node.isDirectory) {
 			UiTheme.drawFolderIcon(g, x, y, node.expanded, hot);
 			return;
@@ -2459,7 +2459,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 			}
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null && msg != null && !msg.isEmpty()) {
-				mc.player.displayClientMessage(Component.translatable(msg), true);
+				mc.player.sendOverlayMessage(Component.translatable(msg));
 			}
 			return;
 		}
@@ -2516,7 +2516,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 			if (payload.extra() != null && !payload.extra().isEmpty()) {
 				Minecraft mc = Minecraft.getInstance();
 				if (mc.player != null) {
-					mc.player.displayClientMessage(Component.translatable(payload.extra()), true);
+					mc.player.sendOverlayMessage(Component.translatable(payload.extra()));
 				}
 			}
 			return;

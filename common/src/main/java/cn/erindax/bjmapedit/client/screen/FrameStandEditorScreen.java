@@ -20,7 +20,7 @@ import cn.erindax.bjmapedit.client.widget.UiTheme;
 import cn.erindax.bjmapedit.client.EditorAccess;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -506,7 +506,7 @@ public class FrameStandEditorScreen extends Screen {
 	private void notifySignMissing() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
-			mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.sign_not_targeted"), true);
+			mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.sign_not_targeted"));
 		}
 	}
 
@@ -1268,27 +1268,27 @@ public class FrameStandEditorScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, WIDTH, HEIGHT);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, WIDTH);
 		layoutRefreshIcon();
 		boolean refreshHover = UiTheme.hitIcon(refreshX, refreshY, mouseX, mouseY);
 		UiTheme.drawRefreshIcon(g, refreshX, refreshY, refreshHover);
 		drawTemplateRail(g, mouseX, mouseY);
 
-		if (tabFrameBtn != null) tabFrameBtn.render(g, mouseX, mouseY, partialTick);
-		if (tabStandBtn != null) tabStandBtn.render(g, mouseX, mouseY, partialTick);
-		if (tabSignBtn != null) tabSignBtn.render(g, mouseX, mouseY, partialTick);
+		if (tabFrameBtn != null) tabFrameBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (tabStandBtn != null) tabStandBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (tabSignBtn != null) tabSignBtn.extractRenderState(g, mouseX, mouseY, partialTick);
 
 		g.enableScissor(leftPos + 1, topPos + CONTENT_TOP - 2, leftPos + RIGHT_X - 6, topPos + CONTENT_BOTTOM + 2);
 		for (var child : this.children()) {
 			if (child instanceof AbstractWidget w && !isChrome(w) && w.visible && !coversSuggestionList(w)) {
-				w.render(g, mouseX, mouseY, partialTick);
+				w.extractRenderState(g, mouseX, mouseY, partialTick);
 			}
 		}
 		drawFormLabels(g);
@@ -1301,10 +1301,10 @@ public class FrameStandEditorScreen extends Screen {
 		else if (tab == 1) renderPreviewEntity(g);
 		else renderSignPreview(g);
 
-		if (copyGiveBtn != null) copyGiveBtn.render(g, mouseX, mouseY, partialTick);
-		if (giveBtn != null) giveBtn.render(g, mouseX, mouseY, partialTick);
-		if (summonBtn != null) summonBtn.render(g, mouseX, mouseY, partialTick);
-		if (saveBtn != null) saveBtn.render(g, mouseX, mouseY, partialTick);
+		if (copyGiveBtn != null) copyGiveBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (giveBtn != null) giveBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (summonBtn != null) summonBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (saveBtn != null) saveBtn.extractRenderState(g, mouseX, mouseY, partialTick);
 		UiTheme.drawThinScrollBar(g, leftPos + RIGHT_X - 6, topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, scrollOffset, maxScroll);
 		drawItemSuggestions(g, mouseX, mouseY);
 		templateMenu.draw(g, font, mouseX, mouseY);
@@ -1313,7 +1313,7 @@ public class FrameStandEditorScreen extends Screen {
 		}
 	}
 
-	private void drawFormLabels(GuiGraphics g) {
+	private void drawFormLabels(GuiGraphicsExtractor g) {
 		if (tab == 2) {
 			drawFieldLabel(g, signWoodMinus, I18n.get("screen.bj_mapedit.sign_wood"));
 			drawStepperValue(g, signWoodMinus, signWoodPlus, new ItemStack(SignTexts.item(signData.wood)).getHoverName().getString());
@@ -1352,7 +1352,7 @@ public class FrameStandEditorScreen extends Screen {
 				UiTheme.muted(g, font, I18n.get("screen.bj_mapedit.pose"), leftPos + LABEL_X, poseHeadY + 2);
 				int axisW = Math.max(48, (INPUT_W - 8) / 3);
 				for (int j = 0; j < 3; j++) {
-					g.drawCenteredString(font, POSE_AXES[j], leftPos + INPUT_X + j * axisW + axisW / 2, poseHeadY + 2, UiTheme.cMuted());
+					g.centeredText(font, POSE_AXES[j], leftPos + INPUT_X + j * axisW + axisW / 2, poseHeadY + 2, UiTheme.cMuted());
 				}
 			}
 		}
@@ -1362,7 +1362,7 @@ public class FrameStandEditorScreen extends Screen {
 		}
 	}
 
-	private void drawFieldLabel(GuiGraphics g, AbstractWidget box, String text) {
+	private void drawFieldLabel(GuiGraphicsExtractor g, AbstractWidget box, String text) {
 		if (box == null) return;
 		int y = box.getY() + 4;
 		if (y + 10 > topPos + CONTENT_TOP && y < topPos + CONTENT_BOTTOM) {
@@ -1370,16 +1370,16 @@ public class FrameStandEditorScreen extends Screen {
 		}
 	}
 
-	private void drawStepperValue(GuiGraphics g, Button minus, Button plus, String text) {
+	private void drawStepperValue(GuiGraphicsExtractor g, Button minus, Button plus, String text) {
 		if (minus == null || plus == null) return;
 		int y = minus.getY() + 4;
 		if (y + 10 > topPos + CONTENT_TOP && y < topPos + CONTENT_BOTTOM) {
 			int cx = (minus.getX() + minus.getWidth() + plus.getX()) / 2;
-			g.drawCenteredString(font, text, cx, y, UiTheme.cLabel());
+			g.centeredText(font, text, cx, y, UiTheme.cLabel());
 		}
 	}
 
-	private void drawSignColorValue(GuiGraphics g) {
+	private void drawSignColorValue(GuiGraphicsExtractor g) {
 		if (signColorMinus == null || signColorPlus == null) return;
 		int y = signColorMinus.getY() + 4;
 		if (y + 10 <= topPos + CONTENT_TOP || y >= topPos + CONTENT_BOTTOM) return;
@@ -1389,10 +1389,10 @@ public class FrameStandEditorScreen extends Screen {
 		int x = (signColorMinus.getX() + signColorMinus.getWidth() + signColorPlus.getX()) / 2 - w / 2;
 		g.fill(x, y - 1, x + 9, y + 8, 0xFF8B949E);
 		g.fill(x + 1, y, x + 8, y + 7, SignTexts.textColor(dye));
-		g.drawString(font, name, x + 11, y, UiTheme.cLabel(), false);
+		g.text(font, name, x + 11, y, UiTheme.cLabel(), false);
 	}
 
-	private void renderSignPreview(GuiGraphics g) {
+	private void renderSignPreview(GuiGraphicsExtractor g) {
 		syncSignFromWidgets();
 		SignData.Side side = signData.side(signSide);
 		int availW = previewW - 16;
@@ -1425,18 +1425,18 @@ public class FrameStandEditorScreen extends Screen {
 				FormattedCharSequence outline = SignTexts.recolor(seq, dark);
 				for (int dx = -1; dx <= 1; dx++) {
 					for (int dy = -1; dy <= 1; dy++) {
-						if (dx != 0 || dy != 0) g.drawString(font, outline, x + dx, y + dy, dark, false);
+						if (dx != 0 || dy != 0) g.text(font, outline, x + dx, y + dy, dark, false);
 					}
 				}
 			}
-			g.drawString(font, seq, x, y, main, false);
+			g.text(font, seq, x, y, main, false);
 		}
 		g.pose().popMatrix();
 		g.disableScissor();
 		UiTheme.muted(g, font, I18n.get(signSide == 0 ? "screen.bj_mapedit.sign_front" : "screen.bj_mapedit.sign_back"), previewX + 6, previewY + 5);
 	}
 
-	private void renderFramePreview(GuiGraphics g) {
+	private void renderFramePreview(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		ItemFrame frame = getPreviewFrame();
 		ItemStack inner = resolveInnerStack();
@@ -1444,7 +1444,7 @@ public class FrameStandEditorScreen extends Screen {
 		if (frame == null || mc.level == null) return;
 
 		if (invis && inner.isEmpty()) {
-			g.drawCenteredString(font, I18n.get("screen.bj_mapedit.invisible_frame"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
+			g.centeredText(font, I18n.get("screen.bj_mapedit.invisible_frame"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
 			return;
 		}
 
@@ -1464,7 +1464,7 @@ public class FrameStandEditorScreen extends Screen {
 			frame.setInvisible(invis);
 			EntityPreview.render(g, frame, cx, cy, previewW, previewH, scale, new Vector3f(), quat, null);
 		} catch (Throwable ignored) {
-			g.drawCenteredString(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
+			g.centeredText(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
 		} finally {
 			g.disableScissor();
 		}
@@ -1504,7 +1504,7 @@ public class FrameStandEditorScreen extends Screen {
 		return previewFrame;
 	}
 
-	private void renderPreviewEntity(GuiGraphics g) {
+	private void renderPreviewEntity(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return;
 		ArmorStand as = getPreviewEntity();
@@ -1528,7 +1528,7 @@ public class FrameStandEditorScreen extends Screen {
 			EntityPreview.render(g, as, cx, cy, previewW, previewH, scale,
 				new Vector3f(0.0F, visualHeight / 2.0F, 0.0F), pose, cam);
 		} catch (Throwable ignored) {
-			g.drawCenteredString(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
+			g.centeredText(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
 		} finally {
 			g.disableScissor();
 		}
@@ -1609,7 +1609,7 @@ public class FrameStandEditorScreen extends Screen {
 		return true;
 	}
 
-	private void drawItemSuggestions(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawItemSuggestions(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		if (tab != 0 || itemSuggestions.isEmpty() || ifItemField == null || !ifItemField.isFocused()) return;
 		int sx = ifItemField.getX();
 		int sy = suggestionListY();
@@ -1683,7 +1683,7 @@ public class FrameStandEditorScreen extends Screen {
 		return TemplateRailUi.indexAt(mouseY, templateListTop(), templateListBottom(), templateScroll, TEMPLATE_ROW_H, templateRows().size());
 	}
 
-	private void drawTemplateRail(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTemplateRail(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int hx = mouseX;
 		int hy = mouseY;
 		if (templateMenu.covers(mouseX, mouseY)) {

@@ -116,7 +116,7 @@ public final class EditorAccess {
 	private static void notify(String key) {
 		var player = Minecraft.getInstance().player;
 		if (player != null) {
-			player.displayClientMessage(Component.translatable(key), true);
+			player.sendOverlayMessage(Component.translatable(key));
 		}
 	}
 }

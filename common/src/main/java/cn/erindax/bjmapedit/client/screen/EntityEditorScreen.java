@@ -20,7 +20,7 @@ import cn.erindax.bjmapedit.client.widget.UiTheme;
 import cn.erindax.bjmapedit.client.EditorAccess;
 import com.mojang.brigadier.StringReader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
@@ -945,13 +945,13 @@ public class EntityEditorScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, WIDTH, HEIGHT);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, WIDTH);
 		refreshX = UiTheme.headerIconX(leftPos, WIDTH);
 		refreshY = UiTheme.headerIconY(topPos);
@@ -965,7 +965,7 @@ public class EntityEditorScreen extends Screen {
 		g.enableScissor(leftPos, topPos + CONTENT_TOP - 2, leftPos + RIGHT_X - 8, topPos + CONTENT_BOTTOM + 2);
 		for (var child : this.children()) {
 			if (child instanceof AbstractWidget w && !isChrome(w) && w.visible && !coversSuggestionList(w)) {
-				w.render(g, mouseX, mouseY, partialTick);
+				w.extractRenderState(g, mouseX, mouseY, partialTick);
 			}
 		}
 		drawFormLabels(g);
@@ -974,9 +974,9 @@ public class EntityEditorScreen extends Screen {
 		layoutPreview();
 		UiTheme.drawPreviewFrame(g, previewX, previewY, previewW, previewH);
 		renderPreviewEntity(g);
-		if (copyBtn != null) copyBtn.render(g, mouseX, mouseY, partialTick);
-		if (summonBtn != null) summonBtn.render(g, mouseX, mouseY, partialTick);
-		if (saveBtn != null) saveBtn.render(g, mouseX, mouseY, partialTick);
+		if (copyBtn != null) copyBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (summonBtn != null) summonBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (saveBtn != null) saveBtn.extractRenderState(g, mouseX, mouseY, partialTick);
 		UiTheme.drawThinScrollBar(g, leftPos + RIGHT_X - 6, topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, scrollOffset, maxScroll);
 		drawSuggestions(g, mouseX, mouseY);
 		templateMenu.draw(g, font, mouseX, mouseY);
@@ -985,7 +985,7 @@ public class EntityEditorScreen extends Screen {
 		}
 	}
 
-	private void drawFormLabels(GuiGraphics g) {
+	private void drawFormLabels(GuiGraphicsExtractor g) {
 		if (entityIdField != null) {
 			int y = entityIdField.getY() + 4;
 			if (y + 10 > topPos + CONTENT_TOP && y < topPos + CONTENT_BOTTOM) {
@@ -1007,18 +1007,18 @@ public class EntityEditorScreen extends Screen {
 		}
 	}
 
-	private void renderPreviewEntity(GuiGraphics g) {
+	private void renderPreviewEntity(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return;
 		String entityTypeId = resolvedTypeId();
 		if (entityTypeId == null) {
-			g.drawCenteredString(font, entityIdField != null && entityIdField.getValue().isBlank() ? I18n.get("screen.bj_mapedit.entity_preview_hint") : I18n.get("screen.bj_mapedit.preview_unavailable"),
+			g.centeredText(font, entityIdField != null && entityIdField.getValue().isBlank() ? I18n.get("screen.bj_mapedit.entity_preview_hint") : I18n.get("screen.bj_mapedit.preview_unavailable"),
 				previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
 			return;
 		}
 		Entity entity = getPreviewEntity(entityTypeId);
 		if (entity == null) {
-			g.drawCenteredString(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
+			g.centeredText(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
 			return;
 		}
 		int cx = previewX + previewW / 2;
@@ -1045,7 +1045,7 @@ public class EntityEditorScreen extends Screen {
 					new Vector3f(0.0F, entity.getBbHeight() / 2.0F, 0.0F), quat, null);
 			}
 		} catch (Throwable ignored) {
-			g.drawCenteredString(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
+			g.centeredText(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
 		} finally {
 			g.disableScissor();
 		}
@@ -1205,7 +1205,7 @@ public class EntityEditorScreen extends Screen {
 		return true;
 	}
 
-	private void drawSuggestions(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawSuggestions(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		EditBox box = suggestionAnchor();
 		if (box == null) return;
 		int count = suggestionCount();
@@ -1470,7 +1470,7 @@ public class EntityEditorScreen extends Screen {
 		return TemplateRailUi.indexAt(mouseY, templateListTop(), templateListBottom(), templateScroll, TEMPLATE_ROW_H, templateRows().size());
 	}
 
-	private void drawTemplateRail(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTemplateRail(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int hx = mouseX;
 		int hy = mouseY;
 		if (templateMenu.covers(mouseX, mouseY)) {

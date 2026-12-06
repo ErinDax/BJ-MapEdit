@@ -15,7 +15,7 @@ public final class CameraPack {
 	public static final String PROJECT_DIR = PACK + "/data/" + PACK + "/bjmapedit";
 	private static final String DATA = PACK + "/data/";
 	private static final String FN = DATA + PACK + "/function/";
-	private static final String META = "{\n  \"pack\": {\n    \"min_format\": [94, 1],\n    \"max_format\": [94, 1],\n    \"description\": \"BJ-MapEdit Cameras\"\n  }\n}\n";
+	private static final String META = "{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"BJ-MapEdit Cameras\"\n  }\n}\n";
 	private static final String CAM = "@e[type=minecraft:item_display,tag=bjcam.cam]";
 	private static final String HOME = "@e[type=minecraft:marker,tag=bjcam.home]";
 	private static final String MINE = " if score @s bjcam.id = #pid bjcam";

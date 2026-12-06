@@ -16,7 +16,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
@@ -468,7 +468,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, WIDTH);
 
 		int toolBandY = topPos + HEIGHT - FOOTER_H - TOOL_H;
@@ -483,7 +483,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		for (var child : this.children()) {
 			if (child == hexColorField || child == imeSink || isClickWidget(child)) continue;
 			if (child instanceof net.minecraft.client.gui.components.Renderable w) {
-				w.render(g, mouseX, mouseY, partialTick);
+				w.extractRenderState(g, mouseX, mouseY, partialTick);
 			}
 		}
 
@@ -495,7 +495,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		renderTextArea(g, mouseX, mouseY);
 		renderCursorAndSelection(g);
 		g.disableScissor();
-		g.renderOutline(wellX - 1, wellY - 1, wellW + 2, wellH + 2, 0xFF2B2C2D);
+		g.outline(wellX - 1, wellY - 1, wellW + 2, wellH + 2, 0xFF2B2C2D);
 
 		int maxScroll = Math.max(0, rawLines.size() - getVisibleLines());
 		UiTheme.drawThinScrollBar(g, scrollBarX(), wellY, wellH, scrollLines, maxScroll);
@@ -506,7 +506,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		if (classicPaletteOpen) {
 			UiTheme.pushOverlay(g);
 			renderClassicPalette(g);
-			hexColorField.render(g, mouseX, mouseY, partialTick);
+			hexColorField.extractRenderState(g, mouseX, mouseY, partialTick);
 		}
 		if (clickPanelOpen && clicks != null) {
 			UiTheme.pushOverlay(g);
@@ -519,8 +519,8 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, WIDTH, HEIGHT);
 	}
 
@@ -528,7 +528,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		return Math.max(1, (TEXT_BOTTOM - TEXT_TOP) / lineH());
 	}
 
-	private void renderToolbar(GuiGraphics g, int mouseX, int mouseY) {
+	private void renderToolbar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		boolean[] states = {tbBold, tbItalic, tbUnderlined, tbStrikethrough, tbObfuscated};
 		for (int i = 0; i < 5; i++) {
 			boolean hover = hitStyle(i, mouseX, mouseY);
@@ -546,7 +546,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 				int gw = font.width(letter);
 				int dx = x + (SWATCH_SIZE - gw + 1) / 2;
 				int dy = y + SWATCH_SIZE - 2 - 7;
-				g.drawString(font, letter, dx, dy, 0xFF000000 | rgb, false);
+				g.text(font, letter, dx, dy, 0xFF000000 | rgb, false);
 				if (i == 2) {
 					int lineY = y + SWATCH_SIZE - 2;
 					g.fill(dx, lineY, dx + gw, lineY + 1, 0xFF000000 | (rgb & 0xFFFFFF));
@@ -563,18 +563,18 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 
 		boolean palHover = hitPalette(mouseX, mouseY);
 		int palColor = classicPaletteOpen || palHover ? 0xFFE6EDF3 : 0xFF8B949E;
-		g.drawString(font, I18n.get("screen.bj_mapedit.palette"), paletteTextX, toolY, palColor, false);
+		g.text(font, I18n.get("screen.bj_mapedit.palette"), paletteTextX, toolY, palColor, false);
 		int clearColor = hitClear(mouseX, mouseY) ? 0xFFE6EDF3 : 0xFF8B949E;
-		g.drawString(font, I18n.get("screen.bj_mapedit.clear_fmt"), clearTextX, toolY, clearColor, false);
+		g.text(font, I18n.get("screen.bj_mapedit.clear_fmt"), clearTextX, toolY, clearColor, false);
 		int clearAllColor = hitClearAll(mouseX, mouseY) ? 0xFFE6EDF3 : 0xFF8B949E;
-		g.drawString(font, I18n.get("screen.bj_mapedit.clear_text"), clearAllX, toolY, clearAllColor, false);
+		g.text(font, I18n.get("screen.bj_mapedit.clear_text"), clearAllX, toolY, clearAllColor, false);
 		if (clicks != null) {
 			int clickColor = clickPanelOpen || hitClickLink(mouseX, mouseY) ? 0xFFE6EDF3 : 0xFF8B949E;
-			g.drawString(font, I18n.get("screen.bj_mapedit.click_event"), clickTextX, toolY, clickColor, false);
+			g.text(font, I18n.get("screen.bj_mapedit.click_event"), clickTextX, toolY, clickColor, false);
 		}
 	}
 
-	private static void drawObfuscatedMark(GuiGraphics g, int x, int y, int rgb) {
+	private static void drawObfuscatedMark(GuiGraphicsExtractor g, int x, int y, int rgb) {
 		int on = 0xFF000000 | (rgb & 0xFFFFFF);
 		int off = (on & 0x00FFFFFF) | 0x40000000;
 		for (int row = 0; row < OBF_SIZE; row++) {
@@ -584,7 +584,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		}
 	}
 
-	private static void drawSwatch(GuiGraphics g, int x, int y, int size, int fill, boolean selected) {
+	private static void drawSwatch(GuiGraphicsExtractor g, int x, int y, int size, int fill, boolean selected) {
 		if (selected) {
 			g.fill(x - 1, y - 1, x + size + 1, y + size + 1, 0xFFFFFFFF);
 			g.fill(x, y, x + size, y + size, 0xFF111111);
@@ -595,7 +595,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		}
 	}
 
-	private static void drawSwatch(GuiGraphics g, int x, int y, int size, int fill, int border) {
+	private static void drawSwatch(GuiGraphicsExtractor g, int x, int y, int size, int fill, int border) {
 		g.fill(x, y, x + size, y + size, border);
 		g.fill(x + 1, y + 1, x + size - 1, y + size - 1, fill);
 	}
@@ -620,7 +620,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		return Math.max(36, classicGridH() - 2);
 	}
 
-	private void renderEditorTooltips(GuiGraphics g, int mouseX, int mouseY) {
+	private void renderEditorTooltips(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		for (int i = 0; i < 5; i++) {
 			if (hitStyle(i, mouseX, mouseY)) {
 				g.setTooltipForNextFrame(font, Component.translatable(TOGGLE_TIPS[i]), mouseX, mouseY);
@@ -662,7 +662,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		}
 	}
 
-	private void renderGradientPicker(GuiGraphics g, int px, int py) {
+	private void renderGradientPicker(GuiGraphicsExtractor g, int px, int py) {
 		int size = pickerSize();
 		ensurePickerTex(size);
 		g.fill(px - 1, py - 1, px + size + 10, py + size + 1, 0xFF2B2C2D);
@@ -747,7 +747,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		return false;
 	}
 
-	private void renderTextArea(GuiGraphics g, int mouseX, int mouseY) {
+	private void renderTextArea(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int visible = getVisibleLines();
 		g.fill(leftPos + TEXT_LEFT, topPos + TEXT_TOP, leftPos + TEXT_RIGHT, topPos + TEXT_BOTTOM, TEXT_AREA_COLOR);
 		int click = clicks != null ? lineStartClick(Math.min(scrollLines, rawLines.size())) : -1;
@@ -761,10 +761,10 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		}
 	}
 
-	private void renderRawLine(GuiGraphics g, String rawLine, int x, int y, int click) {
+	private void renderRawLine(GuiGraphicsExtractor g, String rawLine, int x, int y, int click) {
 		if (rawLine.isEmpty()) return;
 		LineArt art = lineArt(rawLine);
-		g.drawString(font, art.text(), x, y, TEXT_DARK, false);
+		g.text(font, art.text(), x, y, TEXT_DARK, false);
 		if (clicks == null) return;
 		int state = click;
 		for (int k = 0; k < art.segX().length; k++) {
@@ -869,7 +869,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		return TextClicks.at(clicks, state);
 	}
 
-	private void renderCursorAndSelection(GuiGraphics g) {
+	private void renderCursorAndSelection(GuiGraphicsExtractor g) {
 		int visible = getVisibleLines();
 		int selStartL, selStartC, selEndL, selEndC;
 		if (selStartLine >= 0) {
@@ -919,7 +919,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 				}
 				if ((tickCount / 10) % 2 == 0) {
 					if (atVisibleEnd(rawLines.get(cursorLine), cursorCol)) {
-						g.drawString(font, "_", cx, y, CARET_COLOR, false);
+						g.text(font, "_", cx, y, CARET_COLOR, false);
 					} else {
 						g.fill(cx, y + 1, cx + 1, y + 1 + UiTheme.INSERT_CARET_H, CARET_COLOR);
 					}
@@ -1795,13 +1795,13 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		return y;
 	}
 
-	private void renderClassicPalette(GuiGraphics g) {
+	private void renderClassicPalette(GuiGraphicsExtractor g) {
 		int px = classicPaletteX();
 		int py = classicPaletteY();
 		int pw = classicPaletteW();
 		int ph = classicPaletteH();
 		g.fill(px, py, px + pw, py + ph, 0xF0121314);
-		g.renderOutline(px, py, pw, ph, 0xFFE6EDF3);
+		g.outline(px, py, pw, ph, 0xFFE6EDF3);
 		int gx = px + 6;
 		int gy = py + 6;
 		for (int i = 0; i < CLASSIC_COLORS.length; i++) {
@@ -2181,28 +2181,28 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		clickRemoveBtn.visible = on && clickExisting;
 	}
 
-	private void renderClickPanel(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	private void renderClickPanel(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		int px = clickPanelX();
 		int py = clickPanelY();
 		int pw = clickPanelW();
 		int ph = clickPanelH();
 		g.fill(px, py, px + pw, py + ph, 0xF0121314);
-		g.renderOutline(px, py, pw, ph, 0xFFE6EDF3);
+		g.outline(px, py, pw, ph, 0xFFE6EDF3);
 		UiTheme.label(g, font, I18n.get("screen.bj_mapedit.click_action"), px + 6, py + 10);
 		UiTheme.label(g, font, I18n.get("screen.bj_mapedit.click_value." + TextClicks.ACTIONS[clickAction]), px + 6, py + 30);
-		for (Button b : clickActionBtns) b.render(g, mouseX, mouseY, partialTick);
-		clickValueField.render(g, mouseX, mouseY, partialTick);
+		for (Button b : clickActionBtns) b.extractRenderState(g, mouseX, mouseY, partialTick);
+		clickValueField.extractRenderState(g, mouseX, mouseY, partialTick);
 		clickApplyBtn.active = clickRange != null
 			&& TextClicks.cleanValue(TextClicks.ACTIONS[clickAction], clickValueField.getValue()) != null;
-		clickApplyBtn.render(g, mouseX, mouseY, partialTick);
-		clickRemoveBtn.render(g, mouseX, mouseY, partialTick);
+		clickApplyBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		clickRemoveBtn.extractRenderState(g, mouseX, mouseY, partialTick);
 		if (clickRange == null) {
 			int hx = clickRemoveBtn.visible ? clickRemoveBtn.getX() + clickRemoveBtn.getWidth() + 8 : clickApplyBtn.getX() + clickApplyBtn.getWidth() + 8;
 			UiTheme.muted(g, font, I18n.get("screen.bj_mapedit.click_need_selection"), hx, py + 53);
 		}
 		if (clickCommandMode()) {
 			g.nextStratum();
-			clickSuggestions.render(g, mouseX, mouseY);
+			clickSuggestions.extractRenderState(g, mouseX, mouseY);
 		}
 	}
 
@@ -2217,7 +2217,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	@Override
-	public void renderCommandUsage(GuiGraphics g, List<FormattedCharSequence> lines, int x, int w, int color, Font usageFont, EditBox box) {
+	public void renderCommandUsage(GuiGraphicsExtractor g, List<FormattedCharSequence> lines, int x, int w, int color, Font usageFont, EditBox box) {
 		if (lines == null || lines.isEmpty() || box == null) return;
 		int boxH = lines.size() * 12;
 		w = Mth.clamp(w, 20, Math.max(20, this.width - 4));
@@ -2227,7 +2227,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		for (int i = 0; i < lines.size(); i++) {
 			int yy = y + i * 12;
 			g.fill(x - 1, yy, x + w, yy + 12, color);
-			g.drawString(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
+			g.text(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
 		}
 	}
 

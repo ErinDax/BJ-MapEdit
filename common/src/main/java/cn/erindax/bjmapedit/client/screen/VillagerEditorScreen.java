@@ -20,7 +20,7 @@ import cn.erindax.bjmapedit.client.widget.VillagerTemplateStore;
 import cn.erindax.bjmapedit.client.EditorAccess;
 import com.mojang.brigadier.StringReader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
@@ -28,12 +28,14 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentExactPredicate;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.Style;
@@ -758,7 +760,7 @@ public class VillagerEditorScreen extends Screen {
 		Identifier unique = null;
 		int hits = 0;
 		for (Identifier id : BuiltInRegistries.ITEM.keySet()) {
-			String cn = BuiltInRegistries.ITEM.getValue(id).getName().getString().trim();
+			String cn = BuiltInRegistries.ITEM.getValue(id).components().getOrDefault(DataComponents.ITEM_NAME, CommonComponents.EMPTY).getString().trim();
 			if (cn.isEmpty()) continue;
 			if (cn.equals(input) || cn.equalsIgnoreCase(input)) {
 				exact = id;
@@ -829,7 +831,7 @@ public class VillagerEditorScreen extends Screen {
 		DataComponentExactPredicate pred = stack.getComponentsPatch().isEmpty()
 			? DataComponentExactPredicate.EMPTY
 			: DataComponentExactPredicate.allOf(stack.getComponents());
-		return new ItemCost(stack.getItemHolder(), Math.max(1, stack.getCount()), pred, stack.copy());
+		return new ItemCost(stack.typeHolder(), Math.max(1, stack.getCount()), pred, stack.copy());
 	}
 
 	private static String encodeOffer(MerchantOffer offer) {
@@ -1126,13 +1128,13 @@ public class VillagerEditorScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, WIDTH, HEIGHT);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, WIDTH);
 		refreshX = UiTheme.headerIconX(leftPos, WIDTH);
 		refreshY = UiTheme.headerIconY(topPos);
@@ -1146,7 +1148,7 @@ public class VillagerEditorScreen extends Screen {
 		g.enableScissor(leftPos, topPos + CONTENT_TOP - 2, leftPos + RIGHT_X - 8, topPos + CONTENT_BOTTOM + 2);
 		for (var child : this.children()) {
 			if (child instanceof AbstractWidget w && !isChrome(w) && w.visible && !coversSuggestionList(w)) {
-				w.render(g, mouseX, mouseY, partialTick);
+				w.extractRenderState(g, mouseX, mouseY, partialTick);
 			}
 		}
 		drawFormLabels(g);
@@ -1157,9 +1159,9 @@ public class VillagerEditorScreen extends Screen {
 		renderPreviewVillager(g);
 		UiTheme.drawPreviewFrame(g, previewX, tradePreviewY, previewW, tradePreviewH);
 		renderTradePreview(g);
-		if (copyBtn != null) copyBtn.render(g, mouseX, mouseY, partialTick);
-		if (summonBtn != null) summonBtn.render(g, mouseX, mouseY, partialTick);
-		if (saveBtn != null) saveBtn.render(g, mouseX, mouseY, partialTick);
+		if (copyBtn != null) copyBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (summonBtn != null) summonBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (saveBtn != null) saveBtn.extractRenderState(g, mouseX, mouseY, partialTick);
 		UiTheme.drawThinScrollBar(g, leftPos + RIGHT_X - 6, topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, scrollOffset, maxScroll);
 		UiTheme.pushOverlay(g);
 		drawSuggestions(g, mouseX, mouseY);
@@ -1171,7 +1173,7 @@ public class VillagerEditorScreen extends Screen {
 		}
 	}
 
-	private void drawFormLabels(GuiGraphics g) {
+	private void drawFormLabels(GuiGraphicsExtractor g) {
 		labelIfVisible(g, I18n.get("screen.bj_mapedit.villager_type_label"), typeField);
 		labelIfVisible(g, I18n.get("screen.bj_mapedit.profession"), professionField);
 		labelIfVisible(g, I18n.get("screen.bj_mapedit.villager_level"), levelField);
@@ -1214,7 +1216,7 @@ public class VillagerEditorScreen extends Screen {
 		}
 	}
 
-	private void labelIfVisible(GuiGraphics g, String text, AbstractWidget w) {
+	private void labelIfVisible(GuiGraphicsExtractor g, String text, AbstractWidget w) {
 		if (w == null) return;
 		int y = w.getY() + 4;
 		if (y + 10 <= topPos + CONTENT_TOP || y >= topPos + CONTENT_BOTTOM) return;
@@ -1239,15 +1241,15 @@ public class VillagerEditorScreen extends Screen {
 		return x < sx + sw && x + w > sx && y < sy + sh && y + h > sy;
 	}
 
-	private void renderPreviewVillager(GuiGraphics g) {
+	private void renderPreviewVillager(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) {
-			g.drawCenteredString(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
+			g.centeredText(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
 			return;
 		}
 		Entity entity = getPreviewVillager();
 		if (entity == null) {
-			g.drawCenteredString(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
+			g.centeredText(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
 			return;
 		}
 		int cx = previewX + previewW / 2;
@@ -1268,7 +1270,7 @@ public class VillagerEditorScreen extends Screen {
 					new Vector3f(0.0F, living.getBbHeight() / 2.0F, 0.0F), pose, cam);
 			}
 		} catch (Throwable ignored) {
-			g.drawCenteredString(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
+			g.centeredText(font, I18n.get("screen.bj_mapedit.preview_unavailable"), previewX + previewW / 2, previewY + previewH / 2 - 4, UiTheme.cMuted());
 		} finally {
 			g.disableScissor();
 		}
@@ -1334,7 +1336,7 @@ public class VillagerEditorScreen extends Screen {
 		}
 	}
 
-	private void renderTradePreview(GuiGraphics g) {
+	private void renderTradePreview(GuiGraphicsExtractor g) {
 		int x = previewX;
 		int y = tradePreviewY;
 		int w = previewW;
@@ -1346,7 +1348,7 @@ public class VillagerEditorScreen extends Screen {
 		g.enableScissor(clipL, clipT, clipR, clipB);
 		UiTheme.clipLabel(g, font, I18n.get("screen.bj_mapedit.trade_preview"), x + 6, y + 4, w - 12, UiTheme.cMuted());
 		if (trades.isEmpty()) {
-			g.drawCenteredString(font, I18n.get("screen.bj_mapedit.trade_empty"), x + w / 2, y + h / 2 - 2, UiTheme.cMuted());
+			g.centeredText(font, I18n.get("screen.bj_mapedit.trade_empty"), x + w / 2, y + h / 2 - 2, UiTheme.cMuted());
 			g.disableScissor();
 			return;
 		}
@@ -1373,20 +1375,20 @@ public class VillagerEditorScreen extends Screen {
 			int sellX = midX + arrowW;
 			UiTheme.drawSlot(g, buyX, ly);
 			if (!buy.isEmpty()) {
-				g.renderItem(buy, buyX + 1, ly + 1);
-				g.renderItemDecorations(font, buy, buyX + 1, ly + 1);
+				g.item(buy, buyX + 1, ly + 1);
+				g.itemDecorations(font, buy, buyX + 1, ly + 1);
 			}
 			if (two) {
 				int buyBX = buyX + slot + 2;
 				UiTheme.drawSlot(g, buyBX, ly);
-				g.renderItem(buyB, buyBX + 1, ly + 1);
-				g.renderItemDecorations(font, buyB, buyBX + 1, ly + 1);
+				g.item(buyB, buyBX + 1, ly + 1);
+				g.itemDecorations(font, buyB, buyBX + 1, ly + 1);
 			}
-			g.drawString(font, ">", midX + 1, ly + 5, UiTheme.cMuted(), false);
+			g.text(font, ">", midX + 1, ly + 5, UiTheme.cMuted(), false);
 			UiTheme.drawSlot(g, sellX, ly);
 			if (!sell.isEmpty()) {
-				g.renderItem(sell, sellX + 1, ly + 1);
-				g.renderItemDecorations(font, sell, sellX + 1, ly + 1);
+				g.item(sell, sellX + 1, ly + 1);
+				g.itemDecorations(font, sell, sellX + 1, ly + 1);
 			}
 		}
 		if (trades.size() > shown) {
@@ -1413,7 +1415,7 @@ public class VillagerEditorScreen extends Screen {
 		return new ItemStack(BuiltInRegistries.ITEM.getValue(id), count);
 	}
 
-	private void drawSuggestions(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawSuggestions(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		if (!typeSuggestions.isEmpty() && typeField != null && typeField.isFocused()) {
 			drawSuggestionBox(g, typeField, typeSuggestions, typeSuggestionIdx, mouseX, mouseY);
 		}
@@ -1422,7 +1424,7 @@ public class VillagerEditorScreen extends Screen {
 		}
 	}
 
-	private void drawSuggestionBox(GuiGraphics g, EditBox field, List<Suggestion> list, int sel, int mouseX, int mouseY) {
+	private void drawSuggestionBox(GuiGraphicsExtractor g, EditBox field, List<Suggestion> list, int sel, int mouseX, int mouseY) {
 		int sx = field.getX();
 		int sy = SuggestionPopup.listY(field, list.size(), topPos + CONTENT_BOTTOM);
 		SuggestionPopup.draw(g, font, sx, sy, field.getWidth(), list.size(), suggestionScroll, sel, mouseX, mouseY, i -> list.get(i).label());
@@ -1727,7 +1729,7 @@ public class VillagerEditorScreen extends Screen {
 		return TemplateRailUi.indexAt(mouseY, templateListTop(), templateListBottom(), templateScroll, TEMPLATE_ROW_H, templateRows().size());
 	}
 
-	private void drawTemplateRail(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTemplateRail(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int hx = mouseX;
 		int hy = mouseY;
 		if (templateMenu.covers(mouseX, mouseY)) {

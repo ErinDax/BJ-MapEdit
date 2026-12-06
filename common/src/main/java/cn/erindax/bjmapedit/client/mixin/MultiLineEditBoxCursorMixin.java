@@ -3,8 +3,9 @@ package cn.erindax.bjmapedit.client.mixin;
 import cn.erindax.bjmapedit.client.widget.ImeCaret;
 import cn.erindax.bjmapedit.client.widget.UiTheme;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.MultiLineEditBox;
+import net.minecraft.client.gui.components.TextCursorUtils;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,17 +21,17 @@ public abstract class MultiLineEditBoxCursorMixin {
 		return s != null && s.getClass().getName().startsWith("cn.erindax.bjmapedit");
 	}
 
-	@Redirect(method = "renderContents", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;fill(IIIII)V"))
-	private void mapedit$shortCaret(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
+	@Redirect(method = "extractContents", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/TextCursorUtils;extractInsertCursor(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIII)V"))
+	private void mapedit$shortCaret(GuiGraphicsExtractor g, int x, int y, int color, int height) {
 		if (mapedit$ours()) {
-			UiTheme.fillInsertCaret(g, x1, y1, x2, y2, color);
+			UiTheme.fillInsertCaret(g, x, y - 1, x + 1, y + height, color);
 		} else {
-			g.fill(x1, y1, x2, y2, color);
+			TextCursorUtils.extractInsertCursor(g, x, y, color, height);
 		}
 	}
 
-	@Inject(method = "renderContents", at = @At("RETURN"))
-	private void mapedit$imeCaret(GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+	@Inject(method = "extractContents", at = @At("RETURN"))
+	private void mapedit$imeCaret(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 		if (!mapedit$ours()) return;
 		MultiLineEditBox self = (MultiLineEditBox) (Object) this;
 		if (self.isFocused()) {

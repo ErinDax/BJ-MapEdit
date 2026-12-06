@@ -34,7 +34,7 @@ public abstract class VillagerKeepOffersMixin {
 
 	@Unique
 	private static boolean mapedit$tagged(Villager self) {
-		return self.getTags().contains(KEEP_OFFERS) || self.getTags().contains(KEEP_OFFERS_LEGACY);
+		return self.entityTags().contains(KEEP_OFFERS) || self.entityTags().contains(KEEP_OFFERS_LEGACY);
 	}
 
 	@Inject(method = "readAdditionalSaveData", at = @At("RETURN"))

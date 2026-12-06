@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class ShopCompat {
-	public static final String META = "{\n  \"pack\": {\n    \"min_format\": [94, 1],\n    \"max_format\": [94, 1],\n    \"description\": \"BJ-MapEdit Shops\"\n  }\n}\n";
+	public static final String META = "{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"BJ-MapEdit Shops\"\n  }\n}\n";
 	public static final String FUNCTIONS = "function";
 	public static final String FUNCTION_TAGS = "tags/function";
 	public static final String BLOCK_TAGS = "tags/block";

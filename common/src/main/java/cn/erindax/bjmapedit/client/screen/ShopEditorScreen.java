@@ -3,6 +3,7 @@ package cn.erindax.bjmapedit.client.screen;
 import cn.erindax.bjmapedit.client.DatapackNet;
 import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.CommandSuggestionHost;
+import cn.erindax.bjmapedit.client.widget.FilteredEditBox;
 import cn.erindax.bjmapedit.client.widget.GiveCommands;
 import cn.erindax.bjmapedit.client.widget.SectionText;
 import cn.erindax.bjmapedit.client.widget.ShopCompat;
@@ -15,7 +16,7 @@ import cn.erindax.bjmapedit.networking.payload.DatapackOpPayload;
 import cn.erindax.bjmapedit.networking.payload.DatapackOpResultPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CommandSuggestions;
@@ -228,7 +229,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 			changed();
 		});
 		idField = field(24, "shop_id_hint", 16);
-		idField.setFilter(s -> s.matches("[a-z0-9_]{0,24}"));
+		FilteredEditBox.set(idField, s -> s.matches("[a-z0-9_]{0,24}"));
 		idField.setResponder(s -> {
 			if (syncing) return;
 			shop.id = s;
@@ -255,7 +256,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		resetShopBtn = button("shop_reset_btn", this::resetCurrentShop, 16);
 		clearBtn = button("shop_clear_slot", this::clearSlot, 16);
 		countField = field(2, null, TYPE_H);
-		countField.setFilter(s -> s.matches("\\d{0,2}"));
+		FilteredEditBox.set(countField, s -> s.matches("\\d{0,2}"));
 		countField.setResponder(s -> {
 			if (syncing) return;
 			slot().count = ShopData.clampCount(slot().item, parse(s, 1));
@@ -268,7 +269,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		objectiveField.setValue(snapObjective);
 		scoreOkBtn = button("done", this::addScore, 15);
 		amountField = field(6, null, ROW_H);
-		amountField.setFilter(s -> s.matches("\\d{0,6}"));
+		FilteredEditBox.set(amountField, s -> s.matches("\\d{0,6}"));
 		amountField.setResponder(s -> {
 			if (syncing) return;
 			List<ShopData.Price> prices = slot().prices;
@@ -540,7 +541,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	@Override
-	public void renderCommandUsage(GuiGraphics g, List<FormattedCharSequence> lines, int x, int w, int color, Font usageFont, EditBox box) {
+	public void renderCommandUsage(GuiGraphicsExtractor g, List<FormattedCharSequence> lines, int x, int w, int color, Font usageFont, EditBox box) {
 		if (lines == null || lines.isEmpty() || box == null) return;
 		int boxH = lines.size() * 12;
 		w = Mth.clamp(w, 20, Math.max(20, this.width - 4));
@@ -550,7 +551,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		for (int i = 0; i < lines.size(); i++) {
 			int yy = y + i * 12;
 			g.fill(x - 1, yy, x + w, yy + 12, color);
-			g.drawString(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
+			g.text(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
 		}
 	}
 
@@ -1513,18 +1514,18 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, panelW, panelH);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		updateVisibility();
 		refreshIcons();
 		int mx = menuOpen ? -10000 : mouseX;
 		int my = menuOpen ? -10000 : mouseY;
-		super.render(g, mx, my, partialTick);
+		super.extractRenderState(g, mx, my, partialTick);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, panelW);
 		boolean refHover = UiTheme.hitIcon(refreshX, refreshY, mx, my);
 		UiTheme.drawRefreshIcon(g, refreshX, refreshY, refHover);
@@ -1540,7 +1541,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		CommandSuggestions cs = activeCmdSuggestions();
 		if (cs != null && !menuOpen) {
 			UiTheme.pushOverlay(g);
-			cs.render(g, mouseX, mouseY);
+			cs.extractRenderState(g, mouseX, mouseY);
 		}
 		boolean moving = drawCarried(g, mouseX, mouseY);
 		int pageBtn = pageBtnAt(mx, my);
@@ -1550,14 +1551,14 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		else if (!tip.isEmpty()) g.setTooltipForNextFrame(font, tip, mouseX, mouseY);
 	}
 
-	private void drawTabs(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTabs(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		for (int i = 0; i < TAB_KEYS.length; i++) {
 			int x = tabX(i);
 			UiTheme.drawButton(g, font, Component.translatable(K + TAB_KEYS[i]), x, bodyY, tabW, 16, hit(mouseX, mouseY, x, bodyY, tabW, 16), true, i == tab);
 		}
 	}
 
-	private void drawSlotTab(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawSlotTab(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		ShopData.Slot s = slot();
 		int y = contentY;
 		String slotName = I18n.get(K + "shop_slot_n", sel + 1);
@@ -1568,7 +1569,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 			}
 			return;
 		}
-		g.renderItem(s.item, rightX, y);
+		g.item(s.item, rightX, y);
 		UiTheme.clipLabel(g, font, slotName + "  " + s.item.getHoverName().getString(), rightX + 20, y + 4, Math.max(16, clearBtn.getX() - 6 - rightX - 20), UiTheme.cLabel());
 		for (int i = 0; i < TYPES.length; i++) {
 			int x = typeXs[i];
@@ -1600,7 +1601,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		drawPreview(g);
 	}
 
-	private void drawCycleOptions(GuiGraphics g, ShopData.Slot s, int mouseX, int mouseY) {
+	private void drawCycleOptions(GuiGraphicsExtractor g, ShopData.Slot s, int mouseX, int mouseY) {
 		int x0 = rightX;
 		int x1 = rightX + rightW;
 		int h = listRows * ROW_H;
@@ -1617,7 +1618,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 			UiTheme.clipLabel(g, font, name, x0 + 4, y + 2, x1 - x0 - 20, idx == selOpt ? 0xFFFFFFFF : UiTheme.cLabel());
 			if (s.options.size() > 1) {
 				boolean del = hover && mouseX >= x1 - 14;
-				g.drawString(font, "\u00d7", x1 - 10, y + 2, del ? ERR : UiTheme.cMuted(), false);
+				g.text(font, "\u00d7", x1 - 10, y + 2, del ? ERR : UiTheme.cMuted(), false);
 			}
 		}
 		UiTheme.drawThinScrollBar(g, x1 - 3, priceTop, h, optScroll, Math.max(0, s.options.size() - listRows));
@@ -1670,7 +1671,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		return true;
 	}
 
-	private void drawSelectPanel(GuiGraphics g, ShopData.Slot s, int mouseX, int mouseY) {
+	private void drawSelectPanel(GuiGraphicsExtractor g, ShopData.Slot s, int mouseX, int mouseY) {
 		int y = contentY + 50;
 		boolean tog = s.group <= 0;
 		UiTheme.drawButton(g, font, Component.translatable(K + "shop_sel_toggle"), selMode0X, y, selMode0W, 15, hit(mouseX, mouseY, selMode0X, y, selMode0W, 15), true, tog);
@@ -1713,7 +1714,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		return false;
 	}
 
-	private void drawNav(GuiGraphics g, ShopData.Slot s, int mouseX, int mouseY) {
+	private void drawNav(GuiGraphicsExtractor g, ShopData.Slot s, int mouseX, int mouseY) {
 		int y = contentY;
 		UiTheme.label(g, font, I18n.get(K + "shop_nav_label"), rightX, y + 52);
 		int choice = navChoice(s);
@@ -1767,7 +1768,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		return true;
 	}
 
-	private void drawPreview(GuiGraphics g) {
+	private void drawPreview(GuiGraphicsExtractor g) {
 		if (previewH < 18 || preview.isEmpty()) return;
 		int x0 = rightX;
 		int x1 = rightX + rightW;
@@ -1780,7 +1781,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		g.fill(x1 - 2, y0 + 2, x1 - 1, y1 - 2, 0x5028007F);
 		g.enableScissor(x0 + 2, y0 + 2, x1 - 2, y1 - 2);
 		for (int i = 0; i < preview.size(); i++) {
-			g.drawString(font, preview.get(i), x0 + 5, y0 + 4 + i * 10, 0xFFFFFFFF, true);
+			g.text(font, preview.get(i), x0 + 5, y0 + 4 + i * 10, 0xFFFFFFFF, true);
 		}
 		g.disableScissor();
 	}
@@ -1791,7 +1792,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		return p.item.getHoverName().getString();
 	}
 
-	private void drawPrices(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawPrices(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x0 = rightX;
 		int x1 = rightX + rightW;
 		int h = listRows * ROW_H;
@@ -1810,13 +1811,13 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 			boolean minus = hover && mouseX >= x1 - 84 && mouseX < x1 - 66;
 			boolean plus = hover && mouseX >= x1 - 30 && mouseX < x1 - 14;
 			boolean del = hover && mouseX >= x1 - 14;
-			g.drawString(font, "-", x1 - 77, y + 2, minus ? 0xFFFFFFFF : UiTheme.cMuted(), false);
+			g.text(font, "-", x1 - 77, y + 2, minus ? 0xFFFFFFFF : UiTheme.cMuted(), false);
 			if (i + priceScroll != editingPrice) {
 				String amount = String.valueOf(p.amount);
-				g.drawString(font, amount, x1 - 48 - font.width(amount) / 2, y + 2, UiTheme.cLabel(), false);
+				g.text(font, amount, x1 - 48 - font.width(amount) / 2, y + 2, UiTheme.cLabel(), false);
 			}
-			g.drawString(font, "+", x1 - 25, y + 2, plus ? 0xFFFFFFFF : UiTheme.cMuted(), false);
-			g.drawString(font, "\u00d7", x1 - 10, y + 2, del ? ERR : UiTheme.cMuted(), false);
+			g.text(font, "+", x1 - 25, y + 2, plus ? 0xFFFFFFFF : UiTheme.cMuted(), false);
+			g.text(font, "\u00d7", x1 - 10, y + 2, del ? ERR : UiTheme.cMuted(), false);
 		}
 		UiTheme.drawThinScrollBar(g, x1 - 3, priceTop, h, priceScroll, Math.max(0, prices.size() - listRows));
 	}
@@ -1857,7 +1858,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		return true;
 	}
 
-	private void drawShopTab(GuiGraphics g) {
+	private void drawShopTab(GuiGraphicsExtractor g) {
 		for (int i = 0; i < SHOP_LABELS.length; i++) {
 			UiTheme.label(g, font, I18n.get(K + SHOP_LABELS[i]), rightX, contentY + 4 + i * 20);
 		}
@@ -1866,7 +1867,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		}
 	}
 
-	private void drawShops(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawShops(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x0 = rightX;
 		int x1 = rightX + rightW;
 		int top = contentY;
@@ -1884,7 +1885,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 			else if (hover) g.fill(x0, y, x1, y + ROW_H, 0xFF191A1B);
 			UiTheme.clipLabel(g, font, id, x0 + 4, y + 2, x1 - x0 - 24, UiTheme.cLabel());
 			boolean del = hover && mouseX >= x1 - 14;
-			g.drawString(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
+			g.text(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
 		}
 		UiTheme.drawThinScrollBar(g, x1 - 3, top, h, shopScroll, Math.max(0, shops.size() - shopRows));
 	}
@@ -1902,7 +1903,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		return true;
 	}
 
-	private void drawFooter(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawFooter(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		UiTheme.drawButton(g, font, Component.translatable(K + "shop_generate"), genX, footerY, genW, 20, hit(mouseX, mouseY, genX, footerY, genW, 20), true, true);
 		String text = status.getString();
 		int color = statusColor;
@@ -1951,7 +1952,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		}
 	}
 
-	private void blitChest(GuiGraphics g) {
+	private void blitChest(GuiGraphicsExtractor g) {
 		refreshGuiPreview();
 		int top = 17 + viewRows * 18;
 		g.blit(RenderPipelines.GUI_TEXTURED, CHEST, chestX, chestY, 0, 0, CHEST_W, top, 256, 256);
@@ -1976,16 +1977,16 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		g.fill(x, thumbY, x + 2, thumbY + thumb, INK);
 	}
 
-	private void drawStack(GuiGraphics g, ItemStack stack, int x, int y) {
-		g.renderItem(stack, x, y);
-		g.renderItemDecorations(font, stack, x, y);
+	private void drawStack(GuiGraphicsExtractor g, ItemStack stack, int x, int y) {
+		g.item(stack, x, y);
+		g.itemDecorations(font, stack, x, y);
 	}
 
-	private void drawPageBar(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawPageBar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int y = chestY + 4;
 		String label = (shop.page + 1) + "/" + shop.pages.size();
 		int labelX = pageBtnX(1) - 2 - pageLabelW;
-		g.drawString(font, label, labelX + (pageLabelW - font.width(label)) / 2, y + 2, INK, false);
+		g.text(font, label, labelX + (pageLabelW - font.width(label)) / 2, y + 2, INK, false);
 		for (int i = 0; i < PAGE_GLYPHS.length; i++) {
 			int x = pageBtnX(i);
 			boolean enabled = pageBtnEnabled(i);
@@ -1993,19 +1994,19 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 			g.fill(x, y, x + PAGE_BTN, y + 11, hover ? 0xFFFFFFFF : 0xFF8B8B8B);
 			g.fill(x + 1, y + 1, x + PAGE_BTN - 1, y + 10, hover ? 0xFFDCE6FF : 0xFFC6C6C6);
 			int color = !enabled ? 0xFF9A9A9A : i == 3 && confirmPage ? 0xFFCF222E : INK;
-			g.drawString(font, PAGE_GLYPHS[i], x + (PAGE_BTN + 1 - font.width(PAGE_GLYPHS[i])) / 2, y + 2, color, false);
+			g.text(font, PAGE_GLYPHS[i], x + (PAGE_BTN + 1 - font.width(PAGE_GLYPHS[i])) / 2, y + 2, color, false);
 		}
 	}
 
-	private ItemStack drawChest(GuiGraphics g, int mouseX, int mouseY) {
+	private ItemStack drawChest(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		blitChest(g);
 		if (shop.ender() || !shop.title.isBlank() || (shop.guiFont.isBlank() && shop.draftGuiPixels == null)) {
 			g.enableScissor(chestX + 8, chestY + 4, pageBtnX(0) - 3, chestY + 16);
-			g.drawString(font, chestTitle(), chestX + 8, chestY + 6, INK, false);
+			g.text(font, chestTitle(), chestX + 8, chestY + 6, INK, false);
 			g.disableScissor();
 		}
 		drawPageBar(g, mouseX, mouseY);
-		g.drawString(font, Component.translatable("container.inventory"), chestX + 8, chestY + 74 + invOff, INK, false);
+		g.text(font, Component.translatable("container.inventory"), chestX + 8, chestY + 74 + invOff, INK, false);
 		int hoverShop = shopSlotAt(mouseX, mouseY);
 		int hoverInv = invSlotAt(mouseX, mouseY);
 		int first = rowScroll * 9;
@@ -2046,7 +2047,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		return tip;
 	}
 
-	private void drawMenu(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawMenu(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x = menuX();
 		int y = menuY();
 		int h = MENU_KEYS.length * MENU_ROW_H;
@@ -2057,11 +2058,11 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		for (int i = 0; i < MENU_KEYS.length; i++) {
 			int rowY = y + i * MENU_ROW_H;
 			if (i == hover) g.fill(x, rowY, x + menuW, rowY + MENU_ROW_H, UiTheme.cListHover());
-			g.drawString(font, I18n.get(K + MENU_KEYS[i]), x + 6, rowY + 3, UiTheme.cListText(), false);
+			g.text(font, I18n.get(K + MENU_KEYS[i]), x + 6, rowY + 3, UiTheme.cListText(), false);
 		}
 	}
 
-	private boolean drawCarried(GuiGraphics g, int mouseX, int mouseY) {
+	private boolean drawCarried(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		ItemStack stack = carried;
 		if (stack.isEmpty() && dragSlot >= 0 && shopSlotAt(mouseX, mouseY) != dragSlot) stack = icons[dragSlot];
 		if (stack.isEmpty()) return false;

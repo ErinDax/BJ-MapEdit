@@ -2,7 +2,7 @@ package cn.erindax.bjmapedit.client.widget;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
@@ -40,7 +40,7 @@ public final class InvPicker {
 		return stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
 	}
 
-	public void render(GuiGraphics g, Font font, int screenW, int screenH, int mouseX, int mouseY) {
+	public void render(GuiGraphicsExtractor g, Font font, int screenW, int screenH, int mouseX, int mouseY) {
 		var player = Minecraft.getInstance().player;
 		if (!open || player == null) return;
 		var inventory = player.getInventory();
@@ -61,8 +61,8 @@ public final class InvPicker {
 			if (!stack.isEmpty()) {
 				int ix = cx + (cell - 16) / 2;
 				int iy = cy + (cell - 16) / 2;
-				g.renderItem(stack, ix, iy);
-				g.renderItemDecorations(font, stack, ix, iy);
+				g.item(stack, ix, iy);
+				g.itemDecorations(font, stack, ix, iy);
 				if (hot) tip = stack;
 			}
 		}

@@ -1,7 +1,7 @@
 package cn.erindax.bjmapedit.client.screen;
 
 import cn.erindax.bjmapedit.client.widget.UiTheme;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -78,18 +78,18 @@ public class EditorHubScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, panelW, panelH);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.render(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, panelW);
 		for (int i = 0; i < buttons.size() && i < ENTRIES.size(); i++) {
 			Button b = buttons.get(i);
-			g.renderItem(new ItemStack(ENTRIES.get(i).icon()), b.getX() + 3, b.getY() + 2);
+			g.item(new ItemStack(ENTRIES.get(i).icon()), b.getX() + 3, b.getY() + 2);
 		}
 	}
 

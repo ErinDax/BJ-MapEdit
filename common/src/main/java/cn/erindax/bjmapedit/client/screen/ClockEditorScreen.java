@@ -2,6 +2,7 @@ package cn.erindax.bjmapedit.client.screen;
 
 import cn.erindax.bjmapedit.client.DatapackNet;
 import cn.erindax.bjmapedit.client.EditorAccess;
+import cn.erindax.bjmapedit.client.widget.FilteredEditBox;
 import cn.erindax.bjmapedit.client.widget.UiTheme;
 import cn.erindax.bjmapedit.networking.ClockOps;
 import cn.erindax.bjmapedit.networking.DatapackOps;
@@ -9,7 +10,7 @@ import cn.erindax.bjmapedit.networking.payload.DatapackOpResultPayload;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -100,7 +101,7 @@ public class ClockEditorScreen extends Screen {
 		rowY = topPos + UiTheme.HEADER_H + 8;
 		dayField = new EditBox(font, contentX, rowY + 3 * LINE, FIELD_W, BTN_H, Component.empty());
 		dayField.setMaxLength(6);
-		dayField.setFilter(s -> s.matches("[0-9]{0,6}"));
+		FilteredEditBox.set(dayField, s -> s.matches("[0-9]{0,6}"));
 		dayField.setHint(Component.translatable(K + "clock_day_hint").withStyle(Style.EMPTY.withColor(HINT)));
 		dayField.setValue(dayText);
 		dayField.setResponder(s -> dayText = s);
@@ -196,7 +197,7 @@ public class ClockEditorScreen extends Screen {
 	}
 
 	private int dayTime() {
-		return this.minecraft == null || this.minecraft.level == null ? 0 : (int) Math.floorMod(this.minecraft.level.getDayTime(), 24000L);
+		return this.minecraft == null || this.minecraft.level == null ? 0 : (int) Math.floorMod(this.minecraft.level.getOverworldClockTime(), 24000L);
 	}
 
 	private int hour() {
@@ -342,14 +343,14 @@ public class ClockEditorScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, panelW, panelH);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.render(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, panelW);
 		if (loaded && installed) drawRows(g);
 		else drawMissing(g);
@@ -363,33 +364,33 @@ public class ClockEditorScreen extends Screen {
 		UiTheme.clipLabel(g, font, text, leftPos + PAD, topPos + panelH - 14, panelW - 2 * PAD, color);
 	}
 
-	private void drawRows(GuiGraphics g) {
+	private void drawRows(GuiGraphicsExtractor g) {
 		for (int i = 0; i < ROWS.length; i++) {
-			g.drawString(font, I18n.get(K + ROWS[i]), leftPos + PAD, rowY + i * LINE + 4, UiTheme.cLabel(), false);
+			g.text(font, I18n.get(K + ROWS[i]), leftPos + PAD, rowY + i * LINE + 4, UiTheme.cLabel(), false);
 		}
 		g.fill(contentX, rowY, contentX + contentW, rowY + BTN_H, UiTheme.cPreviewWell());
-		g.drawCenteredString(font, preview(), contentX + contentW / 2, rowY + 4, 0xFFFFFFFF);
+		g.centeredText(font, preview(), contentX + contentW / 2, rowY + 4, 0xFFFFFFFF);
 		note(g, I18n.get(K + "clock_hud_count", on, online), hudTextX, rowY + LINE + 4);
 		note(g, I18n.get(K + "clock_day_now", day()), dayTextX, rowY + 3 * LINE + 4);
 	}
 
-	private void note(GuiGraphics g, String text, int x, int y) {
+	private void note(GuiGraphicsExtractor g, String text, int x, int y) {
 		int room = contentX + contentW - x;
 		if (room >= 24) UiTheme.clipLabel(g, font, text, x, y, room, UiTheme.cMuted());
 	}
 
-	private void drawMissing(GuiGraphics g) {
+	private void drawMissing(GuiGraphicsExtractor g) {
 		int cx = leftPos + panelW / 2;
 		int y = topPos + panelH / 2 - 28;
 		if (!loaded) {
-			g.drawCenteredString(font, tr(EditorAccess.canSendDatapack() ? "clock_loading" : "need_mod"), cx, y + 14, UiTheme.cMuted());
+			g.centeredText(font, tr(EditorAccess.canSendDatapack() ? "clock_loading" : "need_mod"), cx, y + 14, UiTheme.cMuted());
 			return;
 		}
-		g.drawCenteredString(font, tr("clock_missing"), cx, y, UiTheme.cLabel());
-		g.drawCenteredString(font, tr("clock_missing_hint"), cx, y + 14, UiTheme.cMuted());
+		g.centeredText(font, tr("clock_missing"), cx, y, UiTheme.cLabel());
+		g.centeredText(font, tr("clock_missing_hint"), cx, y + 14, UiTheme.cMuted());
 	}
 
-	private void drawButton(GuiGraphics g, Btn b, int mouseX, int mouseY) {
+	private void drawButton(GuiGraphicsExtractor g, Btn b, int mouseX, int mouseY) {
 		boolean hovered = b.active() && hit(mouseX, mouseY, b);
 		if (!b.chip()) {
 			UiTheme.drawButton(g, font, b.label(), b.x(), b.y(), b.w(), BTN_H, hovered, b.active());
@@ -397,7 +398,7 @@ public class ClockEditorScreen extends Screen {
 		}
 		int fill = b.on() ? (hovered ? CHIP_ON_HOVER : CHIP_ON) : (hovered ? CHIP_HOVER : CHIP);
 		g.fill(b.x(), b.y(), b.x() + b.w(), b.y() + BTN_H, fill);
-		g.drawCenteredString(font, b.label(), b.x() + b.w() / 2, b.y() + (BTN_H - 8) / 2, b.on() ? 0xFFFFFFFF : UiTheme.cLabel());
+		g.centeredText(font, b.label(), b.x() + b.w() / 2, b.y() + (BTN_H - 8) / 2, b.on() ? 0xFFFFFFFF : UiTheme.cLabel());
 	}
 
 	private static boolean hit(double mouseX, double mouseY, Btn b) {

@@ -115,7 +115,7 @@ public final class StructWand {
 	}
 
 	private static void say(Minecraft mc, Component text) {
-		if (mc.player != null) mc.player.displayClientMessage(text, true);
+		if (mc.player != null) mc.player.sendOverlayMessage(text);
 	}
 
 	public static boolean onUse(Minecraft mc) {

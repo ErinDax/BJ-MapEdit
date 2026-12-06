@@ -104,9 +104,9 @@ public final class DatapackNet {
 		String extra = payload.extra();
 		if (extra == null || extra.isEmpty()) return;
 		if (DatapackOps.PACK_CREATED.equals(extra)) {
-			player.displayClientMessage(Component.translatable("screen.bj_mapedit.datapack_created", payload.path()).withStyle(ChatFormatting.GREEN), false);
+			player.sendSystemMessage(Component.translatable("screen.bj_mapedit.datapack_created", payload.path()).withStyle(ChatFormatting.GREEN));
 			return;
 		}
-		player.displayClientMessage(Component.translatable(extra), true);
+		player.sendOverlayMessage(Component.translatable(extra));
 	}
 }

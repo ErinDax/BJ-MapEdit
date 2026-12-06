@@ -121,7 +121,7 @@ public final class CameraTool {
 	}
 
 	private static void say(Minecraft mc, String key, ChatFormatting color, Object... args) {
-		if (mc.player != null) mc.player.displayClientMessage(Component.translatable(K + key, args).withStyle(color), true);
+		if (mc.player != null) mc.player.sendOverlayMessage(Component.translatable(K + key, args).withStyle(color));
 	}
 
 	private static int aimed(Minecraft mc, CameraData d) {

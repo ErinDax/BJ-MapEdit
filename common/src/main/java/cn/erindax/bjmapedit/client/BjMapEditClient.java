@@ -220,7 +220,7 @@ public final class BjMapEditClient {
 		String name = DatapackOps.packName(rawName);
 		if (name.isEmpty()) {
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.name_invalid").withStyle(ChatFormatting.RED), false);
+				mc.player.sendSystemMessage(Component.translatable("screen.bj_mapedit.name_invalid").withStyle(ChatFormatting.RED));
 			}
 			return;
 		}
@@ -234,12 +234,12 @@ public final class BjMapEditClient {
 		try {
 			if (Files.exists(packDir)) {
 				if (mc.player != null) {
-					mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.datapack_exists", name).withStyle(ChatFormatting.RED), false);
+					mc.player.sendSystemMessage(Component.translatable("screen.bj_mapedit.datapack_exists", name).withStyle(ChatFormatting.RED));
 				}
 				return;
 			}
 			Files.createDirectories(packDir);
-			String mcmeta = "{\n  \"pack\": {\n    \"min_format\": [94, 1],\n    \"max_format\": [94, 1],\n    \"description\": \"My Datapack\"\n  }\n}\n";
+			String mcmeta = "{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"My Datapack\"\n  }\n}\n";
 			Files.writeString(packDir.resolve("pack.mcmeta"), mcmeta, StandardCharsets.UTF_8);
 			Path dataDir = packDir.resolve("data").resolve(name);
 			Files.createDirectories(dataDir.resolve("function"));
@@ -256,11 +256,11 @@ public final class BjMapEditClient {
 			Files.writeString(dataDir.resolve("function").resolve("tick.mcfunction"), "# Tick function\n", StandardCharsets.UTF_8);
 
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.datapack_created", name).withStyle(ChatFormatting.GREEN), false);
+				mc.player.sendSystemMessage(Component.translatable("screen.bj_mapedit.datapack_created", name).withStyle(ChatFormatting.GREEN));
 			}
 		} catch (IOException e) {
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.datapack_create_failed", e.getMessage()).withStyle(ChatFormatting.RED), false);
+				mc.player.sendSystemMessage(Component.translatable("screen.bj_mapedit.datapack_create_failed", e.getMessage()).withStyle(ChatFormatting.RED));
 			}
 		}
 	}

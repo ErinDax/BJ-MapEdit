@@ -4,8 +4,9 @@ import cn.erindax.bjmapedit.client.widget.ImeCaret;
 import cn.erindax.bjmapedit.client.widget.ThemedEditBox;
 import cn.erindax.bjmapedit.client.widget.UiTheme;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.TextCursorUtils;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -46,8 +47,8 @@ public abstract class EditBoxThemeMixin {
 		this.setMaxLength(32767);
 	}
 
-	@Inject(method = "renderWidget", at = @At("HEAD"))
-	private void mapedit$drawThemeBg(GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+	@Inject(method = "extractWidgetRenderState", at = @At("HEAD"))
+	private void mapedit$drawThemeBg(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 		if (!mapedit$ours() || !this.isVisible()) return;
 		this.setBordered(false);
 		this.setTextColor(UiTheme.cInputText());
@@ -58,8 +59,8 @@ public abstract class EditBoxThemeMixin {
 		g.pose().translate(3.0F, (float) dy);
 	}
 
-	@Inject(method = "renderWidget", at = @At("RETURN"))
-	private void mapedit$unlift(GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+	@Inject(method = "extractWidgetRenderState", at = @At("RETURN"))
+	private void mapedit$unlift(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 		if (!mapedit$ours() || !this.isVisible()) return;
 		g.pose().popMatrix();
 		EditBox self = (EditBox) (Object) this;
@@ -68,12 +69,12 @@ public abstract class EditBoxThemeMixin {
 		}
 	}
 
-	@Redirect(method = "renderWidget", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;fill(IIIII)V"))
-	private void mapedit$shortCaret(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
+	@Redirect(method = "extractWidgetRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/TextCursorUtils;extractInsertCursor(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIII)V"))
+	private void mapedit$shortCaret(GuiGraphicsExtractor g, int x, int y, int color, int height) {
 		if (mapedit$ours()) {
-			UiTheme.fillInsertCaret(g, x1, y1, x2, y2, color);
+			UiTheme.fillInsertCaret(g, x, y - 1, x + 1, y + height, color);
 		} else {
-			g.fill(x1, y1, x2, y2, color);
+			TextCursorUtils.extractInsertCursor(g, x, y, color, height);
 		}
 	}
 }

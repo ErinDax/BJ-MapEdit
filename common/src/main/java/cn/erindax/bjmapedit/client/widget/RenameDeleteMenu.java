@@ -1,7 +1,7 @@
 package cn.erindax.bjmapedit.client.widget;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
@@ -45,7 +45,7 @@ public final class RenameDeleteMenu {
 		return Action.DISMISS;
 	}
 
-	public void draw(GuiGraphics g, Font font, int mouseX, int mouseY) {
+	public void draw(GuiGraphicsExtractor g, Font font, int mouseX, int mouseY) {
 		if (!open) return;
 		g.pose().pushMatrix();
 		g.nextStratum();
@@ -68,7 +68,7 @@ public final class RenameDeleteMenu {
 			} else {
 				color = hit == i ? 0xFFE6EDF3 : 0xFF8B949E;
 			}
-			g.drawString(font, text, x + (w - font.width(text)) / 2, lineY + 4, color, false);
+			g.text(font, text, x + (w - font.width(text)) / 2, lineY + 4, color, false);
 		}
 		g.pose().popMatrix();
 	}

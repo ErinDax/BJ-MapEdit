@@ -5,13 +5,14 @@ import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.CameraData;
 import cn.erindax.bjmapedit.client.widget.CameraPack;
 import cn.erindax.bjmapedit.client.widget.CameraTool;
+import cn.erindax.bjmapedit.client.widget.FilteredEditBox;
 import cn.erindax.bjmapedit.client.widget.GiveCommands;
 import cn.erindax.bjmapedit.client.widget.UiTheme;
 import cn.erindax.bjmapedit.networking.DatapackOps;
 import cn.erindax.bjmapedit.networking.payload.DatapackOpPayload;
 import cn.erindax.bjmapedit.networking.payload.DatapackOpResultPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -133,7 +134,7 @@ public class CameraEditorScreen extends Screen {
 		layout();
 		newBtn = button("part_new", this::newModel);
 		idField = field(24, "aj_id_hint");
-		idField.setFilter(s -> s.matches("[a-z0-9_]{0,24}"));
+		FilteredEditBox.set(idField, s -> s.matches("[a-z0-9_]{0,24}"));
 		idField.setResponder(s -> {
 			if (!syncing) model.id = s;
 		});
@@ -146,7 +147,7 @@ public class CameraEditorScreen extends Screen {
 			if (!syncing) model.endCmd = s;
 		});
 		nextField = field(24, "cam_next_hint");
-		nextField.setFilter(s -> s.matches("[a-z0-9_]{0,24}"));
+		FilteredEditBox.set(nextField, s -> s.matches("[a-z0-9_]{0,24}"));
 		nextField.setResponder(s -> {
 			if (!syncing) model.next = s;
 		});
@@ -191,7 +192,7 @@ public class CameraEditorScreen extends Screen {
 
 	private EditBox numField(DoubleSetter setter) {
 		EditBox box = field(14, null);
-		box.setFilter(s -> s.matches("-?[0-9.]{0,12}"));
+		FilteredEditBox.set(box, s -> s.matches("-?[0-9.]{0,12}"));
 		box.setResponder(s -> {
 			if (syncing || key() == null) return;
 			try {
@@ -204,7 +205,7 @@ public class CameraEditorScreen extends Screen {
 
 	private EditBox intField(Consumer<Integer> setter) {
 		EditBox box = field(4, null);
-		box.setFilter(s -> s.matches("\\d{0,4}"));
+		FilteredEditBox.set(box, s -> s.matches("\\d{0,4}"));
 		box.setResponder(s -> {
 			if (syncing || key() == null) return;
 			try {
@@ -664,24 +665,24 @@ public class CameraEditorScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, panelW, panelH);
 	}
 
-	private void label(GuiGraphics g, String key, int x, int y) {
-		g.drawString(font, I18n.get(K + key), x, y + 4, UiTheme.cLabel(), false);
+	private void label(GuiGraphicsExtractor g, String key, int x, int y) {
+		g.text(font, I18n.get(K + key), x, y + 4, UiTheme.cLabel(), false);
 	}
 
-	private void drawCycleBox(GuiGraphics g, int x, int y, int w, String text, int mouseX, int mouseY) {
+	private void drawCycleBox(GuiGraphicsExtractor g, int x, int y, int w, String text, int mouseX, int mouseY) {
 		UiTheme.drawButton(g, font, Component.empty(), x, y, w, FIELD_H, hit(mouseX, mouseY, x, y, w, FIELD_H), true);
 		int textW = Math.min(font.width(text), w - 8);
 		UiTheme.clipLabel(g, font, text, x + (w - textW) / 2, y + 4, Math.max(8, w - 8), UiTheme.cButtonText());
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.render(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, panelW);
 		int fy = topPos + panelH - FOOTER_H;
 		g.fill(leftPos + 1, fy, leftPos + panelW - 1, fy + 1, 0xFF2B2C2D);
@@ -701,7 +702,7 @@ public class CameraEditorScreen extends Screen {
 		}
 	}
 
-	private void drawLeftRail(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawLeftRail(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x0 = listX;
 		int x1 = listX + LIST_W;
 		int h = madeRows * ROW_H;
@@ -719,17 +720,17 @@ public class CameraEditorScreen extends Screen {
 			else if (hover) g.fill(x0, y, x1, y + ROW_H, 0xFF191A1B);
 			UiTheme.clipLabel(g, font, id, x0 + 4, y + 2, LIST_W - 22, UiTheme.cLabel());
 			boolean del = hover && mouseX >= x1 - 14;
-			g.drawString(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
+			g.text(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
 		}
 		UiTheme.drawThinScrollBar(g, x1 - 3, madeTop, h, madeScroll, Math.max(0, made.size() - madeRows));
 	}
 
-	private void drawColA(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawColA(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		label(g, "part_l_id", colA, rowY(0));
 		label(g, "cam_l_path", colA, rowY(1));
 		drawCycleBox(g, pathX, rowY(1), pathW, I18n.get(K + "cam_path_" + model.path), mouseX, mouseY);
 		String el = I18n.get(K + "cam_l_end");
-		g.drawString(font, el, endX - font.width(el) - 4, rowY(1) + 4, UiTheme.cLabel(), false);
+		g.text(font, el, endX - font.width(el) - 4, rowY(1) + 4, UiTheme.cLabel(), false);
 		drawCycleBox(g, endX, rowY(1), endW, I18n.get(K + "cam_end_" + model.end), mouseX, mouseY);
 		label(g, "part_l_start", colA, rowY(2));
 		label(g, "part_l_end", colA, rowY(3));
@@ -751,37 +752,37 @@ public class CameraEditorScreen extends Screen {
 			if (idx == sel) g.fill(colA, y, x1, y + ROW_H, 0xFF21262D);
 			else if (hit(mouseX, mouseY, colA, y, colAW, ROW_H)) g.fill(colA, y, x1, y + ROW_H, 0xFF191A1B);
 			String head = (idx + 1) + "";
-			g.drawString(font, head, colA + 3, y + 2, UiTheme.cMuted(), false);
+			g.text(font, head, colA + 3, y + 2, UiTheme.cMuted(), false);
 			String body = num(k.x) + " " + num(k.y) + " " + num(k.z);
 			String tail = idx == 0 ? "" : k.time + "t";
 			int tw = font.width(tail);
 			UiTheme.clipLabel(g, font, body, colA + 20, y + 2, colAW - 28 - tw, UiTheme.cLabel());
-			g.drawString(font, tail, x1 - tw - 5, y + 2, UiTheme.cMuted(), false);
+			g.text(font, tail, x1 - tw - 5, y + 2, UiTheme.cMuted(), false);
 		}
 		UiTheme.drawThinScrollBar(g, x1 - 3, keysTop, h, keyScroll, Math.max(0, model.keys.size() - keyRows));
 	}
 
-	private void drawColB(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawColB(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		CameraData.Key k = key();
 		int b1 = colB + colBW;
 		String unit = I18n.get(K + "aj_unit_tick");
 		if (k != null) {
 			UiTheme.clipLabel(g, font, I18n.get(K + "cam_key_n", sel + 1), colB, rowY(0) + 4, delKeyBtn.getX() - 4 - colB, UiTheme.cLabel());
-			g.drawString(font, "X", xField.getX() - 8, rowY(1) + 4, UiTheme.cMuted(), false);
-			g.drawString(font, "Y", yField.getX() - 8, rowY(1) + 4, UiTheme.cMuted(), false);
-			g.drawString(font, "Z", zField.getX() - 8, rowY(1) + 4, UiTheme.cMuted(), false);
+			g.text(font, "X", xField.getX() - 8, rowY(1) + 4, UiTheme.cMuted(), false);
+			g.text(font, "Y", yField.getX() - 8, rowY(1) + 4, UiTheme.cMuted(), false);
+			g.text(font, "Z", zField.getX() - 8, rowY(1) + 4, UiTheme.cMuted(), false);
 			label(g, "cam_l_yaw", colB, rowY(2));
 			String pl = I18n.get(K + "cam_l_pitch");
-			g.drawString(font, pl, pitchField.getX() - font.width(pl) - 4, rowY(2) + 4, UiTheme.cLabel(), false);
+			g.text(font, pl, pitchField.getX() - font.width(pl) - 4, rowY(2) + 4, UiTheme.cLabel(), false);
 			if (sel > 0) {
 				label(g, "cam_l_time", colB, rowY(3));
-				g.drawString(font, unit, timeField.getX() + timeField.getWidth() + 3, rowY(3) + 4, UiTheme.cMuted(), false);
+				g.text(font, unit, timeField.getX() + timeField.getWidth() + 3, rowY(3) + 4, UiTheme.cMuted(), false);
 			} else {
 				UiTheme.clipLabel(g, font, I18n.get(K + "cam_first_hint"), colB, rowY(3) + 4, holdField.getX() - colB - 40, UiTheme.cMuted());
 			}
 			String hl = I18n.get(K + "cam_l_hold");
-			g.drawString(font, hl, holdField.getX() - font.width(hl) - 4, rowY(3) + 4, UiTheme.cLabel(), false);
-			g.drawString(font, unit, holdField.getX() + holdField.getWidth() + 3, rowY(3) + 4, UiTheme.cMuted(), false);
+			g.text(font, hl, holdField.getX() - font.width(hl) - 4, rowY(3) + 4, UiTheme.cLabel(), false);
+			g.text(font, unit, holdField.getX() + holdField.getWidth() + 3, rowY(3) + 4, UiTheme.cMuted(), false);
 			if (sel > 0) {
 				label(g, "cam_l_ease", colB, rowY(4));
 				drawCycleBox(g, easeX, rowY(4), easeW, I18n.get(K + "cam_ease_" + k.ease), mouseX, mouseY);

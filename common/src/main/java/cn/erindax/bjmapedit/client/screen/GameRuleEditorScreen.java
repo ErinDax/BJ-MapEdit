@@ -15,7 +15,7 @@ import cn.erindax.bjmapedit.networking.DatapackOps;
 import cn.erindax.bjmapedit.networking.payload.DatapackOpResultPayload;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
@@ -284,8 +284,8 @@ public class GameRuleEditorScreen extends Screen {
 		String cmd = "/gamerule " + entry.name + " " + value;
 		Minecraft.getInstance().keyboardHandler.setClipboard(cmd);
 		if (Minecraft.getInstance().player != null) {
-			Minecraft.getInstance().player.displayClientMessage(
-				Component.translatable("screen.bj_mapedit.copied"), true);
+			Minecraft.getInstance().player.sendOverlayMessage(
+				Component.translatable("screen.bj_mapedit.copied"));
 		}
 	}
 
@@ -340,7 +340,7 @@ public class GameRuleEditorScreen extends Screen {
 			rulesPending = false;
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null && payload.extra() != null && !payload.extra().isEmpty()) {
-				mc.player.displayClientMessage(Component.translatable(payload.extra()), true);
+				mc.player.sendOverlayMessage(Component.translatable(payload.extra()));
 			}
 			return;
 		}
@@ -521,13 +521,13 @@ public class GameRuleEditorScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, WIDTH, HEIGHT);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, WIDTH);
 		layoutRefreshIcon();
 		boolean refreshHover = UiTheme.hitIcon(refreshX, refreshY, mouseX, mouseY);
@@ -541,7 +541,7 @@ public class GameRuleEditorScreen extends Screen {
 		for (var child : this.children()) {
 			if (child instanceof AbstractWidget w && w != applyBtn && w != saveBtn && w != templateRenameBox
 				&& w.getY() < topPos + HEIGHT - FOOTER_H) {
-				w.render(g, mouseX, mouseY, partialTick);
+				w.extractRenderState(g, mouseX, mouseY, partialTick);
 			}
 		}
 		int labelW = nameMaxW();
@@ -556,8 +556,8 @@ public class GameRuleEditorScreen extends Screen {
 		}
 		g.disableScissor();
 
-		if (saveBtn != null) saveBtn.render(g, mouseX, mouseY, partialTick);
-		if (applyBtn != null) applyBtn.render(g, mouseX, mouseY, partialTick);
+		if (saveBtn != null) saveBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (applyBtn != null) applyBtn.extractRenderState(g, mouseX, mouseY, partialTick);
 		UiTheme.drawThinScrollBar(g, leftPos + WIDTH - 8, topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, scrollOffset, maxScroll);
 		templateMenu.draw(g, font, mouseX, mouseY);
 		if (refreshHover) {
@@ -739,7 +739,7 @@ public class GameRuleEditorScreen extends Screen {
 		return TemplateRailUi.indexAt(mouseY, templateListTop(), templateListBottom(), templateScroll, TEMPLATE_ROW_H, templateRows().size());
 	}
 
-	private void drawTemplateRail(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTemplateRail(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int hx = mouseX;
 		int hy = mouseY;
 		if (templateMenu.covers(mouseX, mouseY)) {

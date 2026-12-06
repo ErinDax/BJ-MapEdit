@@ -5,6 +5,7 @@ import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.AjData;
 import cn.erindax.bjmapedit.client.widget.AjPack;
 import cn.erindax.bjmapedit.client.widget.CommandSuggestionHost;
+import cn.erindax.bjmapedit.client.widget.FilteredEditBox;
 import cn.erindax.bjmapedit.client.widget.GiveCommands;
 import cn.erindax.bjmapedit.client.widget.InvPicker;
 import cn.erindax.bjmapedit.client.widget.ShopCompat;
@@ -17,7 +18,7 @@ import cn.erindax.bjmapedit.networking.payload.DatapackOpResultPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CommandSuggestions;
@@ -262,7 +263,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 	protected void init() {
 		layout();
 		idField = field(24, "aj_id_hint");
-		idField.setFilter(s -> s.matches("[a-z0-9_]{0,24}"));
+		FilteredEditBox.set(idField, s -> s.matches("[a-z0-9_]{0,24}"));
 		idField.setResponder(s -> {
 			if (!syncing) model.id = s;
 		});
@@ -275,13 +276,13 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 			updateCarrierHits();
 		});
 		scaleField = field(8, null);
-		scaleField.setFilter(s -> s.matches("[0-9.]{0,8}"));
+		FilteredEditBox.set(scaleField, s -> s.matches("[0-9.]{0,8}"));
 		scaleField.setResponder(s -> {
 			if (!syncing) model.scale = s;
 		});
 		silentBtn = button("aj_silent_on", this::toggleSilent, FIELD_H);
 		healthField = field(4, "aj_health_hint");
-		healthField.setFilter(s -> s.matches(AjData.HEALTH));
+		FilteredEditBox.set(healthField, s -> s.matches(AjData.HEALTH));
 		healthField.setResponder(s -> {
 			if (!syncing) model.health = s;
 		});
@@ -295,7 +296,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		for (int i = AjData.ATTACK; i < AjData.SLOTS; i++) {
 			int slot = i;
 			EditBox box = field(5, null);
-			box.setFilter(s -> s.matches(AjData.DIGITS_5));
+			FilteredEditBox.set(box, s -> s.matches(AjData.DIGITS_5));
 			box.setResponder(s -> {
 				if (!syncing) {
 					model.ticks[slot] = Mth.clamp(parse(s, AjData.defaultTicks(slot)), 1, AjData.MAX_TICKS);
@@ -305,7 +306,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 			tickFields[i] = box;
 
 			EditBox pBox = field(5, null);
-			pBox.setFilter(s -> s.matches(AjData.DIGITS_5));
+			FilteredEditBox.set(pBox, s -> s.matches(AjData.DIGITS_5));
 			pBox.setResponder(s -> {
 				AjData.Phase ph = syncing ? null : curPhase();
 				if (ph != null) ph.ticks[slot] = Mth.clamp(parse(s, AjData.defaultTicks(slot)), 1, AjData.MAX_TICKS);
@@ -324,7 +325,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 				int r = row;
 				int c = col;
 				EditBox box = field(c == 2 ? 6 : 3, null);
-				box.setFilter(s -> s.matches(c == 2 ? AjData.CHANCE : AjData.COUNT));
+				FilteredEditBox.set(box, s -> s.matches(c == 2 ? AjData.CHANCE : AjData.COUNT));
 				box.setResponder(s -> {
 					AjData.Drop d = syncing ? null : dropAt(r);
 					if (d == null) return;
@@ -340,22 +341,22 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		meleeStopBtn = button("aj_melee_stop_on", this::toggleMeleeStop, FIELD_H);
 		animLayerBtn = button("aj_anim_layer_on", this::toggleAnimLayer, FIELD_H);
 		meleeDmgField = field(4, null);
-		meleeDmgField.setFilter(s -> s.matches(AjData.HEALTH));
+		FilteredEditBox.set(meleeDmgField, s -> s.matches(AjData.HEALTH));
 		meleeDmgField.setResponder(s -> {
 			if (!syncing) model.meleeDamage = s;
 		});
 		meleeRangeField = field(5, null);
-		meleeRangeField.setFilter(s -> s.matches(AjData.RANGE_DEC));
+		FilteredEditBox.set(meleeRangeField, s -> s.matches(AjData.RANGE_DEC));
 		meleeRangeField.setResponder(s -> {
 			if (!syncing) model.meleeRange = s;
 		});
 		meleeCdField = field(5, null);
-		meleeCdField.setFilter(s -> s.matches(AjData.DIGITS_5));
+		FilteredEditBox.set(meleeCdField, s -> s.matches(AjData.DIGITS_5));
 		meleeCdField.setResponder(s -> {
 			if (!syncing) model.meleeCd = s;
 		});
 		meleeHitsField = field(32, null);
-		meleeHitsField.setFilter(s -> s.matches(AjData.HIT_TICKS));
+		FilteredEditBox.set(meleeHitsField, s -> s.matches(AjData.HIT_TICKS));
 		meleeHitsField.setResponder(s -> {
 			if (!syncing) model.meleeHits = s;
 		});
@@ -363,31 +364,31 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		skillAddBtn = button("aj_skill_add", this::addSkill, FIELD_H);
 		skillDelBtn = button("aj_skill_del", this::deleteSkill, FIELD_H);
 		skillValField = field(5, null);
-		skillValField.setFilter(s -> s.matches(AjData.DIGITS_5));
+		FilteredEditBox.set(skillValField, s -> s.matches(AjData.DIGITS_5));
 		skillValField.setResponder(s -> {
 			AjData.Skill sk = syncing ? null : curSkill();
 			if (sk != null) sk.value = s;
 		});
 		skillRangeField = field(3, null);
-		skillRangeField.setFilter(s -> s.matches(AjData.COUNT));
+		FilteredEditBox.set(skillRangeField, s -> s.matches(AjData.COUNT));
 		skillRangeField.setResponder(s -> {
 			AjData.Skill sk = syncing ? null : curSkill();
 			if (sk != null) sk.range = s;
 		});
 		skillPowerField = field(4, null);
-		skillPowerField.setFilter(s -> s.matches(AjData.HEALTH));
+		FilteredEditBox.set(skillPowerField, s -> s.matches(AjData.HEALTH));
 		skillPowerField.setResponder(s -> {
 			AjData.Skill sk = syncing ? null : curSkill();
 			if (sk != null) sk.power = s;
 		});
 		skillWindupField = field(4, null);
-		skillWindupField.setFilter(s -> s.matches(AjData.HEALTH));
+		FilteredEditBox.set(skillWindupField, s -> s.matches(AjData.HEALTH));
 		skillWindupField.setResponder(s -> {
 			AjData.Skill sk = syncing ? null : curSkill();
 			if (sk != null) sk.windup = s;
 		});
 		skillAnimTicksField = field(5, null);
-		skillAnimTicksField.setFilter(s -> s.matches(AjData.DIGITS_5));
+		FilteredEditBox.set(skillAnimTicksField, s -> s.matches(AjData.DIGITS_5));
 		skillAnimTicksField.setResponder(s -> {
 			AjData.Skill sk = syncing ? null : curSkill();
 			if (sk != null) sk.animTicks = Mth.clamp(parse(s, 20), 1, AjData.MAX_TICKS);
@@ -413,13 +414,13 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		phaseSubBtn = this.addRenderableWidget(Button.builder(Component.literal("-"), b -> removePhase()).bounds(0, 0, 16, FIELD_H).build());
 		phaseAddBtn = this.addRenderableWidget(Button.builder(Component.literal("+"), b -> addPhase()).bounds(0, 0, 16, FIELD_H).build());
 		phaseHpField = field(2, null);
-		phaseHpField.setFilter(s -> s.matches(AjData.DIGITS_2));
+		FilteredEditBox.set(phaseHpField, s -> s.matches(AjData.DIGITS_2));
 		phaseHpField.setResponder(s -> {
 			AjData.Phase ph = syncing ? null : curPhase();
 			if (ph != null) ph.hp = s;
 		});
 		phaseTransTicksField = field(5, null);
-		phaseTransTicksField.setFilter(s -> s.matches(AjData.DIGITS_5));
+		FilteredEditBox.set(phaseTransTicksField, s -> s.matches(AjData.DIGITS_5));
 		phaseTransTicksField.setResponder(s -> {
 			AjData.Phase ph = syncing ? null : curPhase();
 			if (ph != null) ph.transTicks = Mth.clamp(parse(s, 40), 1, AjData.MAX_TICKS);
@@ -1133,7 +1134,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	@Override
-	public void renderCommandUsage(GuiGraphics g, List<FormattedCharSequence> lines, int x, int w, int color, Font usageFont, EditBox box) {
+	public void renderCommandUsage(GuiGraphicsExtractor g, List<FormattedCharSequence> lines, int x, int w, int color, Font usageFont, EditBox box) {
 		if (lines == null || lines.isEmpty() || box == null) return;
 		int boxH = lines.size() * 12;
 		w = Mth.clamp(w, 20, Math.max(20, this.width - 4));
@@ -1143,7 +1144,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		for (int i = 0; i < lines.size(); i++) {
 			int yy = y + i * 12;
 			g.fill(x - 1, yy, x + w, yy + 12, color);
-			g.drawString(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
+			g.text(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
 		}
 	}
 
@@ -1721,14 +1722,14 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, panelW, panelH);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.render(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, panelW);
 		int fy = topPos + panelH - FOOTER_H;
 		g.fill(leftPos + 1, fy, leftPos + panelW - 1, fy + 1, 0xFF2B2C2D);
@@ -1750,7 +1751,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 			SuggestionPopup.draw(g, font, phaseRigPopX(), phaseRigPopY(), phaseRigPopW(), phaseRigHits.size(), phaseRigScroll, phaseRigIdx, mouseX, mouseY, i -> shortName(phaseRigHits.get(i).id()) + "  " + phaseRigHits.get(i).id());
 		} else if (skillCommandActive()) {
 			UiTheme.pushOverlay(g);
-			skillSuggestions.render(g, mouseX, mouseY);
+			skillSuggestions.extractRenderState(g, mouseX, mouseY);
 		}
 		if (restX == Integer.MIN_VALUE) {
 			restX = mouseX;
@@ -1761,7 +1762,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		else if (pointerMoved && !overCarrierPop(mouseX, mouseY) && !overPhaseRigPop(mouseX, mouseY)) drawTip(g, mouseX, mouseY);
 	}
 
-	private void drawTabs(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTabs(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		String[] labels = {
 			I18n.get(K + "aj_tab_base"),
 			I18n.get(K + "aj_tab_melee"),
@@ -1778,7 +1779,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		}
 	}
 
-	private void drawCycleBox(GuiGraphics g, int x, int y, int w, String text, boolean active, boolean muted, int mouseX, int mouseY) {
+	private void drawCycleBox(GuiGraphicsExtractor g, int x, int y, int w, String text, boolean active, boolean muted, int mouseX, int mouseY) {
 		boolean hover = hit(mouseX, mouseY, x, y, w, FIELD_H);
 		UiTheme.drawButton(g, font, Component.empty(), x, y, w, FIELD_H, hover, active);
 		int textW = Math.min(font.width(text), w - 8);
@@ -1799,13 +1800,13 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		return rig.startsWith("animated_java:") ? rig.substring(14) : rig;
 	}
 
-	private void drawRigs(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawRigs(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x0 = listX;
 		int x1 = listX + LIST_W;
 		int h = rigRows * ROW_H;
 		String title = I18n.get(K + "aj_rigs") + (more ? " +" : "");
 		UiTheme.clipLabel(g, font, title, x0, rigTop - 10, LIST_W - rescanW() - 6, UiTheme.cMuted());
-		g.drawString(font, I18n.get(K + "aj_rescan"), x1 - rescanW(), rigTop - 10, overRescan(mouseX, mouseY) ? UiTheme.cLabel() : UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + "aj_rescan"), x1 - rescanW(), rigTop - 10, overRescan(mouseX, mouseY) ? UiTheme.cLabel() : UiTheme.cMuted(), false);
 		g.fill(x0, rigTop, x1, rigTop + h, UiTheme.cInputBg());
 		if (rigs.isEmpty()) {
 			UiTheme.clipLabel(g, font, I18n.get(K + (scanned ? "aj_rigs_empty" : "aj_scanning")), x0 + 4, rigTop + 2, LIST_W - 8, UiTheme.cMuted());
@@ -1823,7 +1824,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		UiTheme.drawThinScrollBar(g, x1 - 3, rigTop, h, rigScroll, Math.max(0, rigs.size() - rigRows));
 	}
 
-	private void drawMade(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawMade(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x0 = listX;
 		int x1 = listX + LIST_W;
 		int h = madeRows * ROW_H;
@@ -1841,16 +1842,16 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 			else if (hover) g.fill(x0, y, x1, y + ROW_H, 0xFF191A1B);
 			UiTheme.clipLabel(g, font, id, x0 + 4, y + 2, LIST_W - 24, UiTheme.cLabel());
 			boolean del = hover && mouseX >= x1 - 14;
-			g.drawString(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
+			g.text(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
 		}
 		UiTheme.drawThinScrollBar(g, x1 - 3, madeTop, h, madeScroll, Math.max(0, made.size() - madeRows));
 	}
 
-	private void label(GuiGraphics g, String key, int x, int y) {
-		g.drawString(font, I18n.get(K + key), x, y + 4, UiTheme.cLabel(), false);
+	private void label(GuiGraphicsExtractor g, String key, int x, int y) {
+		g.text(font, I18n.get(K + key), x, y + 4, UiTheme.cLabel(), false);
 	}
 
-	private void drawAnimGrid(GuiGraphics g, int mouseX, int mouseY, String[] animNames, boolean active, int lw) {
+	private void drawAnimGrid(GuiGraphicsExtractor g, int mouseX, int mouseY, String[] animNames, boolean active, int lw) {
 		for (int i = 0; i < AjData.SLOTS; i++) {
 			if (!slotShown(i)) continue;
 			label(g, SLOTS[i], slotX[i] - lw - 6, slotY[i]);
@@ -1860,7 +1861,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		}
 	}
 
-	private void drawForm(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawForm(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int y = formTop;
 		label(g, "aj_name", rightX, y);
 		y += step;
@@ -1878,13 +1879,13 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		drawAnimGrid(g, mouseX, mouseY, model.anims, currentRig() != null, labelW);
 	}
 
-	private void drawMelee(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawMelee(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int maxBottom = bodyY + bodyH - 12;
 		if (model.mode != AjData.HOSTILE) {
 			List<FormattedCharSequence> lines = font.split(Component.translatable(K + "aj_melee_passive"), rightW);
 			int y = bodyY + 2 * step;
 			for (int i = 0; i < lines.size() && y + i * 12 + 9 <= maxBottom; i++) {
-				g.drawString(font, lines.get(i), rightX, y + i * 12, UiTheme.cMuted(), false);
+				g.text(font, lines.get(i), rightX, y + i * 12, UiTheme.cMuted(), false);
 			}
 			return;
 		}
@@ -1892,29 +1893,29 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 			List<FormattedCharSequence> lines = font.split(Component.translatable(K + "aj_melee_vanilla_desc"), rightW);
 			int y = bodyY + 2 * step + 2;
 			for (int i = 0; i < lines.size() && y + i * 12 + 9 <= maxBottom; i++) {
-				g.drawString(font, lines.get(i), rightX, y + i * 12, UiTheme.cMuted(), false);
+				g.text(font, lines.get(i), rightX, y + i * 12, UiTheme.cMuted(), false);
 			}
 			return;
 		}
 		int rY = meleeDmgField.getY();
 		label(g, "aj_skill_damage", rightX, rY);
 		label(g, "aj_skill_range", meleeRangeLabelX, rY);
-		g.drawString(font, I18n.get(K + "aj_unit_block"), meleeRangeField.getX() + meleeRangeField.getWidth() + 3, rY + 4, UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + "aj_unit_block"), meleeRangeField.getX() + meleeRangeField.getWidth() + 3, rY + 4, UiTheme.cMuted(), false);
 		label(g, "aj_melee_cd", meleeCdLabelX, rY);
-		g.drawString(font, I18n.get(K + "aj_unit_tick"), meleeCdField.getX() + meleeCdField.getWidth() + 3, rY + 4, UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + "aj_unit_tick"), meleeCdField.getX() + meleeCdField.getWidth() + 3, rY + 4, UiTheme.cMuted(), false);
 
 		drawAnimGrid(g, mouseX, mouseY, model.anims, currentRig() != null, mLabelW);
-		g.drawString(font, I18n.get(K + "aj_unit_tick"), tickFields[AjData.ATTACK].getX() + tickFields[AjData.ATTACK].getWidth() + 3, slotY[AjData.ATTACK] + 4, UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + "aj_unit_tick"), tickFields[AjData.ATTACK].getX() + tickFields[AjData.ATTACK].getWidth() + 3, slotY[AjData.ATTACK] + 4, UiTheme.cMuted(), false);
 
 		label(g, "aj_melee_hits", rightX, meleeHitsField.getY());
 		int descY = meleeHitsField.getY() + step + 2;
 		List<FormattedCharSequence> lines = font.split(Component.translatable(K + "aj_melee_sync_desc"), rightW);
 		for (int i = 0; i < lines.size() && descY + i * 11 + 9 <= maxBottom; i++) {
-			g.drawString(font, lines.get(i), rightX, descY + i * 11, UiTheme.cMuted(), false);
+			g.text(font, lines.get(i), rightX, descY + i * 11, UiTheme.cMuted(), false);
 		}
 	}
 
-	private void drawSkills(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawSkills(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int pillY = bodyY + step;
 		for (int i = 0; i < model.skills.size(); i++) {
 			int px = rightX + i * 19;
@@ -1922,7 +1923,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 			boolean hov = hit(mouseX, mouseY, px, pillY, 17, FIELD_H);
 			int bg = sel ? UiTheme.cAccent() : hov ? UiTheme.cButtonHover() : UiTheme.cInputBg();
 			g.fill(px, pillY, px + 17, pillY + FIELD_H, bg);
-			g.drawCenteredString(font, String.valueOf(i + 1), px + 8, pillY + 4, sel ? 0xFFFFFFFF : UiTheme.cLabel());
+			g.centeredText(font, String.valueOf(i + 1), px + 8, pillY + 4, sel ? 0xFFFFFFFF : UiTheme.cLabel());
 		}
 		AjData.Skill sk = curSkill();
 		if (sk == null) {
@@ -1938,7 +1939,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		label(g, "aj_skill_trig", rightX, skillTrigY);
 		drawCycleBox(g, skillTrigX, skillTrigY, skillTrigW, I18n.get(K + "aj_tr_" + sk.trigger), true, false, mouseX, mouseY);
 		String unitKey = sk.trigger == AjData.TRIG_HURT || sk.trigger == AjData.TRIG_HIT ? "aj_unit_hits" : sk.trigger == AjData.TRIG_HP ? "aj_unit_pct" : "aj_unit_tick";
-		g.drawString(font, I18n.get(K + unitKey), skillValField.getX() + skillValField.getWidth() + 3, skillTrigY + 4, UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + unitKey), skillValField.getX() + skillValField.getWidth() + 3, skillTrigY + 4, UiTheme.cMuted(), false);
 
 		int rY = skillRangeField.getY();
 		label(g, "aj_skill_range", rightX, rY);
@@ -1946,14 +1947,14 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 			label(g, AjData.usesDamage(sk.kind) ? "aj_skill_damage" : "aj_skill_burst", skillPowerLabelX, rY);
 		}
 		label(g, "aj_skill_windup", skillWindupLabelX, rY);
-		g.drawString(font, I18n.get(K + "aj_unit_tick"), skillWindupField.getX() + skillWindupField.getWidth() + 3, rY + 4, UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + "aj_unit_tick"), skillWindupField.getX() + skillWindupField.getWidth() + 3, rY + 4, UiTheme.cMuted(), false);
 
 		label(g, "aj_skill_anim", rightX, skillAnimY);
 		boolean hasRig = skillRig(sk) != null;
 		boolean noAnim = sk.anim.isEmpty();
 		drawCycleBox(g, skillAnimX, skillAnimY, skillAnimW, noAnim ? I18n.get(K + "aj_none") : sk.anim, hasRig, noAnim, mouseX, mouseY);
 		if (!noAnim) {
-			g.drawString(font, I18n.get(K + "aj_unit_tick"), skillAnimTicksField.getX() + skillAnimTicksField.getWidth() + 3, skillAnimY + 4, UiTheme.cMuted(), false);
+			g.text(font, I18n.get(K + "aj_unit_tick"), skillAnimTicksField.getX() + skillAnimTicksField.getWidth() + 3, skillAnimY + 4, UiTheme.cMuted(), false);
 		}
 
 		int descY = skillAnimY + step;
@@ -1964,29 +1965,29 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		List<FormattedCharSequence> lines = font.split(Component.translatable(K + "aj_sk_desc_" + sk.kind), rightW);
 		int maxBottom = bodyY + bodyH - 12;
 		for (int i = 0; i < lines.size() && descY + i * 11 + 9 <= maxBottom; i++) {
-			g.drawString(font, lines.get(i), rightX, descY + i * 11 + 2, UiTheme.cMuted(), false);
+			g.text(font, lines.get(i), rightX, descY + i * 11 + 2, UiTheme.cMuted(), false);
 		}
 	}
 
-	private void drawBoss(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawBoss(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		if (!model.boss) {
 			List<FormattedCharSequence> lines = font.split(Component.translatable(K + "aj_boss_disabled"), rightW);
 			int y = bodyY + 2 * step + 2;
-			for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), rightX, y + i * 12, UiTheme.cMuted(), false);
+			for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), rightX, y + i * 12, UiTheme.cMuted(), false);
 			return;
 		}
 		drawCycleBox(g, bossColorX, bossColorY, bossColorW, I18n.get(K + "aj_bar_c_" + model.bossColor), model.bossBar, false, mouseX, mouseY);
 		drawCycleBox(g, bossStyleX, bossStyleY, bossStyleW, I18n.get(K + "aj_bar_s_" + model.bossStyle), model.bossBar, false, mouseX, mouseY);
 		label(g, "aj_boss_name", rightX, bossNameField.getY());
 		label(g, "aj_phases", rightX, phaseTabsY);
-		g.drawCenteredString(font, String.valueOf(model.phaseCount()), bFieldX + 27, phaseTabsY + 4, UiTheme.cLabel());
+		g.centeredText(font, String.valueOf(model.phaseCount()), bFieldX + 27, phaseTabsY + 4, UiTheme.cLabel());
 		for (int i = 0; i < model.phases.size(); i++) {
 			int px = phaseTabsX + i * 26;
 			boolean sel = i == phaseIdx;
 			boolean hov = hit(mouseX, mouseY, px, phaseTabsY, 24, FIELD_H);
 			int bg = sel ? UiTheme.cAccent() : hov ? UiTheme.cButtonHover() : UiTheme.cInputBg();
 			g.fill(px, phaseTabsY, px + 24, phaseTabsY + FIELD_H, bg);
-			g.drawCenteredString(font, I18n.get(K + "aj_phase_tab", i + 2), px + 12, phaseTabsY + 4, sel ? 0xFFFFFFFF : UiTheme.cLabel());
+			g.centeredText(font, I18n.get(K + "aj_phase_tab", i + 2), px + 12, phaseTabsY + 4, sel ? 0xFFFFFFFF : UiTheme.cLabel());
 		}
 		AjData.Phase ph = curPhase();
 		if (ph == null) {
@@ -1994,7 +1995,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 			return;
 		}
 		label(g, "aj_phase_hp", rightX, phaseTransY);
-		g.drawString(font, "%", phaseHpField.getX() + phaseHpField.getWidth() + 2, phaseTransY + 4, UiTheme.cMuted(), false);
+		g.text(font, "%", phaseHpField.getX() + phaseHpField.getWidth() + 2, phaseTransY + 4, UiTheme.cMuted(), false);
 		label(g, "aj_phase_trans", phaseTransLabelX, phaseTransY);
 		boolean hasTrRig = transChoices(ph).size() > 1;
 		drawCycleBox(g, phaseTransX, phaseTransY, phaseTransW, transLabel(ph), hasTrRig, ph.transAnim.isEmpty(), mouseX, mouseY);
@@ -2007,16 +2008,16 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		drawAnimGrid(g, mouseX, mouseY, ph.anims, phaseRig() != null, bLabelW);
 	}
 
-	private void drawDrops(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawDrops(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int size = model.drops.size();
 		UiTheme.clipLabel(g, font, I18n.get(K + "aj_drops_title", size, AjData.MAX_DROPS), rightX, bodyY + 4, addBtn.getX() - 6 - rightX, UiTheme.cLabel());
 		if (size == 0) {
 			UiTheme.clipLabel(g, font, I18n.get(K + "aj_drops_empty"), rightX, dropTop + 6, rightW, UiTheme.cMuted());
 			return;
 		}
-		g.drawString(font, I18n.get(K + "aj_drop_item"), rightX, dropTop - 10, UiTheme.cMuted(), false);
-		g.drawString(font, I18n.get(K + "aj_drop_count"), dropMinX, dropTop - 10, UiTheme.cMuted(), false);
-		g.drawString(font, I18n.get(K + "aj_drop_chance"), dropChanceX, dropTop - 10, UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + "aj_drop_item"), rightX, dropTop - 10, UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + "aj_drop_count"), dropMinX, dropTop - 10, UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + "aj_drop_chance"), dropChanceX, dropTop - 10, UiTheme.cMuted(), false);
 		int nameX = rightX + 22;
 		for (int row = 0; row < dropRows; row++) {
 			AjData.Drop d = dropAt(row);
@@ -2024,18 +2025,18 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 			int y = dropTop + row * LINE;
 			ItemStack stack = stack(d);
 			UiTheme.drawSlot(g, rightX, y + 1);
-			if (!stack.isEmpty()) g.renderItem(stack, rightX + 1, y + 2);
+			if (!stack.isEmpty()) g.item(stack, rightX + 1, y + 2);
 			String name = stack.isEmpty() ? I18n.get(K + "aj_drop_invalid") : stack.getHoverName().getString();
 			UiTheme.clipLabel(g, font, name, nameX, y + 6, dropMinX - 6 - nameX, stack.isEmpty() ? ERR : UiTheme.cLabel());
-			g.drawString(font, "~", dropMaxX - 8, y + 6, UiTheme.cMuted(), false);
-			g.drawString(font, "%", dropChanceX + CHANCE_W + 2, y + 6, UiTheme.cMuted(), false);
+			g.text(font, "~", dropMaxX - 8, y + 6, UiTheme.cMuted(), false);
+			g.text(font, "%", dropChanceX + CHANCE_W + 2, y + 6, UiTheme.cMuted(), false);
 			boolean del = hit(mouseX, mouseY, dropDelX, y + 2, 12, FIELD_H);
-			g.drawString(font, "\u00d7", dropDelX + 3, y + 6, del ? ERR : UiTheme.cMuted(), false);
+			g.text(font, "\u00d7", dropDelX + 3, y + 6, del ? ERR : UiTheme.cMuted(), false);
 		}
 		UiTheme.drawThinScrollBar(g, rightX + rightW - 3, dropTop, dropRows * LINE, dropScroll, Math.max(0, size - dropRows));
 	}
 
-	private void drawStatus(GuiGraphics g) {
+	private void drawStatus(GuiGraphicsExtractor g) {
 		String text = status.getString();
 		int color = statusColor;
 		if (text.isEmpty()) {
@@ -2052,7 +2053,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		UiTheme.clipLabel(g, font, text, rightX, bodyY + bodyH - 9, rightW, color);
 	}
 
-	private void drawTip(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		if (hit(mouseX, mouseY, listX, rigTop, LIST_W, rigRows * ROW_H)) {
 			int idx = (mouseY - rigTop) / ROW_H + rigScroll;
 			if (idx < 0 || idx >= rigs.size()) return;

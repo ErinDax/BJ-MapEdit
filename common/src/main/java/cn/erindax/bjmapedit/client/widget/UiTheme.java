@@ -2,7 +2,7 @@ package cn.erindax.bjmapedit.client.widget;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
@@ -82,7 +82,7 @@ public final class UiTheme {
 	public static int cFocus() { return itemEditor() ? 0xFF0E639C : ACCENT; }
 	public static int cInputWellBorder(boolean focused) { return focused ? cFocus() : (itemEditor() ? cInputBorder() : 0xFF474747); }
 
-	public static void drawPanel(GuiGraphics g, int x, int y, int w, int h) {
+	public static void drawPanel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
 		g.fill(x, y, x + w, y + h, cPanelBg());
 		hLine(g, x, y, w, cPanelBorder());
 		hLine(g, x, y + h - 1, w, cPanelBorder());
@@ -90,10 +90,10 @@ public final class UiTheme {
 		vLine(g, x + w - 1, y, h, cPanelBorder());
 	}
 
-	public static void drawHeader(GuiGraphics g, Font font, Component title, int x, int y, int w) {
+	public static void drawHeader(GuiGraphicsExtractor g, Font font, Component title, int x, int y, int w) {
 		g.fill(x + 1, y + 1, x + w - 1, y + HEADER_H, cHeaderBg());
 		if (!itemEditor()) g.fill(x + 1, y + HEADER_H - 1, x + w - 1, y + HEADER_H, cAccent());
-		g.drawCenteredString(font, title, x + w / 2, y + 7, cHeaderTitle());
+		g.centeredText(font, title, x + w / 2, y + 7, cHeaderTitle());
 	}
 
 	public static int headerIconX(int panelX, int panelW) {
@@ -131,7 +131,7 @@ public final class UiTheme {
 		return true;
 	}
 
-	public static void drawRefreshIcon(GuiGraphics g, int x, int y, boolean hovered) {
+	public static void drawRefreshIcon(GuiGraphicsExtractor g, int x, int y, boolean hovered) {
 		if (hovered) fillDisc(g, x, y, ICON, 0x3DFFFFFF);
 		float t = hovered ? 1.0F : 0.68F;
 		g.pose().pushMatrix();
@@ -141,7 +141,7 @@ public final class UiTheme {
 		g.pose().popMatrix();
 	}
 
-	private static void fillDisc(GuiGraphics g, int x, int y, int size, int color) {
+	private static void fillDisc(GuiGraphicsExtractor g, int x, int y, int size, int color) {
 		float mid = (size - 1) * 0.5F;
 		float r2 = mid * mid;
 		for (int iy = 0; iy < size; iy++) {
@@ -160,23 +160,23 @@ public final class UiTheme {
 		}
 	}
 
-	public static void drawSlot(GuiGraphics g, int x, int y) {
+	public static void drawSlot(GuiGraphicsExtractor g, int x, int y) {
 		drawSlot(g, x, y, 18);
 	}
 
-	public static void drawSlot(GuiGraphics g, int x, int y, int size) {
+	public static void drawSlot(GuiGraphicsExtractor g, int x, int y, int size) {
 		g.fill(x, y, x + size, y + size, SLOT_BG);
 		g.fill(x, y, x + size - 1, y + size - 1, SLOT_INSET);
 		g.fill(x + 1, y + 1, x + size - 1, y + size - 1, SLOT_BG);
 		g.fill(x + 1, y + 1, x + size - 2, y + size - 2, SLOT_INSET);
 	}
 
-	public static void drawSlotBox(GuiGraphics g, int x, int y, int size) {
+	public static void drawSlotBox(GuiGraphicsExtractor g, int x, int y, int size) {
 		g.fill(x, y, x + size, y + size, SLOT_BG);
 		g.fill(x + 1, y + 1, x + size - 1, y + size - 1, SLOT_INSET);
 	}
 
-	public static void drawPreviewFrame(GuiGraphics g, int x, int y, int w, int h) {
+	public static void drawPreviewFrame(GuiGraphicsExtractor g, int x, int y, int w, int h) {
 		g.fill(x, y, x + w, y + h, cPreviewWell());
 		hLine(g, x, y, w, cPanelBorder());
 		hLine(g, x, y + h - 1, w, cPanelBorder());
@@ -184,31 +184,31 @@ public final class UiTheme {
 		vLine(g, x + w - 1, y, h, cPanelBorder());
 	}
 
-	public static void label(GuiGraphics g, Font font, String cn, int x, int y) {
-		g.drawString(font, cn, x, y, cLabel(), false);
+	public static void label(GuiGraphicsExtractor g, Font font, String cn, int x, int y) {
+		g.text(font, cn, x, y, cLabel(), false);
 	}
 
-	public static void label(GuiGraphics g, Font font, Component cn, int x, int y) {
-		g.drawString(font, cn, x, y, cLabel(), false);
+	public static void label(GuiGraphicsExtractor g, Font font, Component cn, int x, int y) {
+		g.text(font, cn, x, y, cLabel(), false);
 	}
 
-	public static void muted(GuiGraphics g, Font font, String text, int x, int y) {
-		g.drawString(font, text, x, y, cMuted(), false);
+	public static void muted(GuiGraphicsExtractor g, Font font, String text, int x, int y) {
+		g.text(font, text, x, y, cMuted(), false);
 	}
 
 	public static final int FILE_ICON = 8;
 
 
 
-	public static void drawTemplateFileIcon(GuiGraphics g, int railX, int rowY, boolean hot) {
+	public static void drawTemplateFileIcon(GuiGraphicsExtractor g, int railX, int rowY, boolean hot) {
 		drawTemplateFileIcon(g, railX, rowY, 0, hot);
 	}
 
-	public static void drawTemplateFileIcon(GuiGraphics g, int railX, int rowY, int depth, boolean hot) {
+	public static void drawTemplateFileIcon(GuiGraphicsExtractor g, int railX, int rowY, int depth, boolean hot) {
 		drawFileTypeIcon(g, TemplateOrg.rowIconX(railX, depth), rowY + 7, "json", hot);
 	}
 
-	public static void drawFolderIcon(GuiGraphics g, int x, int y, boolean open, boolean hot) {
+	public static void drawFolderIcon(GuiGraphicsExtractor g, int x, int y, boolean open, boolean hot) {
 		int tab = hot ? 0xFFE8C547 : 0xFFC9A227;
 		int body = open ? (hot ? 0xFFF0D060 : 0xFFD4A017) : (hot ? 0xFFD4A017 : 0xFFB8860B);
 		g.fill(x + 1, y, x + 4, y + 2, tab);
@@ -218,7 +218,7 @@ public final class UiTheme {
 		}
 	}
 
-	public static void drawFileTypeIcon(GuiGraphics g, int x, int y, String ext, boolean hot) {
+	public static void drawFileTypeIcon(GuiGraphicsExtractor g, int x, int y, String ext, boolean hot) {
 		int edge = hot ? 0xFFE6EDF3 : 0xFF8B949E;
 		int paper = hot ? 0xFF2B2C2D : 0xFF21262D;
 		g.fill(x + 1, y, x + 6, y + 8, paper);
@@ -238,14 +238,14 @@ public final class UiTheme {
 		g.fill(x + 3, y + 5, x + 6, y + 6, mark);
 	}
 
-	public static void clipLabel(GuiGraphics g, Font font, String text, int x, int y, int maxW, int color) {
+	public static void clipLabel(GuiGraphicsExtractor g, Font font, String text, int x, int y, int maxW, int color) {
 		if (text == null) return;
 		String ell = "...";
 		String shown = text;
 		if (font.width(shown) > maxW) {
 			shown = font.plainSubstrByWidth(text, Math.max(8, maxW - font.width(ell))) + ell;
 		}
-		g.drawString(font, shown, x, y, color, false);
+		g.text(font, shown, x, y, color, false);
 	}
 
 	public static Component newFolderLabel() {
@@ -264,11 +264,11 @@ public final class UiTheme {
 		return Math.max(16, railW - 16 - newFolderW(font) - 8);
 	}
 
-	public static void drawNewFolder(GuiGraphics g, Font font, int railX, int railW, int headerY, int mouseX, int mouseY, boolean selected) {
+	public static void drawNewFolder(GuiGraphicsExtractor g, Font font, int railX, int railW, int headerY, int mouseX, int mouseY, boolean selected) {
 		int x = headerNewFolderX(railX, railW, font, selected);
 		boolean hover = mouseX >= x && mouseX < x + newFolderW(font)
 			&& mouseY >= headerY + 4 && mouseY < headerY + HEADER_H - 2;
-		g.drawString(font, newFolderLabel(), x, headerY + 7, hover ? 0xFFE6EDF3 : 0xFF8B949E, false);
+		g.text(font, newFolderLabel(), x, headerY + 7, hover ? 0xFFE6EDF3 : 0xFF8B949E, false);
 	}
 
 	public static boolean hitNewFolder(int railX, int railW, int headerY, Font font, double mouseX, double mouseY, boolean selected) {
@@ -279,7 +279,7 @@ public final class UiTheme {
 
 	public static final int INSERT_CARET_H = 7;
 
-	public static void fillInsertCaret(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
+	public static void fillInsertCaret(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int color) {
 		if (x2 != x1 + 1 || y2 - y1 <= INSERT_CARET_H) {
 			g.fill(x1, y1, x2, y2, color);
 			return;
@@ -289,7 +289,7 @@ public final class UiTheme {
 	}
 
 
-	public static void strokeInputWell(GuiGraphics g, int x, int y, int w, int h, boolean focused) {
+	public static void strokeInputWell(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean focused) {
 		int border = cInputWellBorder(focused);
 		hLine(g, x - 1, y - 1, w + 2, border);
 		hLine(g, x - 1, y + h, w + 2, border);
@@ -297,29 +297,29 @@ public final class UiTheme {
 		vLine(g, x + w, y - 1, h + 2, border);
 	}
 
-	public static void drawInputWell(GuiGraphics g, int x, int y, int w, int h, boolean focused) {
+	public static void drawInputWell(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean focused) {
 		int border = cInputWellBorder(focused);
 		g.fill(x - 1, y - 1, x + w + 1, y + h + 1, border);
 		g.fill(x, y, x + w, y + h, cInputBg());
 	}
 
-	public static void drawScrollBar(GuiGraphics g, int x, int y, int h, int scroll, int maxScroll) {
+	public static void drawScrollBar(GuiGraphicsExtractor g, int x, int y, int h, int scroll, int maxScroll) {
 		drawScrollBar(g, x, y, h, scroll, maxScroll, 4);
 	}
 
-	public static void drawThinScrollBar(GuiGraphics g, int x, int y, int h, int scroll, int maxScroll) {
+	public static void drawThinScrollBar(GuiGraphicsExtractor g, int x, int y, int h, int scroll, int maxScroll) {
 		drawThinScrollBar(g, x, y, h, scroll, maxScroll, false);
 	}
 
-	public static void drawThinScrollBar(GuiGraphics g, int x, int y, int h, int scroll, int maxScroll, boolean hot) {
+	public static void drawThinScrollBar(GuiGraphicsExtractor g, int x, int y, int h, int scroll, int maxScroll, boolean hot) {
 		drawScrollBar(g, x, y, h, scroll, maxScroll, 3, hot);
 	}
 
-	public static void drawScrollBar(GuiGraphics g, int x, int y, int h, int scroll, int maxScroll, int barW) {
+	public static void drawScrollBar(GuiGraphicsExtractor g, int x, int y, int h, int scroll, int maxScroll, int barW) {
 		drawScrollBar(g, x, y, h, scroll, maxScroll, barW, false);
 	}
 
-	public static void drawScrollBar(GuiGraphics g, int x, int y, int h, int scroll, int maxScroll, int barW, boolean hot) {
+	public static void drawScrollBar(GuiGraphicsExtractor g, int x, int y, int h, int scroll, int maxScroll, int barW, boolean hot) {
 		if (maxScroll <= 0) return;
 		int thumbH = thumbHeight(h, maxScroll);
 		int thumbY = thumbTop(y, h, scroll, maxScroll);
@@ -328,11 +328,11 @@ public final class UiTheme {
 	}
 
 
-	public static void drawButton(GuiGraphics g, Font font, Component label, int x, int y, int w, int h, boolean hovered, boolean active) {
+	public static void drawButton(GuiGraphicsExtractor g, Font font, Component label, int x, int y, int w, int h, boolean hovered, boolean active) {
 		drawButton(g, font, label, x, y, w, h, hovered, active, false, false);
 	}
 
-	public static void drawButton(GuiGraphics g, Font font, Component label, int x, int y, int w, int h, boolean hovered, boolean active, boolean primary) { 		drawButton(g, font, label, x, y, w, h, hovered, active, primary, false); 	}  	public static void drawButton(GuiGraphics g, Font font, Component label, int x, int y, int w, int h, boolean hovered, boolean active, boolean primary, boolean focused) { 		int bg; 		int color; 		if (!active) { 			bg = cButtonDisabled(); 			color = cButtonTextDisabled(); 		} else if (itemEditor() && primary) { 			bg = hovered ? 0xFF1177BB : 0xFF0E639C; 			color = 0xFFFFFFFF; 		} else { 			bg = hovered ? cButtonHover() : cButtonBg(); 			color = cButtonText(); 		} 		g.fill(x, y, x + w, y + h, bg); 		if (itemEditor()) { 			int edge = focused ? 0xFFFFFFFF : 0xFF2B2C2D; 			hLine(g, x, y, w, edge); 			hLine(g, x, y + h - 1, w, edge); 			vLine(g, x, y, h, edge); 			vLine(g, x + w - 1, y, h, edge); 		} else { 			g.fill(x, y, x + w, y + 1, focused ? cFocus() : cButtonEdge()); 			g.fill(x, y + h - 1, x + w, y + h, focused ? cFocus() : cButtonEdge()); 		} 		g.drawCenteredString(font, label, x + w / 2, y + (h - 8) / 2, color); 	} 
+	public static void drawButton(GuiGraphicsExtractor g, Font font, Component label, int x, int y, int w, int h, boolean hovered, boolean active, boolean primary) { 		drawButton(g, font, label, x, y, w, h, hovered, active, primary, false); 	}  	public static void drawButton(GuiGraphicsExtractor g, Font font, Component label, int x, int y, int w, int h, boolean hovered, boolean active, boolean primary, boolean focused) { 		int bg; 		int color; 		if (!active) { 			bg = cButtonDisabled(); 			color = cButtonTextDisabled(); 		} else if (itemEditor() && primary) { 			bg = hovered ? 0xFF1177BB : 0xFF0E639C; 			color = 0xFFFFFFFF; 		} else { 			bg = hovered ? cButtonHover() : cButtonBg(); 			color = cButtonText(); 		} 		g.fill(x, y, x + w, y + h, bg); 		if (itemEditor()) { 			int edge = focused ? 0xFFFFFFFF : 0xFF2B2C2D; 			hLine(g, x, y, w, edge); 			hLine(g, x, y + h - 1, w, edge); 			vLine(g, x, y, h, edge); 			vLine(g, x + w - 1, y, h, edge); 		} else { 			g.fill(x, y, x + w, y + 1, focused ? cFocus() : cButtonEdge()); 			g.fill(x, y + h - 1, x + w, y + h, focused ? cFocus() : cButtonEdge()); 		} 		g.centeredText(font, label, x + w / 2, y + (h - 8) / 2, color); 	} 
 	public static int thumbHeight(int h, int maxScroll) {
 		if (maxScroll <= 0 || h <= 0) return Math.max(h, 10);
 		float ratio = (float) h / (h + maxScroll);
@@ -396,7 +396,7 @@ public final class UiTheme {
 		return new ScrollClick(scrollAt(y, h, maxScroll, my), thumbHeight(h, maxScroll) / 2.0);
 	}
 
-	public static void drawThinHScrollBar(GuiGraphics g, int x, int y, int w, int scroll, int maxScroll) {
+	public static void drawThinHScrollBar(GuiGraphicsExtractor g, int x, int y, int w, int scroll, int maxScroll) {
 		if (maxScroll <= 0 || w <= 0) return;
 		int thumbW = thumbHeight(w, maxScroll);
 		int thumbX = thumbTop(x, w, scroll, maxScroll);
@@ -417,14 +417,14 @@ public final class UiTheme {
 		}
 		return new ScrollClick(scrollAt(x, w, maxScroll, mx), thumbW / 2.0);
 	}
-	public static void pushOverlay(GuiGraphics g) {
+	public static void pushOverlay(GuiGraphicsExtractor g) {
 		g.nextStratum();
 	}
-	private static void hLine(GuiGraphics g, int x, int y, int w, int color) {
+	private static void hLine(GuiGraphicsExtractor g, int x, int y, int w, int color) {
 		g.fill(x, y, x + w, y + 1, color);
 	}
 
-	private static void vLine(GuiGraphics g, int x, int y, int h, int color) {
+	private static void vLine(GuiGraphicsExtractor g, int x, int y, int h, int color) {
 		g.fill(x, y, x + 1, y + h, color);
 	}
 }

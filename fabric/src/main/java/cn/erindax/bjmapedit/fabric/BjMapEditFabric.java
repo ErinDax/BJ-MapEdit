@@ -12,10 +12,10 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 public final class BjMapEditFabric implements ModInitializer {
 	@Override
 	public void onInitialize() {
-		PayloadTypeRegistry.playC2S().register(GiveItemPayload.TYPE, GiveItemPayload.CODEC);
-		PayloadTypeRegistry.playC2S().register(ExecuteCommandsPayload.TYPE, ExecuteCommandsPayload.CODEC);
-		PayloadTypeRegistry.playC2S().register(DatapackOpPayload.TYPE, DatapackOpPayload.CODEC);
-		PayloadTypeRegistry.playS2C().register(DatapackOpResultPayload.TYPE, DatapackOpResultPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(GiveItemPayload.TYPE, GiveItemPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ExecuteCommandsPayload.TYPE, ExecuteCommandsPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(DatapackOpPayload.TYPE, DatapackOpPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(DatapackOpResultPayload.TYPE, DatapackOpResultPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(GiveItemPayload.TYPE, (payload, context) ->
 			ModMessages.giveItem(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(ExecuteCommandsPayload.TYPE, (payload, context) ->

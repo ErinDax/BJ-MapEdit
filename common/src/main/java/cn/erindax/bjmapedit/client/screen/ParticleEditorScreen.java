@@ -4,6 +4,7 @@ import cn.erindax.bjmapedit.client.DatapackNet;
 import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.CommandSuggestionHost;
 import cn.erindax.bjmapedit.client.widget.DisplayPack;
+import cn.erindax.bjmapedit.client.widget.FilteredEditBox;
 import cn.erindax.bjmapedit.client.widget.GiveCommands;
 import cn.erindax.bjmapedit.client.widget.ParticleData;
 import cn.erindax.bjmapedit.client.widget.ParticlePack;
@@ -18,7 +19,7 @@ import cn.erindax.bjmapedit.networking.payload.DatapackOpPayload;
 import cn.erindax.bjmapedit.networking.payload.DatapackOpResultPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CommandSuggestions;
@@ -355,7 +356,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		}, FIELD_H);
 
 		idField = field(24, "aj_id_hint");
-		idField.setFilter(s -> s.matches("[a-z0-9_]{0,24}"));
+		FilteredEditBox.set(idField, s -> s.matches("[a-z0-9_]{0,24}"));
 		idField.setResponder(s -> {
 			if (!syncing) model.id = s;
 		});
@@ -373,9 +374,9 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		fxField.setMaxLength(12);
 		fyField.setMaxLength(12);
 		fzField.setMaxLength(12);
-		fxField.setFilter(s -> s.matches("-?[0-9.]{0,11}"));
-		fyField.setFilter(s -> s.matches("-?[0-9.]{0,11}"));
-		fzField.setFilter(s -> s.matches("-?[0-9.]{0,11}"));
+		FilteredEditBox.set(fxField, s -> s.matches("-?[0-9.]{0,11}"));
+		FilteredEditBox.set(fyField, s -> s.matches("-?[0-9.]{0,11}"));
+		FilteredEditBox.set(fzField, s -> s.matches("-?[0-9.]{0,11}"));
 		startField = field(1024, "part_cmd_hint");
 		startSuggestions = suggestions(startField);
 		startField.setResponder(s -> {
@@ -463,7 +464,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 
 	private EditBox numField(Consumer<String> onChange) {
 		EditBox box = field(8, null);
-		box.setFilter(s -> s.matches(ParticleData.NUM_PAT));
+		FilteredEditBox.set(box, s -> s.matches(ParticleData.NUM_PAT));
 		box.setResponder(s -> {
 			if (!syncing) onChange.accept(s);
 		});
@@ -476,7 +477,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 
 	private EditBox layerField(int maxLength, String pattern, LayerSetter setter) {
 		EditBox box = field(maxLength, null);
-		if (pattern != null) box.setFilter(s -> s.matches(pattern));
+		if (pattern != null) FilteredEditBox.set(box, s -> s.matches(pattern));
 		box.setResponder(s -> {
 			if (syncing || tab < 0) return;
 			setter.set(layer(), s);
@@ -977,7 +978,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 	}
 
 	@Override
-	public void renderCommandUsage(GuiGraphics g, List<FormattedCharSequence> lines, int x, int w, int color, Font usageFont, EditBox box) {
+	public void renderCommandUsage(GuiGraphicsExtractor g, List<FormattedCharSequence> lines, int x, int w, int color, Font usageFont, EditBox box) {
 		if (lines == null || lines.isEmpty() || box == null) return;
 		int boxH = lines.size() * 12;
 		w = Mth.clamp(w, 20, Math.max(20, this.width - 4));
@@ -987,7 +988,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		for (int i = 0; i < lines.size(); i++) {
 			int yy = y + i * 12;
 			g.fill(x - 1, yy, x + w, yy + 12, color);
-			g.drawString(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
+			g.text(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
 		}
 	}
 
@@ -1260,17 +1261,17 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, panelW, panelH);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		boolean popup = particleOpen() || tplOpen;
 		int mx = popup && (overParticlePop(mouseX, mouseY) || overTplPop(mouseX, mouseY)) ? -10000 : mouseX;
 		int my = mx == -10000 ? -10000 : mouseY;
-		super.render(g, mx, my, partialTick);
+		super.extractRenderState(g, mx, my, partialTick);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, panelW);
 		int fy = topPos + panelH - FOOTER_H;
 		g.fill(leftPos + 1, fy, leftPos + panelW - 1, fy + 1, 0xFF2B2C2D);
@@ -1291,13 +1292,13 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 			CommandSuggestions cs = activeCmdSuggestions();
 			if (cs != null) {
 				UiTheme.pushOverlay(g);
-				cs.render(g, mouseX, mouseY);
+				cs.extractRenderState(g, mouseX, mouseY);
 			}
 			drawTip(g, mouseX, mouseY);
 		}
 	}
 
-	private void drawLeftRail(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawLeftRail(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x0 = listX;
 		int x1 = listX + LIST_W;
 		int h = madeRows * ROW_H;
@@ -1315,18 +1316,18 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 			else if (hover) g.fill(x0, y, x1, y + ROW_H, 0xFF191A1B);
 			UiTheme.clipLabel(g, font, id, x0 + 4, y + 2, LIST_W - 22, UiTheme.cLabel());
 			boolean del = hover && mouseX >= x1 - 14;
-			g.drawString(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
+			g.text(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
 		}
 		UiTheme.drawThinScrollBar(g, x1 - 3, madeTop, h, madeScroll, Math.max(0, made.size() - madeRows));
 	}
 
-	private void drawTab(GuiGraphics g, int x, int w, String text, boolean active, int mouseX, int mouseY) {
+	private void drawTab(GuiGraphicsExtractor g, int x, int w, String text, boolean active, int mouseX, int mouseY) {
 		boolean hover = hit(mouseX, mouseY, x, bodyY, w, FIELD_H);
 		g.fill(x, bodyY, x + w, bodyY + FIELD_H, active ? UiTheme.cAccent() : hover ? UiTheme.cButtonHover() : UiTheme.cInputBg());
-		g.drawCenteredString(font, text, x + w / 2, bodyY + 4, active ? 0xFFFFFFFF : UiTheme.cLabel());
+		g.centeredText(font, text, x + w / 2, bodyY + 4, active ? 0xFFFFFFFF : UiTheme.cLabel());
 	}
 
-	private void drawTabs(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTabs(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		drawTab(g, formX, generalTabW, I18n.get(K + "part_tab_general"), tab == GENERAL, mouseX, mouseY);
 		for (int i = 0; i < model.layers.size(); i++) {
 			drawTab(g, layerTabX(i), TAB_LAYER_W, String.valueOf(i + 1), tab == i, mouseX, mouseY);
@@ -1341,28 +1342,28 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		return formX + generalTabW + 3 + i * (TAB_LAYER_W + 2);
 	}
 
-	private void label(GuiGraphics g, String key, int x, int y) {
-		g.drawString(font, I18n.get(K + key), x, y + 4, UiTheme.cLabel(), false);
+	private void label(GuiGraphicsExtractor g, String key, int x, int y) {
+		g.text(font, I18n.get(K + key), x, y + 4, UiTheme.cLabel(), false);
 	}
 
-	private void axis(GuiGraphics g, EditBox box, String text) {
-		g.drawString(font, text, box.getX() - 8, box.getY() + 4, UiTheme.cMuted(), false);
+	private void axis(GuiGraphicsExtractor g, EditBox box, String text) {
+		g.text(font, text, box.getX() - 8, box.getY() + 4, UiTheme.cMuted(), false);
 	}
 
-	private void drawCycleBox(GuiGraphics g, int x, int y, int w, String text, int mouseX, int mouseY) {
+	private void drawCycleBox(GuiGraphicsExtractor g, int x, int y, int w, String text, int mouseX, int mouseY) {
 		boolean hover = hit(mouseX, mouseY, x, y, w, FIELD_H);
 		UiTheme.drawButton(g, font, Component.empty(), x, y, w, FIELD_H, hover, true);
 		int textW = Math.min(font.width(text), w - 8);
 		UiTheme.clipLabel(g, font, text, x + (w - textW) / 2, y + 4, Math.max(8, w - 8), UiTheme.cButtonText());
 	}
 
-	private void drawSwatch(GuiGraphics g, int x, int y, String hex) {
+	private void drawSwatch(GuiGraphicsExtractor g, int x, int y, String hex) {
 		Integer rgb = DisplayPack.parseRgb(hex);
 		g.fill(x, y, x + 15, y + FIELD_H, 0xFF555555);
 		g.fill(x + 1, y + 1, x + 14, y + FIELD_H - 1, 0xFF000000 | (rgb == null ? 0xFFFFFF : rgb));
 	}
 
-	private void drawGeneral(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawGeneral(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		label(g, "part_l_id", formX, rowY(0));
 		label(g, "part_l_anchor", formX, rowY(1));
 		drawCycleBox(g, anchorX, rowY(1), anchorW, I18n.get(K + "part_anchor_" + model.anchor), mouseX, mouseY);
@@ -1388,7 +1389,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		UiTheme.clipLabel(g, font, I18n.get(K + "part_total", total, model.layers.size()), formX, y + 48, formW, UiTheme.cMuted());
 	}
 
-	private void drawPixelRows(GuiGraphics g, ParticleData.Layer l, int mouseX, int mouseY) {
+	private void drawPixelRows(GuiGraphicsExtractor g, ParticleData.Layer l, int mouseX, int mouseY) {
 		int x1 = formX + formW;
 		String unit = I18n.get(K + "aj_unit_tick");
 		boolean sprite = l.render == ParticleData.RENDER_SPRITE;
@@ -1401,34 +1402,34 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		drawSwatch(g, swatchX, rowY(1), l.color);
 		if (sprite) {
 			String fl = I18n.get(K + "part_l_frames");
-			g.drawString(font, fl, framesX - font.width(fl) - 4, rowY(1) + 4, UiTheme.cLabel(), false);
+			g.text(font, fl, framesX - font.width(fl) - 4, rowY(1) + 4, UiTheme.cLabel(), false);
 			drawCycleBox(g, framesX, rowY(1), framesW, I18n.get(K + "part_frames_" + l.frameMode), mouseX, mouseY);
-			g.drawString(font, unit, ftField.getX() + ftField.getWidth() + 3, rowY(1) + 4, UiTheme.cMuted(), false);
+			g.text(font, unit, ftField.getX() + ftField.getWidth() + 3, rowY(1) + 4, UiTheme.cMuted(), false);
 		} else {
-			g.drawString(font, "\u2192", swatch2X - 9, rowY(1) + 4, UiTheme.cMuted(), false);
+			g.text(font, "\u2192", swatch2X - 9, rowY(1) + 4, UiTheme.cMuted(), false);
 			drawSwatch(g, swatch2X, rowY(1), l.color2);
 		}
 		label(g, "part_l_orient", formX, rowY(5));
 		drawCycleBox(g, orientX, rowY(5), orientW, I18n.get(K + "part_orient_" + l.orient), mouseX, mouseY);
 		String ll = I18n.get(K + "part_l_life");
-		g.drawString(font, ll, lifeField.getX() - font.width(ll) - 4, rowY(5) + 4, UiTheme.cLabel(), false);
-		g.drawString(font, unit, lifeField.getX() + lifeField.getWidth() + 3, rowY(5) + 4, UiTheme.cMuted(), false);
+		g.text(font, ll, lifeField.getX() - font.width(ll) - 4, rowY(5) + 4, UiTheme.cLabel(), false);
+		g.text(font, unit, lifeField.getX() + lifeField.getWidth() + 3, rowY(5) + 4, UiTheme.cMuted(), false);
 		label(g, "part_l_scale", formX, rowY(6));
-		g.drawString(font, "\u2192", scale0Field.getX() + scale0Field.getWidth() + 2, rowY(6) + 4, UiTheme.cMuted(), false);
+		g.text(font, "\u2192", scale0Field.getX() + scale0Field.getWidth() + 2, rowY(6) + 4, UiTheme.cMuted(), false);
 		String rl = I18n.get(K + "part_l_roll");
-		g.drawString(font, rl, roll0Field.getX() - font.width(rl) - 4, rowY(6) + 4, UiTheme.cLabel(), false);
-		g.drawString(font, "\u2192", roll0Field.getX() + roll0Field.getWidth() + 2, rowY(6) + 4, UiTheme.cMuted(), false);
+		g.text(font, rl, roll0Field.getX() - font.width(rl) - 4, rowY(6) + 4, UiTheme.cLabel(), false);
+		g.text(font, "\u2192", roll0Field.getX() + roll0Field.getWidth() + 2, rowY(6) + 4, UiTheme.cMuted(), false);
 		label(g, "part_l_move", formX, rowY(7));
 		drawCycleBox(g, moveX, rowY(7), moveW, I18n.get(K + "part_move_" + l.move), mouseX, mouseY);
 		int tx = moveX + moveW + 6;
 		if (l.move != ParticleData.MOVE_NONE) {
-			g.drawString(font, I18n.get(K + "part_unit_block"), moveField.getX() + moveField.getWidth() + 3, rowY(7) + 4, UiTheme.cMuted(), false);
+			g.text(font, I18n.get(K + "part_unit_block"), moveField.getX() + moveField.getWidth() + 3, rowY(7) + 4, UiTheme.cMuted(), false);
 			tx = moveField.getX() + moveField.getWidth() + 6 + font.width(I18n.get(K + "part_unit_block")) + 4;
 		}
 		if (sprite) UiTheme.clipLabel(g, font, I18n.get(K + "part_px_pack_hint", SpritePack.PACK), tx, rowY(7) + 4, x1 - tx, UiTheme.cMuted());
 	}
 
-	private void drawLayer(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawLayer(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		ParticleData.Layer l = layer();
 		int x1 = formX + formW;
 		label(g, "part_l_render", formX, rowY(0));
@@ -1446,7 +1447,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 					if (kind == ParticlePack.KIND_TRANSITION) drawSwatch(g, swatch2X, rowY(1), l.color2);
 					if (kind != ParticlePack.KIND_COLOR) {
 						String sl = I18n.get(K + "part_l_size");
-						g.drawString(font, sl, sizeField.getX() - font.width(sl) - 4, rowY(1) + 4, UiTheme.cLabel(), false);
+						g.text(font, sl, sizeField.getX() - font.width(sl) - 4, rowY(1) + 4, UiTheme.cLabel(), false);
 					}
 				}
 				case ParticlePack.KIND_BLOCK -> label(g, "part_l_block", formX, rowY(1));
@@ -1459,7 +1460,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		label(g, "part_l_shape", formX, rowY(2));
 		drawCycleBox(g, shapeX, rowY(2), shapeW, I18n.get(K + "part_shape_" + l.shape), mouseX, mouseY);
 		String al = I18n.get(K + "part_l_anim");
-		g.drawString(font, al, animX - font.width(al) - 4, rowY(2) + 4, UiTheme.cLabel(), false);
+		g.text(font, al, animX - font.width(al) - 4, rowY(2) + 4, UiTheme.cLabel(), false);
 		boolean canAnim = ParticleData.animatable(l.shape);
 		if (canAnim) drawCycleBox(g, animX, rowY(2), animW, I18n.get(K + "part_anim_" + l.anim), mouseX, mouseY);
 		else UiTheme.clipLabel(g, font, I18n.get(K + "part_anim_none_only"), animX, rowY(2) + 4, x1 - animX, UiTheme.cMuted());
@@ -1469,7 +1470,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 			axis(g, syField, "Y");
 			axis(g, szField, "Z");
 			String cl = I18n.get(K + "part_l_count");
-			g.drawString(font, cl, countField.getX() - font.width(cl) - 3, rowY(3) + 4, UiTheme.cLabel(), false);
+			g.text(font, cl, countField.getX() - font.width(cl) - 3, rowY(3) + 4, UiTheme.cLabel(), false);
 		} else if (ParticleData.usesText(l.shape)) {
 			label(g, "part_l_shape_data", formX, rowY(3));
 			int n = l.shape == ParticleData.SHAPE_COMMANDS ? ParticleShapes.commandLines(l.text).size() : countPoints(l.text);
@@ -1478,7 +1479,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		} else {
 			int seg4 = formW / 4;
 			for (int i = 0; i < ParticleData.paramCount(l.shape); i++) {
-				g.drawString(font, I18n.get(K + "part_p_" + l.shape + "_" + i), formX + i * seg4, rowY(3) + 4, UiTheme.cLabel(), false);
+				g.text(font, I18n.get(K + "part_p_" + l.shape + "_" + i), formX + i * seg4, rowY(3) + 4, UiTheme.cLabel(), false);
 			}
 			if (ParticleData.paramCount(l.shape) == 0) UiTheme.clipLabel(g, font, I18n.get(K + "part_spread_desc"), formX, rowY(3) + 4, formW, UiTheme.cMuted());
 		}
@@ -1498,7 +1499,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 				axis(g, szField, "Z");
 				label(g, "part_l_count", formX, rowY(6));
 				String sl = I18n.get(K + "part_l_speed");
-				g.drawString(font, sl, speedField.getX() - font.width(sl) - 4, rowY(6) + 4, UiTheme.cLabel(), false);
+				g.text(font, sl, speedField.getX() - font.width(sl) - 4, rowY(6) + 4, UiTheme.cLabel(), false);
 			} else if (ParticleData.velocity(l.shape)) {
 				UiTheme.clipLabel(g, font, I18n.get(K + "part_velocity_desc"), formX, rowY(5) + 4, formW, UiTheme.cMuted());
 			} else {
@@ -1511,7 +1512,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		label(g, "part_l_delay", formX, rowY(tr));
 		label(g, "part_l_dur", formX + seg3, rowY(tr));
 		label(g, "part_l_iv", formX + 2 * seg3, rowY(tr));
-		g.drawString(font, I18n.get(K + "aj_unit_tick"), ivField.getX() + ivField.getWidth() + 3, rowY(tr) + 4, UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + "aj_unit_tick"), ivField.getX() + ivField.getWidth() + 3, rowY(tr) + 4, UiTheme.cMuted(), false);
 
 		int ix = delLayerBtn.getX() + delLayerBtn.getWidth() + 6;
 		UiTheme.clipLabel(g, font, layerInfo(l), ix, rowY(tr + 1) + 4, x1 - ix, UiTheme.cMuted());
@@ -1533,7 +1534,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		return I18n.get(K + "part_info", base.size(), ParticleShapes.frames(l));
 	}
 
-	private void drawStatus(GuiGraphics g) {
+	private void drawStatus(GuiGraphicsExtractor g) {
 		String text = status.getString();
 		int color = statusColor;
 		if (text.isEmpty()) {
@@ -1544,7 +1545,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		UiTheme.clipLabel(g, font, text, listX, footerY + 6, maxW, color);
 	}
 
-	private void drawTip(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		boolean cycle = false;
 		if (tab == GENERAL) {
 			cycle = hit(mouseX, mouseY, anchorX, rowY(1), anchorW, FIELD_H);
@@ -1804,7 +1805,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		spriteDraws.add(new SpriteDraw(at[2], (float) at[0], (float) at[1], (float) ux, (float) uy, (float) vx, (float) vy, tex, argb));
 	}
 
-	private void drawSpriteQuad(GuiGraphics g, SpriteDraw d) {
+	private void drawSpriteQuad(GuiGraphicsExtractor g, SpriteDraw d) {
 		g.pose().pushMatrix();
 		g.pose().mul(new Matrix3x2f(d.ux() / 16f, d.uy() / 16f, d.vx() / 16f, d.vy() / 16f, d.cx(), d.cy()));
 		SpritePack.Tex t = d.tex();
@@ -1836,7 +1837,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		return (int) ((ms / 50) % Math.max(1, pvCycle));
 	}
 
-	private void drawPreview(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawPreview(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		if (pvW < 60) return;
 		rebuildPreview();
 		int x0 = pvX;
@@ -1925,13 +1926,13 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		spriteDraws.sort(Comparator.comparingDouble(SpriteDraw::depth).reversed());
 		for (SpriteDraw d : spriteDraws) drawSpriteQuad(g, d);
 		g.disableScissor();
-		g.drawString(font, I18n.get(K + "part_preview"), x0 + 4, y0 + 4, UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + "part_preview"), x0 + 4, y0 + 4, UiTheme.cMuted(), false);
 		String play = pvPaused ? "\u25b6" : "\u2016";
 		boolean hot = hit(mouseX, mouseY, x0 + w - 14, y0 + 2, 12, 11);
-		g.drawString(font, play, x0 + w - 11, y0 + 4, hot ? 0xFFFFFFFF : UiTheme.cMuted(), false);
+		g.text(font, play, x0 + w - 11, y0 + 4, hot ? 0xFFFFFFFF : UiTheme.cMuted(), false);
 		int total = ParticlePack.totalTicks(model);
 		String time = I18n.get(K + "part_tick", Math.min(tick, total), total);
-		g.drawString(font, time, x0 + 4, y0 + h - 12, UiTheme.cMuted(), false);
+		g.text(font, time, x0 + 4, y0 + h - 12, UiTheme.cMuted(), false);
 	}
 
 	private void addDot(List<Dot> dots, double a, double b, double c, int color, int size, int cx, int cy, double cosY, double sinY, double cosP, double sinP, double dist) {

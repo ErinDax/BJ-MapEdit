@@ -2,7 +2,7 @@ package cn.erindax.bjmapedit.client.mixin;
 
 import cn.erindax.bjmapedit.client.widget.UiTheme;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.AbstractTextAreaWidget;
 import net.minecraft.client.gui.components.MultiLineEditBox;
@@ -18,20 +18,20 @@ public abstract class MultiLineEditBoxScrollMixin extends AbstractScrollArea {
 
 	private static final int THIN = 3;
 
-	private MultiLineEditBoxScrollMixin(int x, int y, int width, int height, Component message) {
-		super(x, y, width, height, message);
+	private MultiLineEditBoxScrollMixin(int x, int y, int width, int height, Component message, AbstractScrollArea.ScrollbarSettings settings) {
+		super(x, y, width, height, message, settings);
 	}
 
-	@Inject(method = "renderBackground", at = @At("HEAD"), cancellable = true)
-	private void mapedit$skipVanillaWell(GuiGraphics g, CallbackInfo ci) {
+	@Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
+	private void mapedit$skipVanillaWell(GuiGraphicsExtractor g, CallbackInfo ci) {
 		if (mapedit$ours()) ci.cancel();
 	}
 
-	@Inject(method = "renderDecorations", at = @At("HEAD"), cancellable = true)
-	private void mapedit$thinDraw(GuiGraphics g, CallbackInfo ci) {
+	@Inject(method = "extractDecorations", at = @At("HEAD"), cancellable = true)
+	private void mapedit$thinDraw(GuiGraphicsExtractor g, CallbackInfo ci) {
 		if (!mapedit$ours()) return;
 		ci.cancel();
-		if (!this.scrollbarVisible()) return;
+		if (!this.scrollable()) return;
 		int pad = 2;
 		int x = this.getX() + this.getWidth() - THIN - pad;
 		int y = this.getY() + pad;

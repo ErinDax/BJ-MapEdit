@@ -240,7 +240,7 @@ public final class ShopGuiArt {
 		try {
 			ItemStackRenderState state = new ItemStackRenderState();
 			mc.getItemModelResolver().appendItemLayers(state, stack, ItemDisplayContext.GUI, mc.level, mc.player, 0);
-			Identifier sprite = state.pickParticleIcon(RandomSource.create()).contents().name();
+			Identifier sprite = state.pickParticleMaterial(RandomSource.create()).sprite().contents().name();
 			Identifier file = Identifier.fromNamespaceAndPath(sprite.getNamespace(), "textures/" + sprite.getPath() + ".png");
 			Img raw = readResourceImage(file, false);
 			if (raw == null) return null;

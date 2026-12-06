@@ -91,7 +91,7 @@ public final class GiveCommands {
 				if (vanilla) parts.add("!" + key.getPath());
 				continue;
 			}
-			if (!vanilla && patch.get(type) == null) continue;
+			if (!vanilla && patch.entrySet().stream().noneMatch(en -> en.getKey() == type)) continue;
 			Tag tag = encode(ops, type, value);
 			if (tag == null) return null;
 			parts.add(comparable(ops, type, tag, value) ? componentKey(key) + "=" + compactSnbt(tag) : componentKey(key));
@@ -104,7 +104,7 @@ public final class GiveCommands {
 		Minecraft mc = Minecraft.getInstance();
 		mc.keyboardHandler.setClipboard(command);
 		if (mc.player != null) {
-			mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.copied"), true);
+			mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.copied"));
 		}
 	}
 

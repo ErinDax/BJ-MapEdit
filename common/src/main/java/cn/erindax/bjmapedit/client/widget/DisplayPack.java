@@ -44,7 +44,7 @@ public final class DisplayPack {
 	public static final String PROJECT_DIR = PACK + "/data/" + PACK + "/bjmapedit";
 	private static final String DATA = PACK + "/data/";
 	private static final String FN = DATA + PACK + "/function/";
-	private static final String META = "{\n  \"pack\": {\n    \"min_format\": [94, 1],\n    \"max_format\": [94, 1],\n    \"description\": \"BJ-MapEdit Display & Interaction\"\n  }\n}\n";
+	private static final String META = "{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"BJ-MapEdit Display & Interaction\"\n  }\n}\n";
 	private static final String ADV_ATK = "{\"criteria\":{\"a\":{\"trigger\":\"minecraft:player_hurt_entity\",\"conditions\":{\"entity\":{\"nbt\":\"{Tags:[\\\"bjdisp.i\\\"]}\"}}}},\"rewards\":{\"function\":\"bjdisp:z/on_atk\"}}\n";
 	private static final String ADV_USE = "{\"criteria\":{\"a\":{\"trigger\":\"minecraft:player_interacted_with_entity\",\"conditions\":{\"entity\":{\"nbt\":\"{Tags:[\\\"bjdisp.i\\\"]}\"}}}},\"rewards\":{\"function\":\"bjdisp:z/on_use\"}}\n";
 
@@ -141,13 +141,14 @@ public final class DisplayPack {
 			BlockState state = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, s, false).blockState();
 			Identifier id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
 			StringBuilder sb = new StringBuilder("{Name:\"").append(id).append("\"");
-			if (!state.getValues().isEmpty()) {
+			List<Property.Value<?>> props = state.getValues().toList();
+			if (!props.isEmpty()) {
 				sb.append(",Properties:{");
 				boolean first = true;
-				for (Map.Entry<Property<?>, Comparable<?>> e : state.getValues().entrySet()) {
+				for (Property.Value<?> e : props) {
 					if (!first) sb.append(',');
 					first = false;
-					sb.append(e.getKey().getName()).append(":\"").append(propName(e.getKey(), e.getValue())).append("\"");
+					sb.append(e.property().getName()).append(":\"").append(propName(e.property(), e.value())).append("\"");
 				}
 				sb.append('}');
 			}
@@ -365,11 +366,11 @@ public final class DisplayPack {
 		}
 		if (!(e instanceof Display)) return false;
 		if (nbt.contains("transformation")) {
-			Transformation tr = Transformation.EXTENDED_CODEC.parse(NbtOps.INSTANCE, nbt.get("transformation")).result().orElse(Transformation.identity());
-			var t = tr.getTranslation();
-			var s = tr.getScale();
+			Transformation tr = Transformation.EXTENDED_CODEC.parse(NbtOps.INSTANCE, nbt.get("transformation")).result().orElse(Transformation.IDENTITY);
+			var t = tr.translation();
+			var s = tr.scale();
 			Vector3f euler = new Vector3f();
-			tr.getLeftRotation().getEulerAnglesYXZ(euler);
+			tr.leftRotation().getEulerAnglesYXZ(euler);
 			out.tx = trimFloat(t.x());
 			out.ty = trimFloat(t.y());
 			out.tz = trimFloat(t.z());

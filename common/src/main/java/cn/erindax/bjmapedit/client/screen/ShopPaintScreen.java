@@ -1,6 +1,7 @@
 package cn.erindax.bjmapedit.client.screen;
 
 import cn.erindax.bjmapedit.client.widget.EditHistory;
+import cn.erindax.bjmapedit.client.widget.FilteredEditBox;
 import cn.erindax.bjmapedit.client.widget.ItemModels;
 import cn.erindax.bjmapedit.client.widget.KeyCombos;
 import cn.erindax.bjmapedit.client.widget.ResourcePacks;
@@ -10,7 +11,7 @@ import cn.erindax.bjmapedit.client.widget.ShopPack;
 import cn.erindax.bjmapedit.client.widget.UiTheme;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -205,7 +206,7 @@ public class ShopPaintScreen extends Screen {
 		computeLayout();
 		idField = new EditBox(font, rightColX - 66, topBarY + 1, 66, 15, Component.empty());
 		idField.setMaxLength(24);
-		idField.setFilter(s -> s.matches("[a-z0-9_]{0,24}"));
+		FilteredEditBox.set(idField, s -> s.matches("[a-z0-9_]{0,24}"));
 		idField.setHint(Component.translatable(K + "shop_id_hint").withStyle(Style.EMPTY.withColor(HINT)));
 		idField.setValue(shop.id);
 		idField.setResponder(s -> {
@@ -218,7 +219,7 @@ public class ShopPaintScreen extends Screen {
 
 		hexField = new EditBox(font, rightColX + 22, bodyTop, rightColW - 22, 15, Component.empty());
 		hexField.setMaxLength(9);
-		hexField.setFilter(s -> s.matches("#?[0-9A-Fa-f]{0,8}"));
+		FilteredEditBox.set(hexField, s -> s.matches("#?[0-9A-Fa-f]{0,8}"));
 		hexField.setResponder(this::onHexTyped);
 		this.addRenderableWidget(hexField);
 		syncHexBox();
@@ -1040,15 +1041,15 @@ public class ShopPaintScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, panelW, panelH);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		ensureTexture();
-		super.render(g, mouseX, mouseY, partialTick);
+		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, panelW);
 		g.fill(leftPos + 1, topBarY + 17, leftPos + panelW - 1, topBarY + 18, 0xFF2B2C2D);
 		g.fill(leftPos + 1, footerY - 3, leftPos + panelW - 1, footerY - 2, 0xFF2B2C2D);
@@ -1060,7 +1061,7 @@ public class ShopPaintScreen extends Screen {
 		drawFooterBar(g, mouseX, mouseY);
 	}
 
-	private void drawTopBar(GuiGraphics g, int mx, int my) {
+	private void drawTopBar(GuiGraphicsExtractor g, int mx, int my) {
 		UiTheme.drawButton(g, font, Component.translatable(K + "sp_mode_gui"), leftColX, topBarY + 1, 54, 15, hit(mx, my, leftColX, topBarY + 1, 54, 15), !shop.ender(), mode == MODE_GUI);
 		UiTheme.drawButton(g, font, Component.translatable(K + "sp_mode_btn"), leftColX + 56, topBarY + 1, 54, 15, hit(mx, my, leftColX + 56, topBarY + 1, 54, 15), true, mode == MODE_BTN);
 
@@ -1085,7 +1086,7 @@ public class ShopPaintScreen extends Screen {
 		}
 	}
 
-	private void drawLeftTools(GuiGraphics g, int mx, int my) {
+	private void drawLeftTools(GuiGraphicsExtractor g, int mx, int my) {
 		String[] tKeys = {"sp_t_pen", "sp_t_erase", "sp_t_fill", "sp_t_pick", "sp_t_line", "sp_t_rect", "sp_t_box", mode == MODE_GUI ? "sp_t_slot" : "sp_t_move"};
 		for (int i = 0; i < 8; i++) {
 			int tx = leftColX + (i % 4) * 26;
@@ -1094,7 +1095,7 @@ public class ShopPaintScreen extends Screen {
 		}
 		int y3 = bodyTop + 33;
 		UiTheme.drawButton(g, font, Component.literal("-"), leftColX, y3, 13, 14, hit(mx, my, leftColX, y3, 13, 14), brush > 1);
-		g.drawCenteredString(font, brush + "px", leftColX + 25, y3 + 3, UiTheme.cLabel());
+		g.centeredText(font, brush + "px", leftColX + 25, y3 + 3, UiTheme.cLabel());
 		UiTheme.drawButton(g, font, Component.literal("+"), leftColX + 37, y3, 13, 14, hit(mx, my, leftColX + 37, y3, 13, 14), brush < 12);
 		UiTheme.drawButton(g, font, Component.translatable(K + "sp_undo"), leftColX + 52, y3, 24, 14, hit(mx, my, leftColX + 52, y3, 24, 14), true);
 		UiTheme.drawButton(g, font, Component.translatable(K + "sp_redo"), leftColX + 78, y3, 24, 14, hit(mx, my, leftColX + 78, y3, 24, 14), true);
@@ -1135,7 +1136,7 @@ public class ShopPaintScreen extends Screen {
 		}
 	}
 
-	private void drawCanvasView(GuiGraphics g, int mx, int my) {
+	private void drawCanvasView(GuiGraphicsExtractor g, int mx, int my) {
 		UiTheme.drawPreviewFrame(g, viewX, viewY, viewW, viewH);
 		g.enableScissor(viewX + 1, viewY + 1, viewX + viewW - 1, viewY + viewH - 1);
 
@@ -1168,7 +1169,7 @@ public class ShopPaintScreen extends Screen {
 				g.pose().pushMatrix();
 				g.pose().translate(ix, iy);
 				g.pose().scale(zoom, zoom);
-				g.renderItem(st, 0, 0);
+				g.item(st, 0, 0);
 				g.pose().popMatrix();
 			}
 		}
@@ -1236,7 +1237,7 @@ public class ShopPaintScreen extends Screen {
 		g.disableScissor();
 	}
 
-	private void drawFloatBar(GuiGraphics g, int mx, int my) {
+	private void drawFloatBar(GuiGraphicsExtractor g, int mx, int my) {
 		int by = viewY + 3;
 		int bx = viewX + 4;
 		String[] keys = {"sp_fl_full", "sp_fl_fit", "sp_fl_1x", "sp_fl_ok", "sp_fl_cancel"};
@@ -1269,7 +1270,7 @@ public class ShopPaintScreen extends Screen {
 		return false;
 	}
 
-	private void drawRightPalette(GuiGraphics g, int mx, int my) {
+	private void drawRightPalette(GuiGraphicsExtractor g, int mx, int my) {
 		drawChecker(g, rightColX, bodyTop, rightColX + 19, bodyTop + 15, 4);
 		g.fill(rightColX, bodyTop, rightColX + 10, bodyTop + 15, color | 0xFF000000);
 		g.fill(rightColX + 10, bodyTop, rightColX + 19, bodyTop + 15, color);
@@ -1325,7 +1326,7 @@ public class ShopPaintScreen extends Screen {
 
 	private static void letUnused(int v) {}
 
-	private void drawFooterBar(GuiGraphics g, int mx, int my) {
+	private void drawFooterBar(GuiGraphicsExtractor g, int mx, int my) {
 		int backW = font.width(Component.translatable(K + "rp_back")) + 14;
 		UiTheme.drawButton(g, font, Component.translatable(K + "rp_back"), leftColX, footerY, backW, 18, hit(mx, my, leftColX, footerY, backW, 18), true);
 
@@ -1375,7 +1376,7 @@ public class ShopPaintScreen extends Screen {
 		UiTheme.clipLabel(g, font, info, infoX, footerY + 5, Math.max(16, leftLimit - infoX), infoCol);
 	}
 
-	private static void drawChecker(GuiGraphics g, int x0, int y0, int x1, int y1, int cell) {
+	private static void drawChecker(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int cell) {
 		if (x1 <= x0 || y1 <= y0) return;
 		g.fill(x0, y0, x1, y1, 0xFF22252A);
 		for (int y = y0; y < y1; y += cell) {
@@ -1387,7 +1388,7 @@ public class ShopPaintScreen extends Screen {
 		}
 	}
 
-	private static void strokeRect(GuiGraphics g, int x, int y, int w, int h, int col) {
+	private static void strokeRect(GuiGraphicsExtractor g, int x, int y, int w, int h, int col) {
 		if (w <= 0 || h <= 0) return;
 		g.fill(x, y, x + w, y + 1, col);
 		g.fill(x, y + h - 1, x + w, y + h, col);

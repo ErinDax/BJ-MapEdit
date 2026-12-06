@@ -47,7 +47,7 @@ public final class ClockOps {
 		List<ServerPlayer> players = server.getPlayerList().getPlayers();
 		int on = 0;
 		for (ServerPlayer p : players) {
-			if (p.getTags().contains(ON)) on++;
+			if (p.entityTags().contains(ON)) on++;
 		}
 		return "{\"installed\":" + installed(server)
 			+ ",\"ord\":" + get(sb, obj, "#ord", 1)
@@ -58,7 +58,7 @@ public final class ClockOps {
 			+ ",\"speed\":" + get(sb, obj, "#speed", 1)
 			+ ",\"slow\":" + get(sb, obj, "#slowdiv", 1)
 			+ ",\"cycle\":" + server.overworld().getGameRules().get(GameRules.ADVANCE_TIME)
-			+ ",\"me\":" + player.getTags().contains(ON)
+			+ ",\"me\":" + player.entityTags().contains(ON)
 			+ ",\"on\":" + on
 			+ ",\"online\":" + players.size()
 			+ "}";

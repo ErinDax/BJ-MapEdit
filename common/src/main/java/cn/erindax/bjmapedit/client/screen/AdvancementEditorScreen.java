@@ -24,6 +24,8 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.util.Util;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
@@ -32,7 +34,7 @@ import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.Criterion;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
@@ -860,7 +862,7 @@ public class AdvancementEditorScreen extends Screen {
 		Item item = BuiltInRegistries.ITEM.getValue(id);
 		if (item == Items.AIR) return false;
 		ItemStack stack = new ItemStack(item);
-		if (containsIgnoreCase(item.getName().getString(), query)) return true;
+		if (containsIgnoreCase(item.components().getOrDefault(DataComponents.ITEM_NAME, CommonComponents.EMPTY).getString(), query)) return true;
 		return containsIgnoreCase(item.getName(stack).getString(), query);
 	}
 
@@ -1019,7 +1021,7 @@ public class AdvancementEditorScreen extends Screen {
 			if ("air".equals(id.getPath())) continue;
 			Item item = BuiltInRegistries.ITEM.getValue(id);
 			if (item == Items.AIR) continue;
-			out.add(new Suggest(id.toString(), item.getName().getString()));
+			out.add(new Suggest(id.toString(), item.components().getOrDefault(DataComponents.ITEM_NAME, CommonComponents.EMPTY).getString()));
 		}
 		return out;
 	}
@@ -1200,15 +1202,15 @@ public class AdvancementEditorScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, railX, topPos, railW, HEIGHT);
 		UiTheme.drawPanel(g, leftPos, topPos, WIDTH, HEIGHT);
 		UiTheme.drawPanel(g, rightRailX, topPos, rightRailW, HEIGHT);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		UiTheme.drawHeader(g, font, Component.translatable("screen.bj_mapedit.recipe_items"), railX, topPos, railW);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, WIDTH);
 		UiTheme.drawHeader(g, font, Component.translatable("screen.bj_mapedit.adv_existing"), rightRailX, topPos, rightRailW);
@@ -1227,7 +1229,7 @@ public class AdvancementEditorScreen extends Screen {
 
 		for (var child : this.children()) {
 			if (child instanceof AbstractWidget w && !isNamingWidget(w)) {
-				w.render(g, mouseX, mouseY, partialTick);
+				w.extractRenderState(g, mouseX, mouseY, partialTick);
 			}
 		}
 
@@ -1261,7 +1263,7 @@ public class AdvancementEditorScreen extends Screen {
 		}
 	}
 
-	private void renderFormLabels(GuiGraphics g) {
+	private void renderFormLabels(GuiGraphicsExtractor g) {
 		int x = leftPos + 12;
 		UiTheme.label(g, font, Component.translatable("screen.bj_mapedit.adv_field_title"), x, titleLabelY);
 		UiTheme.label(g, font, Component.translatable("screen.bj_mapedit.adv_field_desc"), x, descLabelY);
@@ -1291,38 +1293,38 @@ public class AdvancementEditorScreen extends Screen {
 		};
 	}
 
-	private void renderIconSlot(GuiGraphics g, int mouseX, int mouseY) {
+	private void renderIconSlot(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		boolean hover = !dragActive && hitIconSlot(mouseX, mouseY);
 		if (hover) g.fill(iconSlotX, iconSlotY, iconSlotX + 18, iconSlotY + 18, HOVER_FILL);
 		UiTheme.drawSlotBox(g, iconSlotX, iconSlotY, 18);
 		ItemStack stack = stackOf(iconId, 1);
 		if (!stack.isEmpty() && !(dragActive && dragSource == SRC_ICON)) {
-			g.renderItem(stack, iconSlotX + 1, iconSlotY + 1);
-			g.renderItemDecorations(font, stack, iconSlotX + 1, iconSlotY + 1);
+			g.item(stack, iconSlotX + 1, iconSlotY + 1);
+			g.itemDecorations(font, stack, iconSlotX + 1, iconSlotY + 1);
 		}
 	}
 
-	private void renderCondSlot(GuiGraphics g, int mouseX, int mouseY) {
+	private void renderCondSlot(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		boolean hover = !dragActive && hitCondSlot(mouseX, mouseY);
 		if (hover) g.fill(condSlotX, condSlotY, condSlotX + 18, condSlotY + 18, HOVER_FILL);
 		UiTheme.drawSlotBox(g, condSlotX, condSlotY, 18);
 		ItemStack stack = lockedCondStack();
 		if (stack.isEmpty()) stack = stackOf(SafeIds.tryParseItem(condText), 1);
 		if (!stack.isEmpty() && !(dragActive && dragSource == SRC_COND)) {
-			g.renderItem(stack, condSlotX + 1, condSlotY + 1);
-			g.renderItemDecorations(font, stack, condSlotX + 1, condSlotY + 1);
+			g.item(stack, condSlotX + 1, condSlotY + 1);
+			g.itemDecorations(font, stack, condSlotX + 1, condSlotY + 1);
 		}
 	}
 
-	private void drawDragGhost(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawDragGhost(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		ItemStack stack = stackOf(dragItem, 1);
 		if (stack.isEmpty()) return;
 		UiTheme.pushOverlay(g);
-		g.renderItem(stack, mouseX - 8, mouseY - 8);
-		g.renderItemDecorations(font, stack, mouseX - 8, mouseY - 8);
+		g.item(stack, mouseX - 8, mouseY - 8);
+		g.itemDecorations(font, stack, mouseX - 8, mouseY - 8);
 	}
 
-	private void renderPalette(GuiGraphics g, int mouseX, int mouseY) {
+	private void renderPalette(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int listTop = paletteListTop();
 		int listBottom = paletteListBottom();
 		int cols = paletteCols();
@@ -1349,8 +1351,8 @@ public class AdvancementEditorScreen extends Screen {
 			UiTheme.drawSlotBox(g, cx + 1, cy + 1, 18);
 			ItemStack stack = PALETTE_STACKS.computeIfAbsent(id, k -> stackOf(k, 1));
 			if (!stack.isEmpty()) {
-				g.renderItem(stack, cx + 2, cy + 2);
-				g.renderItemDecorations(font, stack, cx + 2, cy + 2);
+				g.item(stack, cx + 2, cy + 2);
+				g.itemDecorations(font, stack, cx + 2, cy + 2);
 			}
 		}
 		g.disableScissor();
@@ -1361,7 +1363,7 @@ public class AdvancementEditorScreen extends Screen {
 		UiTheme.drawThinScrollBar(g, paletteScrollX(), listTop, paletteListH(), searchScroll, maxSearchScroll);
 	}
 
-	private void renderAdvList(GuiGraphics g, int mouseX, int mouseY) {
+	private void renderAdvList(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int listTop = advListTop();
 		int listBottom = advListBottom();
 		int hx = mouseX;
@@ -1392,7 +1394,7 @@ public class AdvancementEditorScreen extends Screen {
 				int iconX = rightRailX + 6;
 				int iconY = rowY + 3;
 				if (!row.icon.isEmpty()) {
-					g.renderItem(row.icon, iconX, iconY);
+					g.item(row.icon, iconX, iconY);
 				} else {
 					UiTheme.drawTemplateFileIcon(g, rightRailX, rowY, hover || sel);
 				}
@@ -1954,7 +1956,7 @@ public class AdvancementEditorScreen extends Screen {
 		if (normalizedCond(resolveTrigger(triggerText)) != null || condSignature().equals(advBaseCond)) return false;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
-			mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.adv_not_block", condText.trim()), true);
+			mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.adv_not_block", condText.trim()));
 		}
 		return true;
 	}
@@ -2076,7 +2078,7 @@ public class AdvancementEditorScreen extends Screen {
 		return mouseX >= px && mouseX < px + pw && mouseY >= py && mouseY < py + ph;
 	}
 
-	private void renderNamePopup(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	private void renderNamePopup(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		int pw = 300;
 		int ph = namingError ? 114 : 96;
 		int px = (this.width - pw) / 2;
@@ -2085,13 +2087,13 @@ public class AdvancementEditorScreen extends Screen {
 		g.fill(0, 0, this.width, this.height, 0xB0000000);
 		UiTheme.drawPanel(g, px, py, pw, ph);
 		UiTheme.drawHeader(g, font, Component.translatable("screen.bj_mapedit.adv_name_hint"), px, py, pw);
-		if (nameField != null) nameField.render(g, mouseX, mouseY, partialTick);
+		if (nameField != null) nameField.extractRenderState(g, mouseX, mouseY, partialTick);
 		if (namingError) {
-			g.drawCenteredString(font, Component.translatable("screen.bj_mapedit.recipe_name_retry"),
+			g.centeredText(font, Component.translatable("screen.bj_mapedit.recipe_name_retry"),
 				px + pw / 2, nameField.getY() + 20, 0xFFF85149);
 		}
-		if (nameCancelBtn != null) nameCancelBtn.render(g, mouseX, mouseY, partialTick);
-		if (nameOkBtn != null) nameOkBtn.render(g, mouseX, mouseY, partialTick);
+		if (nameCancelBtn != null) nameCancelBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (nameOkBtn != null) nameOkBtn.extractRenderState(g, mouseX, mouseY, partialTick);
 	}
 
 	private static HolderLookup.Provider registries() {
@@ -2294,7 +2296,7 @@ public class AdvancementEditorScreen extends Screen {
 		Minecraft mc = Minecraft.getInstance();
 		mc.keyboardHandler.setClipboard(buildAdvJson());
 		if (mc.player != null) {
-			mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.copied"), true);
+			mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.copied"));
 		}
 	}
 
@@ -2348,7 +2350,7 @@ public class AdvancementEditorScreen extends Screen {
 			server.execute(() -> enablePackAndReload(server, advId, true));
 		} catch (IOException e) {
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.recipe_export_fail"), true);
+				mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.recipe_export_fail"));
 			}
 		}
 	}
@@ -2448,12 +2450,12 @@ public class AdvancementEditorScreen extends Screen {
 			IntegratedServer server = mc.getSingleplayerServer();
 			if (server != null) server.execute(() -> enablePackAndReload(server, row.id, false));
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.deleted"), true);
+				mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.deleted"));
 			}
 		} catch (IOException e) {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.recipe_export_fail"), true);
+				mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.recipe_export_fail"));
 			}
 		}
 	}
@@ -2461,7 +2463,7 @@ public class AdvancementEditorScreen extends Screen {
 	private static void nameExists() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
-			mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.name_exists"), true);
+			mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.name_exists"));
 		}
 	}
 
@@ -2499,7 +2501,7 @@ public class AdvancementEditorScreen extends Screen {
 		if (from == null) {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.file_op_failed"), true);
+				mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.file_op_failed"));
 			}
 			refreshList();
 			return;
@@ -2519,7 +2521,7 @@ public class AdvancementEditorScreen extends Screen {
 		} catch (IOException e) {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null) {
-				mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.recipe_export_fail"), true);
+				mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.recipe_export_fail"));
 			}
 		}
 	}
@@ -2580,7 +2582,7 @@ public class AdvancementEditorScreen extends Screen {
 	private void applyDisplay(DisplayInfo display) {
 		titleText = SectionText.fromComponent(display.getTitle());
 		descText = SectionText.fromComponent(display.getDescription());
-		ItemStack icon = display.getIcon();
+		ItemStack icon = display.getIcon().create();
 		if (!icon.isEmpty()) iconId = BuiltInRegistries.ITEM.getKey(icon.getItem());
 		AdvancementType type = display.getType();
 		if (type == AdvancementType.GOAL) frameIdx = 1;
@@ -2612,7 +2614,7 @@ public class AdvancementEditorScreen extends Screen {
 			String label = holder.id().getPath();
 			if (holder.value().display().isPresent()) {
 				DisplayInfo d = holder.value().display().get();
-				icon = d.getIcon().copy();
+				icon = d.getIcon().create();
 				String title = d.getTitle().getString();
 				if (!title.isBlank()) label = title;
 			}
@@ -2933,7 +2935,7 @@ public class AdvancementEditorScreen extends Screen {
 			}
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null && payload.extra() != null && !payload.extra().isEmpty()) {
-				mc.player.displayClientMessage(Component.translatable(payload.extra()), true);
+				mc.player.sendOverlayMessage(Component.translatable(payload.extra()));
 			}
 			return;
 		}
@@ -2971,7 +2973,7 @@ public class AdvancementEditorScreen extends Screen {
 			if ("screen.bj_mapedit.deleted".equals(payload.extra())) {
 				Minecraft mc = Minecraft.getInstance();
 				if (mc.player != null) {
-					mc.player.displayClientMessage(Component.translatable(payload.extra()), true);
+					mc.player.sendOverlayMessage(Component.translatable(payload.extra()));
 				}
 			}
 			refreshList();
@@ -3020,7 +3022,7 @@ public class AdvancementEditorScreen extends Screen {
 		Path meta = packRoot.resolve("pack.mcmeta");
 		if (Files.isRegularFile(meta)) return;
 		Files.writeString(meta,
-			"{\n  \"pack\": {\n    \"min_format\": [94, 1],\n    \"max_format\": [94, 1],\n    \"description\": \"BJ-MapEdit\"\n  }\n}\n",
+			"{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"BJ-MapEdit\"\n  }\n}\n",
 			StandardCharsets.UTF_8);
 	}
 
@@ -3034,7 +3036,7 @@ public class AdvancementEditorScreen extends Screen {
 				if (expectLoaded && !loaded) {
 					var player = Minecraft.getInstance().player;
 					if (player != null) {
-						player.displayClientMessage(Component.translatable("screen.bj_mapedit.adv_not_loaded"), true);
+						player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.adv_not_loaded"));
 					}
 				}
 				if (Minecraft.getInstance().screen instanceof AdvancementEditorScreen screen) {

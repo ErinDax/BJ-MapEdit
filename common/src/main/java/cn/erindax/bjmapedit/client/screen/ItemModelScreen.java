@@ -1,13 +1,14 @@
 package cn.erindax.bjmapedit.client.screen;
 
 import cn.erindax.bjmapedit.client.EditorAccess;
+import cn.erindax.bjmapedit.client.widget.FilteredEditBox;
 import cn.erindax.bjmapedit.client.widget.InvPicker;
 import cn.erindax.bjmapedit.client.widget.ItemModels;
 import cn.erindax.bjmapedit.client.widget.ResourcePacks;
 import cn.erindax.bjmapedit.client.widget.UiTheme;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -136,7 +137,7 @@ public class ItemModelScreen extends Screen {
 		}).bounds(0, 0, rootW, 16).build());
 		heldBtn = this.addRenderableWidget(Button.builder(Component.translatable(K + "rp_use_held"), b -> useHeld()).bounds(0, 0, rootW, 16).build());
 		cmdField = new EditBox(font, 0, 0, 46, 16, Component.empty());
-		cmdField.setFilter(s -> s.matches("-?\\d{0,10}"));
+		FilteredEditBox.set(cmdField, s -> s.matches("-?\\d{0,10}"));
 		cmdField.setResponder(this::cmdTyped);
 		this.addRenderableWidget(cmdField);
 		chooseBtn = this.addRenderableWidget(Button.builder(Component.translatable(K + "rp_choose"), b -> openChooser()).bounds(0, 0, 40, 16).build());
@@ -577,7 +578,7 @@ public class ItemModelScreen extends Screen {
 		thumbs.clear();
 	}
 
-	private boolean drawPng(GuiGraphics g, Path file, int x, int y, int size) {
+	private boolean drawPng(GuiGraphicsExtractor g, Path file, int x, int y, int size) {
 		Thumb t = thumb(file);
 		if (t == null) return false;
 		int frame = Math.min(t.w(), t.h());
@@ -585,17 +586,17 @@ public class ItemModelScreen extends Screen {
 		return true;
 	}
 
-	private void drawItem(GuiGraphics g, ItemStack stack, int x, int y, int size) {
+	private void drawItem(GuiGraphicsExtractor g, ItemStack stack, int x, int y, int size) {
 		if (stack.isEmpty()) return;
 		float scale = size / 16f;
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(scale, scale);
-		g.renderItem(stack, 0, 0);
+		g.item(stack, 0, 0);
 		g.pose().popMatrix();
 	}
 
-	private void drawLook(GuiGraphics g, Variant v, int x, int y, int size) {
+	private void drawLook(GuiGraphicsExtractor g, Variant v, int x, int y, int size) {
 		if (v == null) {
 			drawItem(g, ItemModels.withoutCmd(item), x, y, size);
 		} else if (v.shown != null && drawPng(g, v.shown, x, y, size)) {
@@ -603,17 +604,17 @@ public class ItemModelScreen extends Screen {
 		} else if (v.saved && v.json == null && v.png == null && v.texId == null) {
 			drawItem(g, ItemModels.withCmd(item, v.savedCmd), x, y, size);
 		} else {
-			g.drawCenteredString(font, "?", x + size / 2, y + size / 2 - 4, UiTheme.cMuted());
+			g.centeredText(font, "?", x + size / 2, y + size / 2 - 4, UiTheme.cMuted());
 		}
 	}
 
-	private void tailLabel(GuiGraphics g, String text, int x, int y, int maxW, int color) {
+	private void tailLabel(GuiGraphicsExtractor g, String text, int x, int y, int maxW, int color) {
 		String shown = text;
 		if (font.width(shown) > maxW) shown = "..." + font.plainSubstrByWidth(text, Math.max(8, maxW - font.width("...")), true);
-		g.drawString(font, shown, x, y, color, false);
+		g.text(font, shown, x, y, color, false);
 	}
 
-	private static void box(GuiGraphics g, int x, int y, int w, int h, int fill, int edge) {
+	private static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int edge) {
 		g.fill(x, y, x + w, y + h, edge);
 		g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
 	}
@@ -779,17 +780,17 @@ public class ItemModelScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, panelW, panelH);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		boolean covered = picker.isOpen() || chooser;
 		int mx = covered ? -10000 : mouseX;
 		int my = covered ? -10000 : mouseY;
-		super.render(g, mx, my, partialTick);
+		super.extractRenderState(g, mx, my, partialTick);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, panelW);
 		int topY = topPos + UiTheme.HEADER_H + 6;
 		UiTheme.label(g, font, I18n.get(K + "rp_pack"), leftPos + PAD, topY + 4);
@@ -807,14 +808,14 @@ public class ItemModelScreen extends Screen {
 		if (chooser) drawChooser(g, mouseX, mouseY);
 	}
 
-	private void drawCanvas(GuiGraphics g, int mx, int my) {
+	private void drawCanvas(GuiGraphicsExtractor g, int mx, int my) {
 		boolean rootHot = hit(mx, my, canvasX, bodyTop, rootW, ROOT_H);
 		box(g, canvasX, bodyTop, rootW, ROOT_H, rootHot ? NODE_HOT : UiTheme.cInputBg(), sel < 0 && !item.isEmpty() ? UiTheme.cFocus() : EDGE);
 		if (item.isEmpty()) {
 			UiTheme.clipLabel(g, font, I18n.get(K + "rp_no_item"), canvasX + 6, bodyTop + 14, rootW - 12, UiTheme.cMuted());
 			return;
 		}
-		g.renderItem(ItemModels.withoutCmd(item), canvasX + 4, bodyTop + 10);
+		g.item(ItemModels.withoutCmd(item), canvasX + 4, bodyTop + 10);
 		UiTheme.clipLabel(g, font, item.getHoverName().getString(), canvasX + 24, bodyTop + 7, rootW - 28, UiTheme.cLabel());
 		UiTheme.clipLabel(g, font, I18n.get(K + "rp_flow_default"), canvasX + 24, bodyTop + 19, rootW - 28, UiTheme.cMuted());
 		int rows = rowCount();
@@ -836,7 +837,7 @@ public class ItemModelScreen extends Screen {
 			if (i == variants.size()) {
 				String add = I18n.get(K + "rp_flow_add");
 				box(g, chipX, y + 4, font.width(add) + 12, 16, hot == i ? NODE_HOT : UiTheme.cInputBg(), EDGE);
-				g.drawString(font, add, chipX + 6, y + 8, UiTheme.cLabel(), false);
+				g.text(font, add, chipX + 6, y + 8, UiTheme.cLabel(), false);
 				continue;
 			}
 			Variant v = variants.get(i);
@@ -848,13 +849,13 @@ public class ItemModelScreen extends Screen {
 			box(g, nodeX, y + 2, nodeW, 20, overNode ? NODE_HOT : UiTheme.cInputBg(), edge);
 			drawLook(g, v, nodeX + 3, y + 4, 16);
 			tailLabel(g, nodeLabel(v), nodeX + 23, y + 8, nodeW - 39, !v.saved || v.changed ? WARN : UiTheme.cLabel());
-			g.drawString(font, "\u00d7", nodeX + nodeW - 10, y + 8, overNode && mx >= nodeX + nodeW - 14 ? ERR : UiTheme.cMuted(), false);
+			g.text(font, "\u00d7", nodeX + nodeW - 10, y + 8, overNode && mx >= nodeX + nodeW - 14 ? ERR : UiTheme.cMuted(), false);
 		}
 		g.disableScissor();
 		UiTheme.drawThinScrollBar(g, canvasX + canvasW - 3, bodyTop, bodyBottom - bodyTop, scroll * ROW_H, maxScroll() * ROW_H);
 	}
 
-	private void drawSide(GuiGraphics g) {
+	private void drawSide(GuiGraphicsExtractor g) {
 		g.fill(sideX - 5, bodyTop, sideX - 4, bodyBottom, EDGE);
 		UiTheme.label(g, font, I18n.get(K + "rp_preview"), sideX, bodyTop);
 		int px = sideX + (sideW - previewSize) / 2;
@@ -867,7 +868,7 @@ public class ItemModelScreen extends Screen {
 			drawLook(g, v, px + off, py + off, inner);
 			if (v != null && (!v.saved || v.changed)) {
 				g.nextStratum();
-				g.drawString(font, I18n.get(K + "rp_pending"), px + 3, py + previewSize - 11, WARN, true);
+				g.text(font, I18n.get(K + "rp_pending"), px + 3, py + previewSize - 11, WARN, true);
 			}
 		}
 		int condY = py + previewSize + 4;
@@ -876,7 +877,7 @@ public class ItemModelScreen extends Screen {
 		if (v != null) UiTheme.clipLabel(g, font, I18n.get(K + "rp_cmd"), sideX, condY + 16, sideW - 50, UiTheme.cLabel());
 	}
 
-	private void drawChooser(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawChooser(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x = chX();
 		int y = chY();
 		int w = chW();
@@ -901,7 +902,7 @@ public class ItemModelScreen extends Screen {
 			int cy = gy + (i / cols - chooserScroll) * CELL;
 			if (v != null && t.file().equals(v.shown)) box(g, cx, cy, CELL, CELL, UiTheme.cInputBg(), UiTheme.cFocus());
 			if (i == hot) g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, NODE_HOT);
-			if (!drawPng(g, t.file(), cx + 4, cy + 4, 16)) g.drawString(font, "?", cx + 9, cy + 8, UiTheme.cMuted(), false);
+			if (!drawPng(g, t.file(), cx + 4, cy + 4, 16)) g.text(font, "?", cx + 9, cy + 8, UiTheme.cMuted(), false);
 		}
 		UiTheme.drawThinScrollBar(g, gx + cols * CELL - 3, gy, rows * CELL, chooserScroll * CELL, chMaxScroll() * CELL);
 		UiTheme.clipLabel(g, font, hot >= 0 ? choices.get(hot).id() : I18n.get(K + "rp_choose_hint"), x + 10, gy + rows * CELL + 6, w - 20, hot >= 0 ? UiTheme.cLabel() : UiTheme.cMuted());

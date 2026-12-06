@@ -22,7 +22,7 @@ import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.ItemNames;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -700,7 +700,7 @@ public class ItemEditorScreen extends Screen {
 
 	private static void notifyPlayer(Component message) {
 		var player = Minecraft.getInstance().player;
-		if (player != null) player.displayClientMessage(message, true);
+		if (player != null) player.sendOverlayMessage(message);
 	}
 
 	private static DataComponentType<ItemEnchantments> enchantComponent(ItemStack stack) {
@@ -760,7 +760,7 @@ public class ItemEditorScreen extends Screen {
 		if (Minecraft.getInstance().player == null) return;
 		ItemStack held = Minecraft.getInstance().player.getMainHandItem();
 		if (held.isEmpty()) {
-			Minecraft.getInstance().player.displayClientMessage(Component.translatable("screen.bj_mapedit.held_empty"), true);
+			Minecraft.getInstance().player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.held_empty"));
 			return;
 		}
 		restoring = true;
@@ -898,13 +898,13 @@ public class ItemEditorScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, WIDTH, HEIGHT);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, WIDTH);
 		layoutRefreshIcon();
 		boolean refreshHover = UiTheme.hitIcon(refreshX, refreshY, mouseX, mouseY);
@@ -920,7 +920,7 @@ public class ItemEditorScreen extends Screen {
 				if (w == loreBox) {
 					UiTheme.drawInputWell(g, w.getX(), w.getY(), w.getWidth(), w.getHeight(), w.isFocused());
 				}
-				w.render(g, mouseX, mouseY, partialTick);
+				w.extractRenderState(g, mouseX, mouseY, partialTick);
 					if (w == loreBox) UiTheme.strokeInputWell(g, w.getX(), w.getY(), w.getWidth(), w.getHeight(), w.isFocused());
 			}
 		}
@@ -928,7 +928,7 @@ public class ItemEditorScreen extends Screen {
 		for (var child : this.children()) {
 			if (child instanceof AbstractWidget w && w != templateRenameBox
 				&& (isFooterWidget(w) || w.getX() >= leftPos + RIGHT_X - 8)) {
-				w.render(g, mouseX, mouseY, partialTick);
+				w.extractRenderState(g, mouseX, mouseY, partialTick);
 			}
 		}
 
@@ -988,8 +988,8 @@ public class ItemEditorScreen extends Screen {
 			g.pose().pushMatrix();
 			g.pose().translate((float) itemX, (float) itemY);
 			g.pose().scale(scale, scale);
-			g.renderItem(previewStack, 0, 0);
-			g.renderItemDecorations(font, previewStack, 0, 0);
+			g.item(previewStack, 0, 0);
+			g.itemDecorations(font, previewStack, 0, 0);
 			g.pose().popMatrix();
 		}
 
@@ -1123,22 +1123,22 @@ public class ItemEditorScreen extends Screen {
 		return parts;
 	}
 
-	private void drawPinnedTooltip(GuiGraphics g, List<ClientTooltipComponent> parts, int x, int y, int width, int height) {
+	private void drawPinnedTooltip(GuiGraphicsExtractor g, List<ClientTooltipComponent> parts, int x, int y, int width, int height) {
 		if (parts.isEmpty()) {
 			return;
 		}
 		g.nextStratum();
-		TooltipRenderUtil.renderTooltipBackground(g, x, y, width, height, null);
+		TooltipRenderUtil.extractTooltipBackground(g, x, y, width, height, null);
 		int cy = y;
 		for (int i = 0; i < parts.size(); i++) {
 			ClientTooltipComponent part = parts.get(i);
-			part.renderText(g, this.font, x, cy);
+			part.extractText(g, this.font, x, cy);
 			cy += part.getHeight(this.font) + (i == 0 ? 2 : 0);
 		}
 		cy = y;
 		for (int i = 0; i < parts.size(); i++) {
 			ClientTooltipComponent part = parts.get(i);
-			part.renderImage(this.font, x, cy, width, height, g);
+			part.extractImage(this.font, x, cy, width, height, g);
 			cy += part.getHeight(this.font) + (i == 0 ? 2 : 0);
 		}
 	}
@@ -1491,14 +1491,14 @@ public class ItemEditorScreen extends Screen {
 		return true;
 	}
 
-	private void drawSuggestions(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawSuggestions(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		drawItemSuggestions(g, mouseX, mouseY);
 		drawCustomDataSuggestions(g, mouseX, mouseY);
 		drawCPOSuggestions(g, mouseX, mouseY);
 		drawEnchSuggestions(g, mouseX, mouseY);
 	}
 
-	private void drawItemSuggestions(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawItemSuggestions(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		if (itemSuggestions.isEmpty() || !itemField.isFocused()) return;
 		int sx = itemField.getX();
 		int sy = suggestionListY(itemField, itemSuggestions.size());
@@ -1506,7 +1506,7 @@ public class ItemEditorScreen extends Screen {
 			i -> itemSuggestions.get(i).label());
 	}
 
-	private void drawCustomDataSuggestions(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawCustomDataSuggestions(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		EditBox focused = getFocusedCustomDataBox();
 		if (customDataSuggestions.isEmpty() || focused == null || !focused.isFocused()) return;
 		int sx = focused.getX();
@@ -1515,7 +1515,7 @@ public class ItemEditorScreen extends Screen {
 			i -> customDataSuggestions.get(i).label());
 	}
 
-	private void drawCPOSuggestions(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawCPOSuggestions(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		EditBox field = blockField();
 		if (canPlaceOnSuggestions.isEmpty() || !field.isFocused()) return;
 		int sx = field.getX();
@@ -1524,7 +1524,7 @@ public class ItemEditorScreen extends Screen {
 			i -> canPlaceOnSuggestions.get(i).toString());
 	}
 
-	private void drawEnchSuggestions(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawEnchSuggestions(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		if (enchantSuggestions.isEmpty() || !enchantField.isFocused()) return;
 		int sx = enchantField.getX();
 		int sy = suggestionListY(enchantField, enchantSuggestions.size());
@@ -2133,7 +2133,7 @@ public class ItemEditorScreen extends Screen {
 		updatePreview();
 	}
 
-	private void drawLabel(GuiGraphics g, int widgetY, String cnLabel) {
+	private void drawLabel(GuiGraphicsExtractor g, int widgetY, String cnLabel) {
 		if (widgetY + 10 > topPos + CONTENT_TOP && widgetY < topPos + CONTENT_BOTTOM) {
 			UiTheme.label(g, font, cnLabel, leftPos + LABEL_X, widgetY + 4);
 		}
@@ -2187,7 +2187,7 @@ public class ItemEditorScreen extends Screen {
 		return TemplateRailUi.indexAt(mouseY, templateListTop(), templateListBottom(), templateScroll, TEMPLATE_ROW_H, templateRows().size());
 	}
 
-	private void drawTemplateRail(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTemplateRail(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int hx = mouseX;
 		int hy = mouseY;
 		if (templateMenu.covers(mouseX, mouseY)) {

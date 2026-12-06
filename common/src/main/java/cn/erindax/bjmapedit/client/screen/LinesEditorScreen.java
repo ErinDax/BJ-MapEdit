@@ -1,7 +1,7 @@
 package cn.erindax.bjmapedit.client.screen;
 
 import cn.erindax.bjmapedit.client.widget.UiTheme;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -76,21 +76,21 @@ public class LinesEditorScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, panelW, panelH);
 		UiTheme.drawInputWell(g, box.getX(), box.getY(), box.getWidth(), box.getHeight(), box.isFocused());
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.render(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, panelW);
 		List<FormattedCharSequence> hint = font.split(Component.translatable(K + hintKey), panelW - PAD * 2);
 		int y = topPos + UiTheme.HEADER_H + 5;
-		for (int i = 0; i < hint.size() && i < 3; i++) g.drawString(font, hint.get(i), leftPos + PAD, y + i * 11, UiTheme.cMuted(), false);
+		for (int i = 0; i < hint.size() && i < 3; i++) g.text(font, hint.get(i), leftPos + PAD, y + i * 11, UiTheme.cMuted(), false);
 		int lines = box.getValue().isEmpty() ? 0 : box.getValue().split("\n", -1).length;
-		g.drawString(font, I18n.get(K + "part_lines_n", lines), leftPos + PAD, topPos + panelH - FOOTER_H + 9, UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + "part_lines_n", lines), leftPos + PAD, topPos + panelH - FOOTER_H + 9, UiTheme.cMuted(), false);
 	}
 
 	@Override

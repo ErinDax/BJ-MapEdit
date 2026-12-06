@@ -2,6 +2,7 @@ package cn.erindax.bjmapedit.client.screen;
 
 import cn.erindax.bjmapedit.client.DatapackNet;
 import cn.erindax.bjmapedit.client.EditorAccess;
+import cn.erindax.bjmapedit.client.widget.FilteredEditBox;
 import cn.erindax.bjmapedit.client.widget.GiveCommands;
 import cn.erindax.bjmapedit.client.widget.InvPicker;
 import cn.erindax.bjmapedit.client.widget.ItemNames;
@@ -15,7 +16,7 @@ import cn.erindax.bjmapedit.networking.DatapackOps;
 import cn.erindax.bjmapedit.networking.payload.DatapackOpPayload;
 import cn.erindax.bjmapedit.networking.payload.DatapackOpResultPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -174,14 +175,14 @@ public class StructEditorScreen extends Screen {
 		pullWand();
 		newBtn = button("struct_new", this::newModel, FIELD_H);
 		idField = field(24, "aj_id_hint");
-		idField.setFilter(s -> s.matches("[a-z0-9_]{0,24}"));
+		FilteredEditBox.set(idField, s -> s.matches("[a-z0-9_]{0,24}"));
 		idField.setResponder(s -> {
 			if (!syncing) model.id = s;
 		});
 		for (int i = 0; i < corner.length; i++) {
 			int idx = i;
 			EditBox box = field(9, null);
-			box.setFilter(s -> s.matches(StructData.COORD_PAT));
+			FilteredEditBox.set(box, s -> s.matches(StructData.COORD_PAT));
 			box.setResponder(s -> {
 				if (!syncing) cornerTyped(idx, s);
 			});
@@ -244,7 +245,7 @@ public class StructEditorScreen extends Screen {
 
 	private EditBox textField(int maxLength, String pattern, Consumer<String> onChange) {
 		EditBox box = field(maxLength, null);
-		box.setFilter(s -> s.matches(pattern));
+		FilteredEditBox.set(box, s -> s.matches(pattern));
 		box.setResponder(s -> {
 			if (!syncing) onChange.accept(s);
 		});
@@ -257,7 +258,7 @@ public class StructEditorScreen extends Screen {
 
 	private EditBox entryField(int maxLength, String pattern, EntrySetter setter) {
 		EditBox box = field(maxLength, null);
-		box.setFilter(s -> s.matches(pattern));
+		FilteredEditBox.set(box, s -> s.matches(pattern));
 		box.setResponder(s -> {
 			StructData.Entry e = entry();
 			if (!syncing && e != null) setter.set(e, s);
@@ -951,17 +952,17 @@ public class StructEditorScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, panelW, panelH);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		boolean blocked = invPicker.isOpen() || overItemPop(mouseX, mouseY);
 		int mx = blocked ? -10000 : mouseX;
 		int my = blocked ? -10000 : mouseY;
-		super.render(g, mx, my, partialTick);
+		super.extractRenderState(g, mx, my, partialTick);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, panelW);
 		int fy = topPos + panelH - FOOTER_H;
 		g.fill(leftPos + 1, fy, leftPos + panelW - 1, fy + 1, 0xFF2B2C2D);
@@ -980,7 +981,7 @@ public class StructEditorScreen extends Screen {
 		else if (!itemOpen()) drawTip(g, mouseX, mouseY);
 	}
 
-	private void drawLeftRail(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawLeftRail(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x0 = listX;
 		int x1 = listX + LIST_W;
 		int h = madeRows * ROW_H;
@@ -998,43 +999,43 @@ public class StructEditorScreen extends Screen {
 			else if (hover) g.fill(x0, y, x1, y + ROW_H, 0xFF191A1B);
 			UiTheme.clipLabel(g, font, id, x0 + 4, y + 2, LIST_W - 22, UiTheme.cLabel());
 			boolean del = hover && mouseX >= x1 - 14;
-			g.drawString(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
+			g.text(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
 		}
 		UiTheme.drawThinScrollBar(g, x1 - 3, madeTop, h, madeScroll, Math.max(0, made.size() - madeRows));
 	}
 
-	private void drawTabs(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTabs(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		for (int i = 0; i < TABS.length; i++) {
 			boolean active = i == tab;
 			boolean hover = hit(mouseX, mouseY, tabX[i], bodyY, tabW[i], FIELD_H);
 			g.fill(tabX[i], bodyY, tabX[i] + tabW[i], bodyY + FIELD_H, active ? UiTheme.cAccent() : hover ? UiTheme.cButtonHover() : UiTheme.cInputBg());
-			g.drawCenteredString(font, tabLabel(i), tabX[i] + tabW[i] / 2, bodyY + 4, active ? 0xFFFFFFFF : UiTheme.cLabel());
+			g.centeredText(font, tabLabel(i), tabX[i] + tabW[i] / 2, bodyY + 4, active ? 0xFFFFFFFF : UiTheme.cLabel());
 		}
 	}
 
-	private void label(GuiGraphics g, String key, int x, int y) {
-		g.drawString(font, I18n.get(K + key), x, y + 4, UiTheme.cLabel(), false);
+	private void label(GuiGraphicsExtractor g, String key, int x, int y) {
+		g.text(font, I18n.get(K + key), x, y + 4, UiTheme.cLabel(), false);
 	}
 
-	private void axis(GuiGraphics g, EditBox box, String text) {
-		g.drawString(font, text, box.getX() - 8, box.getY() + 4, UiTheme.cMuted(), false);
+	private void axis(GuiGraphicsExtractor g, EditBox box, String text) {
+		g.text(font, text, box.getX() - 8, box.getY() + 4, UiTheme.cMuted(), false);
 	}
 
-	private void drawCycleBox(GuiGraphics g, int x, int y, int w, String text, int mouseX, int mouseY) {
+	private void drawCycleBox(GuiGraphicsExtractor g, int x, int y, int w, String text, int mouseX, int mouseY) {
 		boolean hover = hit(mouseX, mouseY, x, y, w, FIELD_H);
 		UiTheme.drawButton(g, font, Component.empty(), x, y, w, FIELD_H, hover, true);
 		int textW = Math.min(font.width(text), w - 8);
 		UiTheme.clipLabel(g, font, text, x + (w - textW) / 2, y + 4, Math.max(8, w - 8), UiTheme.cButtonText());
 	}
 
-	private void paragraph(GuiGraphics g, String key, int y, int bottom, Object... args) {
+	private void paragraph(GuiGraphicsExtractor g, String key, int y, int bottom, Object... args) {
 		List<FormattedCharSequence> lines = font.split(Component.translatable(K + key, args), formW);
 		for (int i = 0; i < lines.size() && y + i * 11 + 9 <= bottom; i++) {
-			g.drawString(font, lines.get(i), formX, y + i * 11, UiTheme.cMuted(), false);
+			g.text(font, lines.get(i), formX, y + i * 11, UiTheme.cMuted(), false);
 		}
 	}
 
-	private void drawSelect(GuiGraphics g) {
+	private void drawSelect(GuiGraphicsExtractor g) {
 		label(g, "struct_l_id", formX, rowY(0));
 		label(g, "struct_l_a", formX, rowY(1));
 		label(g, "struct_l_b", formX, rowY(2));
@@ -1066,7 +1067,7 @@ public class StructEditorScreen extends Screen {
 		return BuiltInRegistries.BLOCK.getValue(rl).getName().getString();
 	}
 
-	private void drawLoot(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawLoot(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x1 = formX + formW;
 		int infoX = rescanBtn.getX() + rescanBtn.getWidth() + 6;
 		int infoEnd = applyAllBtn.visible ? applyAllBtn.getX() - 4 : x1;
@@ -1091,7 +1092,7 @@ public class StructEditorScreen extends Screen {
 			String n = c.entries.isEmpty() ? "" : String.valueOf(c.entries.size());
 			int nw = font.width(n);
 			UiTheme.clipLabel(g, font, blockName(c.block) + " " + (c.x - ox) + "," + (c.y - oy) + "," + (c.z - oz), cListX + 3, y + 2, cListW - nw - 10, UiTheme.cLabel());
-			if (!n.isEmpty()) g.drawString(font, n, cListX + cListW - nw - 5, y + 2, OK, false);
+			if (!n.isEmpty()) g.text(font, n, cListX + cListW - nw - 5, y + 2, OK, false);
 		}
 		UiTheme.drawThinScrollBar(g, cListX + cListW - 3, cListTop, h, containerScroll, Math.max(0, model.containers.size() - cListRows));
 
@@ -1101,7 +1102,7 @@ public class StructEditorScreen extends Screen {
 		g.fill(eListX, eListTop, eListX + eListW, eListTop + eh, UiTheme.cInputBg());
 		if (c.entries.isEmpty()) {
 			List<FormattedCharSequence> lines = font.split(Component.translatable(K + "struct_no_entries"), eListW - 8);
-			for (int i = 0; i < lines.size() && i * 11 + 13 <= eh; i++) g.drawString(font, lines.get(i), eListX + 4, eListTop + 4 + i * 11, UiTheme.cMuted(), false);
+			for (int i = 0; i < lines.size() && i * 11 + 13 <= eh; i++) g.text(font, lines.get(i), eListX + 4, eListTop + 4 + i * 11, UiTheme.cMuted(), false);
 		}
 		for (int i = 0; i < eListRows && i + entryScroll < c.entries.size(); i++) {
 			int idx = i + entryScroll;
@@ -1111,13 +1112,13 @@ public class StructEditorScreen extends Screen {
 			if (idx == selEntry) g.fill(eListX, y, eListX + eListW, y + ENTRY_H, 0xFF21262D);
 			else if (hover) g.fill(eListX, y, eListX + eListW, y + ENTRY_H, 0xFF191A1B);
 			ItemStack st = StructPack.stack(e);
-			if (!st.isEmpty()) g.renderItem(st, eListX + 1, y + 1);
+			if (!st.isEmpty()) g.item(st, eListX + 1, y + 1);
 			String right = e.min.equals(e.max) ? e.min : e.min + "-" + e.max;
 			right = right + " · " + e.chance + "%";
 			int rw = font.width(right);
 			boolean del = hover && mouseX >= eListX + eListW - 12;
-			g.drawString(font, "\u00d7", eListX + eListW - 9, y + 5, del ? ERR : UiTheme.cMuted(), false);
-			g.drawString(font, right, eListX + eListW - 14 - rw, y + 5, UiTheme.cMuted(), false);
+			g.text(font, "\u00d7", eListX + eListW - 9, y + 5, del ? ERR : UiTheme.cMuted(), false);
+			g.text(font, right, eListX + eListW - 14 - rw, y + 5, UiTheme.cMuted(), false);
 			String name = st.isEmpty() ? e.item : st.getHoverName().getString();
 			UiTheme.clipLabel(g, font, name, eListX + 20, y + 5, eListW - 38 - rw, st.isEmpty() ? ERR : UiTheme.cLabel());
 		}
@@ -1125,14 +1126,14 @@ public class StructEditorScreen extends Screen {
 		if (entry() != null) {
 			int fy = minField.getY();
 			label(g, "struct_l_count", eListX, fy);
-			g.drawString(font, "-", minField.getX() + minField.getWidth() + 3, fy + 4, UiTheme.cMuted(), false);
+			g.text(font, "-", minField.getX() + minField.getWidth() + 3, fy + 4, UiTheme.cMuted(), false);
 			String cl = I18n.get(K + "struct_l_chance");
-			g.drawString(font, cl, chanceField.getX() - font.width(cl) - 4, fy + 4, UiTheme.cLabel(), false);
-			g.drawString(font, "%", chanceField.getX() + chanceField.getWidth() + 3, fy + 4, UiTheme.cMuted(), false);
+			g.text(font, cl, chanceField.getX() - font.width(cl) - 4, fy + 4, UiTheme.cLabel(), false);
+			g.text(font, "%", chanceField.getX() + chanceField.getWidth() + 3, fy + 4, UiTheme.cMuted(), false);
 		}
 	}
 
-	private void drawGen(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawGen(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x = genBtn.getX() + genBtn.getWidth() + 6;
 		UiTheme.clipLabel(g, font, I18n.get(K + (model.gen ? "struct_gen_desc_on" : "struct_gen_desc_off")), x, rowY(0) + 4, formX + formW - x, UiTheme.cMuted());
 		if (!model.gen) {
@@ -1146,20 +1147,20 @@ public class StructEditorScreen extends Screen {
 		}
 		label(g, "struct_l_spacing", formX, rowY(3));
 		String unit = I18n.get(K + "struct_unit_chunk");
-		g.drawString(font, unit, spacingField.getX() + spacingField.getWidth() + 3, rowY(3) + 4, UiTheme.cMuted(), false);
+		g.text(font, unit, spacingField.getX() + spacingField.getWidth() + 3, rowY(3) + 4, UiTheme.cMuted(), false);
 		String sl = I18n.get(K + "struct_l_separation");
-		g.drawString(font, sl, separationField.getX() - font.width(sl) - 4, rowY(3) + 4, UiTheme.cLabel(), false);
-		g.drawString(font, unit, separationField.getX() + separationField.getWidth() + 3, rowY(3) + 4, UiTheme.cMuted(), false);
+		g.text(font, sl, separationField.getX() - font.width(sl) - 4, rowY(3) + 4, UiTheme.cLabel(), false);
+		g.text(font, unit, separationField.getX() + separationField.getWidth() + 3, rowY(3) + 4, UiTheme.cMuted(), false);
 		label(g, "struct_l_terrain", formX, rowY(4));
 		drawCycleBox(g, terrainX, rowY(4), terrainW, I18n.get(K + "struct_terrain_" + model.terrain), mouseX, mouseY);
 		label(g, "struct_l_height", formX, rowY(5));
 		drawCycleBox(g, heightX, rowY(5), heightW, I18n.get(K + "struct_height_" + model.height), mouseX, mouseY);
 		String yl = I18n.get(K + "struct_l_y_" + model.height);
-		g.drawString(font, yl, yField.getX() - font.width(yl) - 4, rowY(5) + 4, UiTheme.cLabel(), false);
+		g.text(font, yl, yField.getX() - font.width(yl) - 4, rowY(5) + 4, UiTheme.cLabel(), false);
 		paragraph(g, "struct_gen_hint", rowY(6) + 2, bodyY + bodyH);
 	}
 
-	private void drawStatus(GuiGraphics g) {
+	private void drawStatus(GuiGraphicsExtractor g) {
 		String text = status.getString();
 		int color = statusColor;
 		if (text.isEmpty()) {
@@ -1169,7 +1170,7 @@ public class StructEditorScreen extends Screen {
 		UiTheme.clipLabel(g, font, text, listX, footerY + 6, copyBtn.getX() - 8 - listX, color);
 	}
 
-	private void drawTip(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		if (tab == StructPack.TAB_GEN && model.gen && (hit(mouseX, mouseY, biomeX, rowY(1), biomeW, FIELD_H)
 			|| hit(mouseX, mouseY, terrainX, rowY(4), terrainW, FIELD_H) || hit(mouseX, mouseY, heightX, rowY(5), heightW, FIELD_H))) {
 			g.setComponentTooltipForNextFrame(font, List.of(Component.translatable(K + "aj_tip_cycle")), mouseX, mouseY);

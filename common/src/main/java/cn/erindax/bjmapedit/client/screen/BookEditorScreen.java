@@ -17,7 +17,7 @@ import cn.erindax.bjmapedit.client.EditorAccess;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -685,7 +685,7 @@ public class BookEditorScreen extends Screen {
 		ItemStack held = mc.player.getMainHandItem();
 		if (!isBook(held)) held = mc.player.getOffhandItem();
 		if (!isBook(held)) {
-			mc.player.displayClientMessage(Component.translatable("screen.bj_mapedit.book_not_held"), true);
+			mc.player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.book_not_held"));
 			return;
 		}
 		String title = "";
@@ -746,12 +746,12 @@ public class BookEditorScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, WIDTH, HEIGHT);
 	}
 
-	private void drawLabel(GuiGraphics g, int widgetY, String cnLabel) {
+	private void drawLabel(GuiGraphicsExtractor g, int widgetY, String cnLabel) {
 		if (widgetY + 10 > topPos + CONTENT_TOP && widgetY < topPos + CONTENT_BOTTOM) {
 			UiTheme.label(g, font, cnLabel, leftPos + LABEL_X, widgetY + 4);
 		}
@@ -792,7 +792,7 @@ public class BookEditorScreen extends Screen {
 		bookFwdBtn.visible = currentPage < pages.size() - 1;
 	}
 
-	private void drawVanillaBookPreview(GuiGraphics g) {
+	private void drawVanillaBookPreview(GuiGraphicsExtractor g) {
 		updatePreview();
 		layoutBookPreview();
 		g.pose().pushMatrix();
@@ -804,25 +804,25 @@ public class BookEditorScreen extends Screen {
 		g.pose().popMatrix();
 	}
 
-	private void drawBookLeaf(GuiGraphics g, int pageIndex) {
+	private void drawBookLeaf(GuiGraphicsExtractor g, int pageIndex) {
 		g.blit(RenderPipelines.GUI_TEXTURED, BookViewScreen.BOOK_LOCATION, 0, 0, 0, 0, BOOK_IMG, BOOK_IMG, 256, 256);
 		if (previewStack.isEmpty()) return;
 		List<FormattedCharSequence> lines = pageLines(pageIndex);
 		if (pageIndex < 0 || pageIndex >= splitCount) return;
 		int maxLines = Math.min(128 / 9, lines.size());
 		for (int i = 0; i < maxLines; i++) {
-			g.drawString(font, lines.get(i),
+			g.text(font, lines.get(i),
 				BookViewScreen.PAGE_TEXT_X_OFFSET,
 				BookViewScreen.PAGE_TEXT_Y_OFFSET + i * 9,
 				0xFF000000, false);
 		}
 		Component pageMsg = Component.translatable("book.pageIndicator", pageIndex + 1, Math.max(1, splitCount));
 		int pageW = font.width(pageMsg);
-		g.drawString(font, pageMsg, BOOK_IMG - 44 - pageW, BookViewScreen.PAGE_INDICATOR_TEXT_Y_OFFSET, 0xFF000000, false);
+		g.text(font, pageMsg, BOOK_IMG - 44 - pageW, BookViewScreen.PAGE_INDICATOR_TEXT_Y_OFFSET, 0xFF000000, false);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, WIDTH);
 		layoutRefreshIcon();
 		boolean refreshHover = UiTheme.hitIcon(refreshX, refreshY, mouseX, mouseY);
@@ -835,13 +835,13 @@ public class BookEditorScreen extends Screen {
 		g.enableScissor(leftPos, topPos + CONTENT_TOP - 2, leftPos + RIGHT_X - 8, topPos + CONTENT_BOTTOM + 2);
 		for (var child : this.children()) {
 			if (child instanceof AbstractWidget w && w != templateRenameBox && !isFooterWidget(w) && !isBookNavWidget(w) && w.getY() < topPos + HEIGHT - FOOTER_H) {
-				w.render(g, mouseX, mouseY, partialTick);
+				w.extractRenderState(g, mouseX, mouseY, partialTick);
 			}
 		}
 		g.disableScissor();
 		for (var child : this.children()) {
 			if (child instanceof AbstractWidget w && isFooterWidget(w)) {
-				w.render(g, mouseX, mouseY, partialTick);
+				w.extractRenderState(g, mouseX, mouseY, partialTick);
 			}
 		}
 
@@ -858,8 +858,8 @@ public class BookEditorScreen extends Screen {
 		}
 
 		drawVanillaBookPreview(g);
-		if (bookBackBtn != null) bookBackBtn.render(g, mouseX, mouseY, partialTick);
-		if (bookFwdBtn != null) bookFwdBtn.render(g, mouseX, mouseY, partialTick);
+		if (bookBackBtn != null) bookBackBtn.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (bookFwdBtn != null) bookFwdBtn.extractRenderState(g, mouseX, mouseY, partialTick);
 
 		UiTheme.drawThinScrollBar(g, leftPos + INPUT_X + INPUT_W + 4, topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, scrollOffset, maxScroll);
 		templateMenu.draw(g, font, mouseX, mouseY);
@@ -1332,7 +1332,7 @@ public class BookEditorScreen extends Screen {
 		return TemplateRailUi.indexAt(mouseY, templateListTop(), templateListBottom(), templateScroll, TEMPLATE_ROW_H, templateRows().size());
 	}
 
-	private void drawTemplateRail(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTemplateRail(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int hx = mouseX;
 		int hy = mouseY;
 		if (templateMenu.covers(mouseX, mouseY)) {

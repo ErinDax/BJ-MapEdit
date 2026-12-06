@@ -5,6 +5,7 @@ import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.CommandSuggestionHost;
 import cn.erindax.bjmapedit.client.widget.DisplayData;
 import cn.erindax.bjmapedit.client.widget.DisplayPack;
+import cn.erindax.bjmapedit.client.widget.FilteredEditBox;
 import cn.erindax.bjmapedit.client.widget.GiveCommands;
 import cn.erindax.bjmapedit.client.widget.InvPicker;
 import cn.erindax.bjmapedit.client.widget.ItemNames;
@@ -18,7 +19,7 @@ import cn.erindax.bjmapedit.networking.payload.DatapackOpResultPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CommandSuggestions;
@@ -211,7 +212,7 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 		outlineBtn = button("disp_outline", this::showOutlines, FIELD_H);
 
 		idField = field(24, "aj_id_hint");
-		idField.setFilter(s -> s.matches("[a-z0-9_]{0,24}"));
+		FilteredEditBox.set(idField, s -> s.matches("[a-z0-9_]{0,24}"));
 		idField.setResponder(s -> {
 			if (!syncing) model.id = s;
 		});
@@ -225,7 +226,7 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 			if (!syncing) model.label = s;
 		});
 		cdField = field(5, null);
-		cdField.setFilter(s -> s.matches(DisplayData.DIGITS_5));
+		FilteredEditBox.set(cdField, s -> s.matches(DisplayData.DIGITS_5));
 		cdField.setResponder(s -> {
 			if (!syncing) model.cooldown = s;
 		});
@@ -265,7 +266,7 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 		addLineBtn = button("disp_add_line", this::addTextLine, FIELD_H);
 		delLineBtn = button("disp_del_line", this::removeTextLine, FIELD_H);
 		textColorField = field(7, null);
-		textColorField.setFilter(s -> s.matches(DisplayData.HEX_PAT));
+		FilteredEditBox.set(textColorField, s -> s.matches(DisplayData.HEX_PAT));
 		textColorField.setResponder(s -> {
 			if (!syncing) model.textColor = s;
 		});
@@ -275,14 +276,14 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 		strikeBtn = styleToggle("S", () -> { model.strikethrough = !model.strikethrough; syncAll(); });
 		obfBtn = styleToggle("K", () -> { model.obfuscated = !model.obfuscated; syncAll(); });
 		lineWidthField = field(4, null);
-		lineWidthField.setFilter(s -> s.matches("\\d{0,4}"));
+		FilteredEditBox.set(lineWidthField, s -> s.matches("\\d{0,4}"));
 		lineWidthField.setResponder(s -> {
 			if (!syncing) model.lineWidth = s;
 		});
 		shadowBtn = button("disp_shadow_on", () -> { model.textShadow = !model.textShadow; syncAll(); }, FIELD_H);
 		seeBtn = button("disp_see_off", () -> { model.seeThrough = !model.seeThrough; syncAll(); }, FIELD_H);
 		bgHexField = field(9, "disp_bg_hint");
-		bgHexField.setFilter(s -> s.matches(DisplayData.HEX_PAT));
+		FilteredEditBox.set(bgHexField, s -> s.matches(DisplayData.HEX_PAT));
 		bgHexField.setResponder(s -> {
 			if (!syncing) model.bgHex = s;
 		});
@@ -325,7 +326,7 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 
 	private EditBox floatField(boolean signed, java.util.function.Consumer<String> onChange) {
 		EditBox box = field(8, null);
-		box.setFilter(s -> s.matches(signed ? DisplayData.FLOAT_PAT : DisplayData.UFLOAT_PAT));
+		FilteredEditBox.set(box, s -> s.matches(signed ? DisplayData.FLOAT_PAT : DisplayData.UFLOAT_PAT));
 		box.setResponder(s -> {
 			if (!syncing) onChange.accept(s);
 		});
@@ -794,7 +795,7 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 	}
 
 	@Override
-	public void renderCommandUsage(GuiGraphics g, List<FormattedCharSequence> lines, int x, int w, int color, Font usageFont, EditBox box) {
+	public void renderCommandUsage(GuiGraphicsExtractor g, List<FormattedCharSequence> lines, int x, int w, int color, Font usageFont, EditBox box) {
 		if (lines == null || lines.isEmpty() || box == null) return;
 		int boxH = lines.size() * 12;
 		w = Mth.clamp(w, 20, Math.max(20, this.width - 4));
@@ -804,7 +805,7 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 		for (int i = 0; i < lines.size(); i++) {
 			int yy = y + i * 12;
 			g.fill(x - 1, yy, x + w, yy + 12, color);
-			g.drawString(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
+			g.text(usageFont, lines.get(i), x, yy + 2, 0xFFE6EDF3);
 		}
 	}
 
@@ -1119,14 +1120,14 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
 		UiTheme.drawPanel(g, leftPos, topPos, panelW, panelH);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.render(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		UiTheme.drawHeader(g, font, this.title, leftPos, topPos, panelW);
 		int fy = topPos + panelH - FOOTER_H;
 		g.fill(leftPos + 1, fy, leftPos + panelW - 1, fy + 1, 0xFF2B2C2D);
@@ -1144,7 +1145,7 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 			CommandSuggestions cs = activeCmdSuggestions();
 			if (cs != null) {
 				UiTheme.pushOverlay(g);
-				cs.render(g, mouseX, mouseY);
+				cs.extractRenderState(g, mouseX, mouseY);
 			}
 		}
 		if (restX == Integer.MIN_VALUE) {
@@ -1156,7 +1157,7 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 		else if (pointerMoved && !overItemPop(mouseX, mouseY) && !overBlockPop(mouseX, mouseY)) drawTip(g, mouseX, mouseY);
 	}
 
-	private void drawLeftRail(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawLeftRail(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x0 = listX;
 		int x1 = listX + LIST_W;
 		int h = madeRows * ROW_H;
@@ -1174,23 +1175,23 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 			else if (hover) g.fill(x0, y, x1, y + ROW_H, 0xFF191A1B);
 			UiTheme.clipLabel(g, font, id, x0 + 4, y + 2, LIST_W - 22, UiTheme.cLabel());
 			boolean del = hover && mouseX >= x1 - 14;
-			g.drawString(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
+			g.text(font, "\u00d7", x1 - 10, y + 2, del || id.equals(confirmDelete) ? ERR : UiTheme.cMuted(), false);
 		}
 		UiTheme.drawThinScrollBar(g, x1 - 3, madeTop, h, madeScroll, Math.max(0, made.size() - madeRows));
 	}
 
-	private void label(GuiGraphics g, String key, int x, int y) {
-		g.drawString(font, I18n.get(K + key), x, y + 4, UiTheme.cLabel(), false);
+	private void label(GuiGraphicsExtractor g, String key, int x, int y) {
+		g.text(font, I18n.get(K + key), x, y + 4, UiTheme.cLabel(), false);
 	}
 
-	private void drawCycleBox(GuiGraphics g, int x, int y, int w, String text, int mouseX, int mouseY) {
+	private void drawCycleBox(GuiGraphicsExtractor g, int x, int y, int w, String text, int mouseX, int mouseY) {
 		boolean hover = hit(mouseX, mouseY, x, y, w, FIELD_H);
 		UiTheme.drawButton(g, font, Component.empty(), x, y, w, FIELD_H, hover, true);
 		int textW = Math.min(font.width(text), w - 8);
 		UiTheme.clipLabel(g, font, text, x + (w - textW) / 2, y + 4, Math.max(8, w - 8), UiTheme.cButtonText());
 	}
 
-	private void drawForm(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawForm(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		label(g, "prop_id", rightX, idField.getY());
 		drawCycleBox(g, kindX, kindY, kindW, I18n.get(K + "disp_k_" + model.kind), mouseX, mouseY);
 
@@ -1199,17 +1200,17 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 			int descY = rightCmdField.getY() + step;
 			List<FormattedCharSequence> lines = font.split(Component.translatable(K + "disp_inter_desc"), rightW);
 			for (int i = 0; i < lines.size() && descY + i * 11 + 9 <= bodyY + bodyH - 12; i++) {
-				g.drawString(font, lines.get(i), rightX, descY + i * 11 + 2, UiTheme.cMuted(), false);
+				g.text(font, lines.get(i), rightX, descY + i * 11 + 2, UiTheme.cMuted(), false);
 			}
 			return;
 		}
 
 		boolean s0 = subTab == 0;
 		g.fill(subTab0X, subTabY, subTab0X + subTab0W, subTabY + FIELD_H, s0 ? UiTheme.cAccent() : hit(mouseX, mouseY, subTab0X, subTabY, subTab0W, FIELD_H) ? UiTheme.cButtonHover() : UiTheme.cInputBg());
-		g.drawCenteredString(font, I18n.get(K + "disp_tab_look"), subTab0X + subTab0W / 2, subTabY + 4, s0 ? 0xFFFFFFFF : UiTheme.cLabel());
+		g.centeredText(font, I18n.get(K + "disp_tab_look"), subTab0X + subTab0W / 2, subTabY + 4, s0 ? 0xFFFFFFFF : UiTheme.cLabel());
 		String evTab = I18n.get(K + (model.bindInteract ? "disp_tab_ev_on" : "disp_tab_ev_off"));
 		g.fill(subTab1X, subTabY, subTab1X + subTab1W, subTabY + FIELD_H, !s0 ? UiTheme.cAccent() : hit(mouseX, mouseY, subTab1X, subTabY, subTab1W, FIELD_H) ? UiTheme.cButtonHover() : UiTheme.cInputBg());
-		g.drawCenteredString(font, evTab, subTab1X + subTab1W / 2, subTabY + 4, !s0 ? 0xFFFFFFFF : UiTheme.cLabel());
+		g.centeredText(font, evTab, subTab1X + subTab1W / 2, subTabY + 4, !s0 ? 0xFFFFFFFF : UiTheme.cLabel());
 		drawCycleBox(g, bbX, bbY, bbW, I18n.get(K + "disp_bb_" + model.billboard), mouseX, mouseY);
 
 		if (!s0) {
@@ -1218,19 +1219,19 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 		}
 
 		label(g, "disp_offset", rightX, txField.getY());
-		g.drawString(font, "X", txField.getX() - 7, txField.getY() + 4, UiTheme.cMuted(), false);
-		g.drawString(font, "Y", tyField.getX() - 7, tyField.getY() + 4, UiTheme.cMuted(), false);
-		g.drawString(font, "Z", tzField.getX() - 7, tzField.getY() + 4, UiTheme.cMuted(), false);
+		g.text(font, "X", txField.getX() - 7, txField.getY() + 4, UiTheme.cMuted(), false);
+		g.text(font, "Y", tyField.getX() - 7, tyField.getY() + 4, UiTheme.cMuted(), false);
+		g.text(font, "Z", tzField.getX() - 7, tzField.getY() + 4, UiTheme.cMuted(), false);
 
 		label(g, "disp_scale", rightX, sxField.getY());
-		g.drawString(font, "X", sxField.getX() - 7, sxField.getY() + 4, UiTheme.cMuted(), false);
-		g.drawString(font, "Y", syField.getX() - 7, syField.getY() + 4, UiTheme.cMuted(), false);
-		g.drawString(font, "Z", szField.getX() - 7, szField.getY() + 4, UiTheme.cMuted(), false);
+		g.text(font, "X", sxField.getX() - 7, sxField.getY() + 4, UiTheme.cMuted(), false);
+		g.text(font, "Y", syField.getX() - 7, syField.getY() + 4, UiTheme.cMuted(), false);
+		g.text(font, "Z", szField.getX() - 7, szField.getY() + 4, UiTheme.cMuted(), false);
 
 		label(g, "disp_rot", rightX, yawField.getY());
-		g.drawString(font, "Y", yawField.getX() - 7, yawField.getY() + 4, UiTheme.cMuted(), false);
-		g.drawString(font, "P", pitchField.getX() - 7, pitchField.getY() + 4, UiTheme.cMuted(), false);
-		g.drawString(font, "R", rollField.getX() - 7, rollField.getY() + 4, UiTheme.cMuted(), false);
+		g.text(font, "Y", yawField.getX() - 7, yawField.getY() + 4, UiTheme.cMuted(), false);
+		g.text(font, "P", pitchField.getX() - 7, pitchField.getY() + 4, UiTheme.cMuted(), false);
+		g.text(font, "R", rollField.getX() - 7, rollField.getY() + 4, UiTheme.cMuted(), false);
 
 		if (model.kind == DisplayData.KIND_TEXT) {
 			label(g, "disp_text", rightX, richTextBtn.getY());
@@ -1245,7 +1246,7 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 
 			label(g, "disp_align", rightX, alignY);
 			drawCycleBox(g, alignX, alignY, alignW, I18n.get(K + "disp_al_" + model.align), mouseX, mouseY);
-			g.drawString(font, I18n.get(K + "disp_line_w"), lineWidthField.getX() - font.width(I18n.get(K + "disp_line_w")) - 3, alignY + 4, UiTheme.cLabel(), false);
+			g.text(font, I18n.get(K + "disp_line_w"), lineWidthField.getX() - font.width(I18n.get(K + "disp_line_w")) - 3, alignY + 4, UiTheme.cLabel(), false);
 
 			label(g, "disp_bg", rightX, bgModeY);
 			drawCycleBox(g, bgModeX, bgModeY, bgModeW, I18n.get(K + "disp_bg_" + model.bgMode), mouseX, mouseY);
@@ -1261,23 +1262,23 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 			drawCycleBox(g, itemCtxX, itemCtxY, itemCtxW, I18n.get(K + "disp_ic_" + model.itemContext), mouseX, mouseY);
 			UiTheme.drawSlot(g, itemSlotX, itemSlotY);
 			ItemStack st = DisplayPack.buildItemStack(model);
-			if (!st.isEmpty()) g.renderItem(st, itemSlotX + 1, itemSlotY + 1);
+			if (!st.isEmpty()) g.item(st, itemSlotX + 1, itemSlotY + 1);
 		} else if (model.kind == DisplayData.KIND_BLOCK) {
 			label(g, "disp_block", rightX, blockField.getY());
 		}
 	}
 
-	private void drawInteractLabels(GuiGraphics g) {
+	private void drawInteractLabels(GuiGraphicsExtractor g) {
 		label(g, "disp_width", rightX, widthField.getY());
-		g.drawString(font, I18n.get(K + "disp_height"), widthField.getX() + 42 + 8, heightField.getY() + 4, UiTheme.cLabel(), false);
+		g.text(font, I18n.get(K + "disp_height"), widthField.getX() + 42 + 8, heightField.getY() + 4, UiTheme.cLabel(), false);
 		if (labelField.visible) label(g, "disp_label", rightX, labelField.getY());
-		g.drawString(font, I18n.get(K + "prop_cd"), cdField.getX() - font.width(I18n.get(K + "prop_cd")) - 4, cdField.getY() + 4, UiTheme.cLabel(), false);
-		g.drawString(font, I18n.get(K + "aj_unit_tick"), cdField.getX() + cdField.getWidth() + 2, cdField.getY() + 4, UiTheme.cMuted(), false);
+		g.text(font, I18n.get(K + "prop_cd"), cdField.getX() - font.width(I18n.get(K + "prop_cd")) - 4, cdField.getY() + 4, UiTheme.cLabel(), false);
+		g.text(font, I18n.get(K + "aj_unit_tick"), cdField.getX() + cdField.getWidth() + 2, cdField.getY() + 4, UiTheme.cMuted(), false);
 		label(g, "disp_left", rightX, leftCmdField.getY());
 		label(g, "disp_right", rightX, rightCmdField.getY());
 	}
 
-	private void drawStatus(GuiGraphics g) {
+	private void drawStatus(GuiGraphicsExtractor g) {
 		String text = status.getString();
 		int color = statusColor;
 		if (text.isEmpty()) {
@@ -1287,7 +1288,7 @@ public class DisplayEditorScreen extends Screen implements CommandSuggestionHost
 		UiTheme.clipLabel(g, font, text, rightX, bodyY + bodyH - 9, rightW, color);
 	}
 
-	private void drawTip(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawTip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		if (model.kind == DisplayData.KIND_ITEM && subTab == 0 && hit(mouseX, mouseY, itemSlotX, itemSlotY, 18, 18)) {
 			ItemStack st = DisplayPack.buildItemStack(model);
 			if (!st.isEmpty()) g.setComponentTooltipForNextFrame(font, getTooltipFromItem(this.minecraft, st), mouseX, mouseY);
