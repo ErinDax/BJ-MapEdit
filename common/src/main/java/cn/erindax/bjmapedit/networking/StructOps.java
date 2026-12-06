@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -43,6 +44,15 @@ public final class StructOps {
 		return x + "," + y + "," + z;
 	}
 
+	private static boolean chunksLoaded(ServerLevel level, BlockPos min, BlockPos max) {
+		for (int cx = SectionPos.blockToSectionCoord(min.getX()); cx <= SectionPos.blockToSectionCoord(max.getX()); cx++) {
+			for (int cz = SectionPos.blockToSectionCoord(min.getZ()); cz <= SectionPos.blockToSectionCoord(max.getZ()); cz++) {
+				if (!level.getChunkSource().hasChunk(cx, cz)) return false;
+			}
+		}
+		return true;
+	}
+
 	public static Result save(MinecraftServer server, ServerPlayer player, Path root, String id, String specText) throws IOException {
 		if (id == null || !id.matches(ID)) return new Result("screen.bj_mapedit.prop_bad_id", "");
 		JsonObject spec = JsonParser.parseString(specText).getAsJsonObject();
@@ -70,7 +80,7 @@ public final class StructOps {
 			BlockPos max = new BlockPos(Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2]));
 			Vec3i size = new Vec3i(max.getX() - min.getX() + 1, max.getY() - min.getY() + 1, max.getZ() - min.getZ() + 1);
 			if (size.getX() > MAX_SIDE || size.getY() > MAX_SIDE || size.getZ() > MAX_SIDE) return new Result("screen.bj_mapedit.struct_too_big", "");
-			if (!level.hasChunksAt(min.getX(), min.getZ(), max.getX(), max.getZ())) return new Result("screen.bj_mapedit.struct_not_loaded", "");
+			if (!chunksLoaded(level, min, max)) return new Result("screen.bj_mapedit.struct_not_loaded", "");
 			StructureTemplate template = new StructureTemplate();
 			template.fillFromWorld(level, min, size, spec.get("entities").getAsBoolean(), Blocks.STRUCTURE_VOID);
 			template.setAuthor(player.getGameProfile().getName());
