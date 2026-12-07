@@ -32,7 +32,7 @@ public abstract class CommandSuggestionsMixin {
 
 	@Inject(method = "setAllowSuggestions", at = @At("RETURN"))
 	private void mapedit$clearWhenDisabled(boolean allow, CallbackInfo ci) {
-		if (allow || !(Minecraft.getInstance().screen instanceof CommandSuggestionHost)) return;
+		if (allow || !(Minecraft.getInstance().gui.screen() instanceof CommandSuggestionHost)) return;
 		currentParse = null;
 		pendingSuggestions = null;
 		commandUsage.clear();
@@ -40,7 +40,7 @@ public abstract class CommandSuggestionsMixin {
 
 	@Inject(method = "extractUsage", at = @At("HEAD"), cancellable = true)
 	private void mapedit$usageInEditor(GuiGraphicsExtractor g, CallbackInfo ci) {
-		if (!(Minecraft.getInstance().screen instanceof CommandSuggestionHost ed)) return;
+		if (!(Minecraft.getInstance().gui.screen() instanceof CommandSuggestionHost ed)) return;
 		ci.cancel();
 		ed.renderCommandUsage(g, commandUsage, commandUsagePosition, commandUsageWidth, fillColor, font, input);
 	}

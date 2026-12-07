@@ -16,7 +16,7 @@ public abstract class AbstractContainerEventHandlerFocusMixin {
 	@Inject(method = "setFocused", at = @At("HEAD"), cancellable = true)
 	private void mapedit$skipButtonFocus(GuiEventListener listener, CallbackInfo ci) {
 		if (!(listener instanceof AbstractButton)) return;
-		Screen s = Minecraft.getInstance().screen;
+		Screen s = Minecraft.getInstance().gui.screen();
 		if (s == null || !s.getClass().getName().startsWith("cn.erindax.bjmapedit")) return;
 		if ((Object) this != s) return;
 		ci.cancel();

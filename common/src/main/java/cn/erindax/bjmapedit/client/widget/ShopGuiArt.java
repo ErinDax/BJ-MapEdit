@@ -129,7 +129,7 @@ public final class ShopGuiArt {
 		Minecraft mc = Minecraft.getInstance();
 		try {
 			if (vanillaOnly) {
-				IoSupplier<InputStream> sup = mc.getVanillaPackResources().getResource(PackType.CLIENT_RESOURCES, loc);
+				IoSupplier<InputStream> sup = mc.getVanillaPackResources().fullResources().getResource(PackType.CLIENT_RESOURCES, loc);
 				if (sup != null) {
 					try (InputStream in = sup.get(); NativeImage ni = NativeImage.read(in)) {
 						return fromNative(ni);

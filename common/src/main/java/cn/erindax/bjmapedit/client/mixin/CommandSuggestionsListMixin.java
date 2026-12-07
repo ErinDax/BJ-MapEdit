@@ -18,7 +18,7 @@ public abstract class CommandSuggestionsListMixin {
 
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void mapedit$placeInEditor(CallbackInfo ci) {
-		Screen s = Minecraft.getInstance().screen;
+		Screen s = Minecraft.getInstance().gui.screen();
 		if (!(s instanceof CommandSuggestionHost ed) || rect == null) return;
 		int count = Math.max(1, rect.getHeight() / 12);
 		int[] box = ed.placeCommandSuggestions(rect.getX(), rect.getWidth(), count);

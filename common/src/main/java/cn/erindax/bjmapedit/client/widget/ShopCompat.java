@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class ShopCompat {
-	public static final String META = "{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"BJ-MapEdit Shops\"\n  }\n}\n";
+	public static final String META = "{\n  \"pack\": {\n    \"min_format\": [121, 0],\n    \"max_format\": 121,\n    \"description\": \"BJ-MapEdit Shops\"\n  }\n}\n";
 	public static final String FUNCTIONS = "function";
 	public static final String FUNCTION_TAGS = "tags/function";
 	public static final String BLOCK_TAGS = "tags/block";
@@ -109,13 +109,13 @@ public final class ShopCompat {
 	}
 
 	public static ItemStack filler() {
-		ItemStack stack = new ItemStack(Items.GRAY_STAINED_GLASS_PANE);
+		ItemStack stack = new ItemStack(Items.STAINED_GLASS_PANE.gray());
 		stack.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
 		return stack;
 	}
 
 	public static ItemStack blankIcon(int cmd, String shop, int page, int slot) {
-		ItemStack stack = new ItemStack(Items.LIGHT_GRAY_STAINED_GLASS_PANE);
+		ItemStack stack = new ItemStack(Items.STAINED_GLASS_PANE.lightGray());
 		stack.set(DataComponents.MAX_STACK_SIZE, 1);
 		stack.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, new LinkedHashSet<>()));
 		if (cmd > 0) stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of((float) cmd), List.of(), List.of(), List.of()));

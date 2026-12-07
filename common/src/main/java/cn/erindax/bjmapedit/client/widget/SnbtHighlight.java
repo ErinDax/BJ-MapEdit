@@ -3,6 +3,7 @@ package cn.erindax.bjmapedit.client.widget;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.StringDecomposer;
 
@@ -29,8 +30,8 @@ public final class SnbtHighlight {
 	private SnbtHighlight() {}
 
 	private static int color(ChatFormatting f) {
-		Integer c = f.getColor();
-		return c == null ? PUNCT : c;
+		TextColor c = TextColor.fromLegacyFormat(f);
+		return c == null ? PUNCT : c.getValue();
 	}
 
 	public static void json(String line, List<FormattedCharSequence> out) {

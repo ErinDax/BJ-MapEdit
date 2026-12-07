@@ -119,7 +119,7 @@ public final class StructWand {
 	}
 
 	public static boolean onUse(Minecraft mc) {
-		if (mc.player == null || mc.level == null || mc.screen != null || !holding(mc)) return false;
+		if (mc.player == null || mc.level == null || mc.gui.screen() != null || !holding(mc)) return false;
 		if (!armed) return true;
 		armed = false;
 		if (mc.player.isShiftKeyDown()) {

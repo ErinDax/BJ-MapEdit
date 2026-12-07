@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.CharacterEvent;
@@ -764,7 +765,7 @@ public class BookEditorScreen extends Screen {
 	private boolean handleFooterClick(double mx, double my, int button) {
 		if (!UiTheme.inFooterBar(mx, my, leftPos, topPos, WIDTH, HEIGHT, FOOTER_H)) return false;
 		if (UiTheme.clickWidgets(mx, my, button, useHeldBtn, copyBtn, giveBtn, saveBtn)) return true;
-		if (button == 0) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) setFocused(null);
 		return true;
 	}
 
@@ -877,11 +878,11 @@ public class BookEditorScreen extends Screen {
 		double mouseY = event.y();
 		int button = event.button();
 		dragEditBox = null;
-		if (button == 0 && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
 			return true;
 		}
 		if (handleTemplateMenuClick(mouseX, mouseY)) return true;
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick tsc = UiTheme.clickBar(templateScrollBarX(), templateListTop(), templateListH(), templateScroll, templateMaxScroll, mouseX, mouseY);
 			if (tsc != null) {
 				draggingTemplateScroll = true;
@@ -894,7 +895,7 @@ public class BookEditorScreen extends Screen {
 			}
 		}
 		if (handleTemplateRailClick(mouseX, mouseY, button)) return true;
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick sc = UiTheme.clickBar(leftPos + INPUT_X + INPUT_W + 4, topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, scrollOffset, maxScroll, mouseX, mouseY);
 			if (sc != null) {
 				draggingScroll = true;
@@ -908,8 +909,8 @@ public class BookEditorScreen extends Screen {
 		}
 		if (handleFooterClick(mouseX, mouseY, button)) return true;
 		boolean result = super.mouseClicked(event, doubleClick);
-		if (button == 0 && !result) setFocused(null);
-		if (button == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && !result) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			for (EditBox box : contentLineBoxes) {
 				if (box.isFocused()) {
 					dragEditBox = box;
@@ -927,7 +928,7 @@ public class BookEditorScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (draggingTemplateScroll && button == 0) {
+		if (draggingTemplateScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(templateListTop(), templateListH(), templateMaxScroll, mouseY, templateScrollGrab);
 			if (next != templateScroll) {
 				templateScroll = next;
@@ -935,7 +936,7 @@ public class BookEditorScreen extends Screen {
 			}
 			return true;
 		}
-		if (draggingScroll && button == 0) {
+		if (draggingScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, maxScroll, mouseY, scrollGrabOffset);
 			if (next != scrollOffset) {
 				scrollOffset = next;
@@ -943,7 +944,7 @@ public class BookEditorScreen extends Screen {
 			}
 			return true;
 		}
-		if (dragEditBox != null && dragEditBox.isFocused() && button == 1) {
+		if (dragEditBox != null && dragEditBox.isFocused() && button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			dragging = true;
 			dragEditBox.onClick(event, false);
 			setHighlightPos(dragEditBox, dragAnchorPos);
@@ -951,7 +952,7 @@ public class BookEditorScreen extends Screen {
 			updatePreview();
 			return true;
 		}
-		if (button == 0 && updateTemplateDrag(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && updateTemplateDrag(mouseX, mouseY)) return true;
 		return super.mouseDragged(event, deltaX, deltaY);
 	}
 
@@ -959,7 +960,7 @@ public class BookEditorScreen extends Screen {
 	public boolean mouseReleased(MouseButtonEvent event) {
 		int button = event.button();
 		dragEditBox = null;
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			boolean moved = finishTemplateDrag();
 			draggingScroll = false;
 			draggingTemplateScroll = false;
@@ -971,17 +972,17 @@ public class BookEditorScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
-		if (templateMenu.isOpen() && keyCode == 256) {
+		if (templateMenu.isOpen() && keyCode == InputConstants.KEY_ESCAPE) {
 			templateMenu.close();
 			templateMenuRow = null;
 			return true;
 		}
 		if (isRenamingTemplate() && templateRenameBox != null && templateRenameBox.visible) {
-			if (keyCode == 257 || keyCode == 335) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 				commitTemplateRename();
 				return true;
 			}
-			if (keyCode == 256) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				cancelTemplateRename();
 				return true;
 			}
@@ -1151,7 +1152,7 @@ public class BookEditorScreen extends Screen {
 
 	private void openTextEditor() {
 		syncContentLinesFromBoxes();
-		Minecraft.getInstance().setScreen(new TextEditorScreen(this, allPagesText(), newText -> {
+		Minecraft.getInstance().gui.setScreen(new TextEditorScreen(this, allPagesText(), newText -> {
 			if (newText == null) return;
 			applyImportedText(newText);
 			contentPendingRebuild = true;
@@ -1280,7 +1281,7 @@ public class BookEditorScreen extends Screen {
 	private void openBookNameTextEditor() {
 		String currentText = bookNameField.getValue();
 		pendingBookName = currentText;
-		Minecraft.getInstance().setScreen(new TextEditorScreen(this, currentText, newText -> {
+		Minecraft.getInstance().gui.setScreen(new TextEditorScreen(this, currentText, newText -> {
 			if (newText != null) pendingBookName = newText;
 		}));
 	}
@@ -1385,7 +1386,7 @@ public class BookEditorScreen extends Screen {
 		}
 		boolean hasSel = TemplateOrg.hasSel(selectedTemplate, selectedFolder);
 		if (mouseY >= topPos && mouseY < topPos + UiTheme.HEADER_H) {
-			if (button == 0 && UiTheme.hitNewFolder(templateRailX, templateRailW, topPos, font, mouseX, mouseY, hasSel)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.hitNewFolder(templateRailX, templateRailW, topPos, font, mouseX, mouseY, hasSel)) {
 				createTemplateFolder();
 				return true;
 			}
@@ -1404,13 +1405,13 @@ public class BookEditorScreen extends Screen {
 			return true;
 		}
 		TemplateOrg.Row row = rows.get(idx);
-		if (button == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			if (isRenamingTemplate()) commitTemplateRename();
 			templateMenuRow = row;
 			templateMenu.show(font, (int) mouseX, (int) mouseY, this.width, this.height);
 			return true;
 		}
-		if (button != 0) return true;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) return true;
 		if (row.folder ? TemplateOrg.folderEq(renamingFolder, row.folderName) : renamingTemplate == row.storeIndex) {
 			return true;
 		}

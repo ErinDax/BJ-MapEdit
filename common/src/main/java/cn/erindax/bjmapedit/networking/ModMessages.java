@@ -19,8 +19,11 @@ public final class ModMessages {
 		if (stack.isEmpty()) return;
 		player.getInventory().add(stack);
 		if (!stack.isEmpty()) {
-			ItemEntity dropped = player.drop(stack, false);
-			if (dropped != null) dropped.setNoPickUpDelay();
+			ItemEntity dropped = player.createItemStackToDrop(stack, false, false);
+			if (dropped != null) {
+				dropped.setNoPickUpDelay();
+				player.level().addFreshEntity(dropped);
+			}
 		}
 	}
 

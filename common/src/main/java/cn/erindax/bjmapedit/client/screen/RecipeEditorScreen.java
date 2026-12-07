@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -52,7 +53,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
-import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -502,7 +502,7 @@ public class RecipeEditorScreen extends Screen {
 	private boolean handleFooterClick(double mx, double my, int button) {
 		if (!UiTheme.inFooterBar(mx, my, leftPos, topPos, WIDTH, HEIGHT, FOOTER_H)) return false;
 		if (UiTheme.clickWidgets(mx, my, button, copyBtn, saveBtn)) return true;
-		if (button == 0) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) setFocused(null);
 		return true;
 	}
 
@@ -713,7 +713,7 @@ public class RecipeEditorScreen extends Screen {
 	}
 
 	private boolean clickGroupSuggestion(double mx, double my, int button) {
-		if (button != 0 || groupSuggestions.isEmpty() || groupField == null || !groupField.isFocused()) return false;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT || groupSuggestions.isEmpty() || groupField == null || !groupField.isFocused()) return false;
 		int sx = groupField.getX();
 		int sy = groupListY();
 		int idx = SuggestionPopup.hitIndex(mx, my, sx, sy, groupField.getWidth(), groupSuggestions.size(), groupSuggestionScroll);
@@ -1076,34 +1076,34 @@ public class RecipeEditorScreen extends Screen {
 		double mouseY = event.y();
 		int button = event.button();
 		if (namingOpen) {
-			if (button == 0 && hitEditBox(nameField, mouseX, mouseY)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && hitEditBox(nameField, mouseX, mouseY)) {
 				setFocused(nameField);
 				nameField.setFocused(true);
 				return nameField.mouseClicked(event, doubleClick);
 			}
-			if (button == 0 && hitWidget(nameOkBtn, mouseX, mouseY)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && hitWidget(nameOkBtn, mouseX, mouseY)) {
 				return nameOkBtn.mouseClicked(event, doubleClick);
 			}
-			if (button == 0 && hitWidget(nameCancelBtn, mouseX, mouseY)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && hitWidget(nameCancelBtn, mouseX, mouseY)) {
 				return nameCancelBtn.mouseClicked(event, doubleClick);
 			}
 			if (!hitNamePopup(mouseX, mouseY)) closeNamePopup();
 			return true;
 		}
 		if (clickGroupSuggestion(mouseX, mouseY, button)) return true;
-		if (button == 0 && pressGroupSuggestionBar(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && pressGroupSuggestionBar(mouseX, mouseY)) return true;
 		if (handleRecipeMenuClick(mouseX, mouseY)) return true;
-		if (button == 0 && !hitEditBox(searchField, mouseX, mouseY) && !hitEditBox(groupField, mouseX, mouseY)
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && !hitEditBox(searchField, mouseX, mouseY) && !hitEditBox(groupField, mouseX, mouseY)
 			&& !hitEditBox(recipeSearchField, mouseX, mouseY)
 			&& !overGroupSuggestions(mouseX, mouseY)) {
 			setFocused(null);
 			groupSuggestions = List.of();
 			groupSuggestionIdx = -1;
 		}
-		if (button == 0 && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
 			return true;
 		}
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick sc = UiTheme.clickBar(paletteScrollX(), paletteListTop(), paletteListH(),
 				searchScroll, maxSearchScroll, mouseX, mouseY);
 			if (sc != null) {
@@ -1124,12 +1124,12 @@ public class RecipeEditorScreen extends Screen {
 
 		if (handleRecipeListClick(mouseX, mouseY, button)) return true;
 
-		if (button == 0 && !overGroupSuggestions(mouseX, mouseY) && hitStepper(plusX, plusY, mouseX, mouseY)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && !overGroupSuggestions(mouseX, mouseY) && hitStepper(plusX, plusY, mouseX, mouseY)) {
 			resultCount = Mth.clamp(resultCount + 1, 1, maxResultCount());
 			UiTheme.playClick();
 			return true;
 		}
-		if (button == 0 && !overGroupSuggestions(mouseX, mouseY) && hitStepper(minusX, minusY, mouseX, mouseY)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && !overGroupSuggestions(mouseX, mouseY) && hitStepper(minusX, minusY, mouseX, mouseY)) {
 			resultCount = Mth.clamp(resultCount - 1, 1, maxResultCount());
 			UiTheme.playClick();
 			return true;
@@ -1138,17 +1138,17 @@ public class RecipeEditorScreen extends Screen {
 		if (!hitEditBox(groupField, mouseX, mouseY) && !overGroupSuggestions(mouseX, mouseY)) {
 			int paletteIdx = paletteIndexAt(mouseX, mouseY);
 			if (paletteIdx >= 0) {
-				if (button == 0) beginDrag(paletteItems().get(paletteIdx), SRC_PALETTE, mouseX, mouseY);
+				if (button == InputConstants.MOUSE_BUTTON_LEFT) beginDrag(paletteItems().get(paletteIdx), SRC_PALETTE, mouseX, mouseY);
 				return true;
 			}
 
 			int slot = slotAt(mouseX, mouseY);
 			if (slot != SRC_NONE) {
-				if (button == 1) {
+				if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 					clearSlot(slot);
 					return true;
 				}
-				if (button == 0) {
+				if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 					Identifier item = itemIn(slot);
 					ItemStack carry = slot == SRC_RESULT ? lockedResultStack() : ItemStack.EMPTY;
 					if (item != null) beginDrag(item, carry, slot, mouseX, mouseY);
@@ -1157,7 +1157,7 @@ public class RecipeEditorScreen extends Screen {
 			}
 			int inv = invAt(mouseX, mouseY);
 			if (inv >= 0) {
-				if (button == 0) {
+				if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 					Identifier item = invItemId(inv);
 					if (item != null) beginDrag(item, invStack(inv), SRC_INV + inv, mouseX, mouseY);
 				}
@@ -1166,7 +1166,7 @@ public class RecipeEditorScreen extends Screen {
 		}
 		if (handleFooterClick(mouseX, mouseY, button)) return true;
 		boolean result = super.mouseClicked(event, doubleClick);
-		if (button == 0 && SuggestionPopup.clickOpens(groupField, mouseX, mouseY)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && SuggestionPopup.clickOpens(groupField, mouseX, mouseY)) {
 			setFocused(groupField);
 			groupField.setFocused(true);
 			updateGroupSuggestions();
@@ -1192,19 +1192,19 @@ public class RecipeEditorScreen extends Screen {
 		if (namingOpen) {
 			return nameField != null && nameField.mouseDragged(event, dragX, dragY);
 		}
-		if (SuggestionPopup.isDragging() && button == 0) {
+		if (SuggestionPopup.isDragging() && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			groupSuggestionScroll = SuggestionPopup.dragTo(mouseY);
 			return true;
 		}
-		if (draggingPaletteScroll && button == 0) {
+		if (draggingPaletteScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			searchScroll = UiTheme.scrollAtGrab(paletteListTop(), paletteListH(), maxSearchScroll, mouseY, paletteScrollGrab);
 			return true;
 		}
-		if (draggingRecipeScroll && button == 0) {
+		if (draggingRecipeScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			recipeScroll = UiTheme.scrollAtGrab(recipeListTop(), recipeListH(), recipeMaxScroll, mouseY, recipeScrollGrab);
 			return true;
 		}
-		if (button == 0 && updateItemDrag(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && updateItemDrag(mouseX, mouseY)) return true;
 		return super.mouseDragged(event, dragX, dragY);
 	}
 
@@ -1216,7 +1216,7 @@ public class RecipeEditorScreen extends Screen {
 		if (namingOpen) {
 			return nameField != null && nameField.mouseReleased(event);
 		}
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			boolean dropped = finishItemDrag(mouseX, mouseY);
 			draggingPaletteScroll = false;
 			draggingRecipeScroll = false;
@@ -1255,48 +1255,48 @@ public class RecipeEditorScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
-		if (recipeMenu.isOpen() && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+		if (recipeMenu.isOpen() && keyCode == InputConstants.KEY_ESCAPE) {
 			recipeMenu.close();
 			recipeMenuRow = null;
 			return true;
 		}
 		if (namingOpen) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				closeNamePopup();
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER
-				|| (KeyCombos.shortcut(event.modifiers()) && keyCode == GLFW.GLFW_KEY_S)) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER
+				|| (KeyCombos.shortcut(event.modifiers()) && keyCode == InputConstants.KEY_S)) {
 				confirmNamePopup();
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_TAB) {
+			if (keyCode == InputConstants.KEY_TAB) {
 				setFocused(nameField);
 				if (nameField != null) nameField.setFocused(true);
 				return true;
 			}
 			return nameField != null && nameField.keyPressed(event);
 		}
-		if (KeyCombos.shortcut(event.modifiers()) && keyCode == GLFW.GLFW_KEY_S) {
+		if (KeyCombos.shortcut(event.modifiers()) && keyCode == InputConstants.KEY_S) {
 			requestSave();
 			return true;
 		}
 		if (!groupSuggestions.isEmpty() && groupField != null && groupField.isFocused()) {
-			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_TAB) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || keyCode == InputConstants.KEY_TAB) {
 				pickGroupSuggestion(Math.max(0, groupSuggestionIdx));
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_DOWN) {
+			if (keyCode == InputConstants.KEY_DOWN) {
 				groupSuggestionIdx = Math.min(groupSuggestionIdx + 1, groupSuggestions.size() - 1);
 				groupSuggestionScroll = SuggestionPopup.keepVisible(groupSuggestionIdx, groupSuggestionScroll, groupSuggestions.size());
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_UP) {
+			if (keyCode == InputConstants.KEY_UP) {
 				groupSuggestionIdx = Math.max(0, groupSuggestionIdx - 1);
 				groupSuggestionScroll = SuggestionPopup.keepVisible(groupSuggestionIdx, groupSuggestionScroll, groupSuggestions.size());
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				groupSuggestions = List.of();
 				groupSuggestionIdx = -1;
 				return true;
@@ -2011,12 +2011,12 @@ public class RecipeEditorScreen extends Screen {
 		int idx = recipeIndexAt(my);
 		if (idx < 0) return my >= recipeListTop();
 		ListedRecipe row = recipeRows.get(idx);
-		if (button == 1 && row.owned) {
+		if (button == InputConstants.MOUSE_BUTTON_RIGHT && row.owned) {
 			recipeMenuRow = row;
 			recipeMenu.show(font, (int) mx, (int) my, this.width, this.height);
 			return true;
 		}
-		if (button == 0 || button == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			loadListedRecipe(row);
 			return true;
 		}
@@ -2606,7 +2606,7 @@ public class RecipeEditorScreen extends Screen {
 		Path meta = packRoot.resolve("pack.mcmeta");
 		if (Files.isRegularFile(meta)) return;
 		Files.writeString(meta,
-			"{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"BJ-MapEdit\"\n  }\n}\n",
+			"{\n  \"pack\": {\n    \"min_format\": [121, 0],\n    \"max_format\": 121,\n    \"description\": \"BJ-MapEdit\"\n  }\n}\n",
 			StandardCharsets.UTF_8);
 	}
 
@@ -2623,7 +2623,7 @@ public class RecipeEditorScreen extends Screen {
 						player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.recipe_not_loaded"));
 					}
 				}
-				if (Minecraft.getInstance().screen instanceof RecipeEditorScreen screen) {
+				if (Minecraft.getInstance().gui.screen() instanceof RecipeEditorScreen screen) {
 					screen.refreshRecipeList();
 				}
 			});

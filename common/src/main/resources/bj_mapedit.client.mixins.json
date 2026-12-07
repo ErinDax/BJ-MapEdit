@@ -5,7 +5,7 @@
   "client": [
     "EditBoxThemeMixin",
     "EditBoxFilterMixin",
-    "MinecraftImeMixin",
+    "GuiImeMixin",
     "AbstractButtonThemeMixin",
     "AbstractWidgetFocusMixin",
     "ScreenFocusMixin",
@@ -17,7 +17,7 @@
     "CommandSuggestionsListMixin",
     "AdventureModePredicateAccessor",
     "MinecraftWandMixin",
-    "LocalPlayerCamWandMixin"
+    "MultiPlayerGameModeCamWandMixin"
   ],
   "injectors": {
     "defaultRequire": 1

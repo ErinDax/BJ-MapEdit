@@ -15,13 +15,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.HangingSignItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SignItem;
 import net.minecraft.world.level.block.SignBlock;
+import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.properties.WoodType;
 
 import java.util.ArrayList;
@@ -38,7 +38,7 @@ public final class SignTexts {
 		if (items == null) {
 			List<Item> list = new ArrayList<>();
 			for (Item item : BuiltInRegistries.ITEM) {
-				if (item instanceof SignItem && !(item instanceof HangingSignItem)) list.add(item);
+				if (item instanceof BlockItem block && block.getBlock() instanceof StandingSignBlock) list.add(item);
 			}
 			if (list.isEmpty()) list.add(Items.OAK_SIGN);
 			items = list;
@@ -138,8 +138,8 @@ public final class SignTexts {
 	}
 
 	public static SignText text(SignData.Side side) {
-		Component[] lines = new Component[SignData.LINES];
-		for (int i = 0; i < SignData.LINES; i++) lines[i] = line(side.line(i), side.command(i));
+		List<Component> lines = new ArrayList<>();
+		for (int i = 0; i < SignData.LINES; i++) lines.add(line(side.line(i), side.command(i)));
 		return new SignText(lines, lines, dye(side.color), side.glow);
 	}
 
@@ -152,7 +152,7 @@ public final class SignTexts {
 	}
 
 	private static CompoundTag sideTag(SignData.Side side, boolean replaceFiltered) {
-		Tag encoded = SignText.DIRECT_CODEC.encodeStart(ops(), text(side)).result().orElse(null);
+		Tag encoded = SignText.CODEC.encodeStart(ops(), text(side)).result().orElse(null);
 		CompoundTag tag = encoded instanceof CompoundTag c ? c : new CompoundTag();
 		Tag messages = tag.get("messages");
 		if (replaceFiltered && messages != null) tag.put("filtered_messages", messages.copy());
@@ -168,8 +168,8 @@ public final class SignTexts {
 		SignData d = new SignData();
 		d.wood = idFor(SignBlock.getWoodType(sign.getBlockState().getBlock()));
 		d.waxed = sign.isWaxed();
-		readSide(sign.getFrontText(), d.side(0));
-		readSide(sign.getBackText(), d.side(1));
+		readSide(sign.getText(SignTextSlot.FRONT), d.side(0));
+		readSide(sign.getText(SignTextSlot.BACK), d.side(1));
 		return d;
 	}
 
@@ -177,7 +177,7 @@ public final class SignTexts {
 		side.color = text.getColor().getName();
 		side.glow = text.hasGlowingText();
 		for (int i = 0; i < SignData.LINES; i++) {
-			Component c = text.getMessage(i, false);
+			Component c = text.getMessages(false).get(i);
 			side.set(i, SectionText.fromComponent(c), command(c));
 		}
 	}

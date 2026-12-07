@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import cn.erindax.bjmapedit.client.DatapackNet;
 import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.FilteredEditBox;
@@ -33,7 +34,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import org.lwjgl.glfw.GLFW;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -1191,10 +1191,10 @@ public class StructEditorScreen extends Screen {
 	}
 
 	private boolean pressed(double mx, double my, int button) {
-		if (button != 0 && button != 1) return false;
-		int dir = button == 0 ? 1 : -1;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT && button != InputConstants.MOUSE_BUTTON_RIGHT) return false;
+		int dir = button == InputConstants.MOUSE_BUTTON_LEFT ? 1 : -1;
 		for (int i = 0; i < TABS.length; i++) {
-			if (button == 0 && hit(mx, my, tabX[i], bodyY, tabW[i], FIELD_H)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && hit(mx, my, tabX[i], bodyY, tabW[i], FIELD_H)) {
 				UiTheme.playClick();
 				setTab(i);
 				return true;
@@ -1220,7 +1220,7 @@ public class StructEditorScreen extends Screen {
 				return true;
 			}
 		}
-		if (button != 0) return false;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		if (!busy && hit(mx, my, saveX, footerY, saveW, 20)) {
 			UiTheme.playClick();
 			save();
@@ -1273,17 +1273,17 @@ public class StructEditorScreen extends Screen {
 		double my = event.y();
 		int button = event.button();
 		if (invPicker.isOpen()) {
-			ItemStack picked = button == 0 ? invPicker.stackAt(this.width, this.height, mx, my) : ItemStack.EMPTY;
+			ItemStack picked = button == InputConstants.MOUSE_BUTTON_LEFT ? invPicker.stackAt(this.width, this.height, mx, my) : ItemStack.EMPTY;
 			if (!picked.isEmpty()) {
 				UiTheme.playClick();
 				invPicker.close();
 				addStack(picked);
-			} else if (button == 1 || button == 0 && !invPicker.inPanel(this.width, this.height, mx, my)) {
+			} else if (button == InputConstants.MOUSE_BUTTON_RIGHT || button == InputConstants.MOUSE_BUTTON_LEFT && !invPicker.inPanel(this.width, this.height, mx, my)) {
 				invPicker.close();
 			}
 			return true;
 		}
-		if (button == 0 && overItemPop(mx, my)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && overItemPop(mx, my)) {
 			int total = itemHits.size();
 			Integer bar = SuggestionPopup.pressBar(itemField.getX(), itemPopY(), itemPopW(), total, itemScroll, mx, my);
 			int idx = SuggestionPopup.hitIndex(mx, my, itemField.getX(), itemPopY(), itemPopW(), total, itemScroll);
@@ -1295,7 +1295,7 @@ public class StructEditorScreen extends Screen {
 			return true;
 		}
 		boolean handled = pressed(mx, my, button) || super.mouseClicked(event, doubleClick);
-		if (!(button == 0 && itemField.visible && itemField.isMouseOver(mx, my))) {
+		if (!(button == InputConstants.MOUSE_BUTTON_LEFT && itemField.visible && itemField.isMouseOver(mx, my))) {
 			itemHits = List.of();
 			itemPop = false;
 		}
@@ -1306,7 +1306,7 @@ public class StructEditorScreen extends Screen {
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
 		double my = event.y();
 		int button = event.button();
-		if (button == 0 && SuggestionPopup.isDragging()) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && SuggestionPopup.isDragging()) {
 			itemScroll = SuggestionPopup.dragTo(my);
 			return true;
 		}
@@ -1316,7 +1316,7 @@ public class StructEditorScreen extends Screen {
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		int button = event.button();
-		if (button == 0) SuggestionPopup.endDrag();
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) SuggestionPopup.endDrag();
 		return super.mouseReleased(event);
 	}
 
@@ -1361,26 +1361,26 @@ public class StructEditorScreen extends Screen {
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
 		if (invPicker.isOpen()) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) invPicker.close();
+			if (keyCode == InputConstants.KEY_ESCAPE) invPicker.close();
 			return true;
 		}
 		if (itemOpen()) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				itemHits = List.of();
 				itemPop = false;
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_TAB) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || keyCode == InputConstants.KEY_TAB) {
 				pickItemHit(itemIdx);
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_UP) {
-				itemIdx = Mth.clamp(itemIdx + (keyCode == GLFW.GLFW_KEY_DOWN ? 1 : -1), 0, itemHits.size() - 1);
+			if (keyCode == InputConstants.KEY_DOWN || keyCode == InputConstants.KEY_UP) {
+				itemIdx = Mth.clamp(itemIdx + (keyCode == InputConstants.KEY_DOWN ? 1 : -1), 0, itemHits.size() - 1);
 				itemScroll = SuggestionPopup.keepVisible(itemIdx, itemScroll, itemHits.size());
 				return true;
 			}
 		}
-		if (itemField.visible && itemField.isFocused() && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)) {
+		if (itemField.visible && itemField.isFocused() && (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER)) {
 			addById();
 			return true;
 		}

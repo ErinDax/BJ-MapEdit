@@ -154,7 +154,7 @@ public final class CameraTool {
 	}
 
 	public static boolean onUse(Minecraft mc) {
-		if (mc.player == null || mc.level == null || mc.screen != null || !holding(mc)) return false;
+		if (mc.player == null || mc.level == null || mc.gui.screen() != null || !holding(mc)) return false;
 		if (!armed) return true;
 		armed = false;
 		CameraData d = draft();
@@ -191,7 +191,7 @@ public final class CameraTool {
 	}
 
 	public static boolean onDrop(Minecraft mc) {
-		if (mc.player == null || mc.screen != null || !isWand(mc.player.getMainHandItem())) return false;
+		if (mc.player == null || mc.gui.screen() != null || !isWand(mc.player.getMainHandItem())) return false;
 		CameraData d = draft();
 		recording = !recording;
 		marked = -1;
@@ -212,7 +212,7 @@ public final class CameraTool {
 		if (d == null) return;
 		if (marked >= d.keys.size()) marked = -1;
 		int aim = hold ? aimed(mc, d) : -1;
-		if (hold && mc.screen == null && tick % 10 == 0) {
+		if (hold && mc.gui.screen() == null && tick % 10 == 0) {
 			if (marked >= 0) say(mc, "cam_wand_hud_marked", ChatFormatting.GOLD, marked + 1);
 			else if (aim >= 0) say(mc, "cam_wand_hud_aim", ChatFormatting.YELLOW, aim + 1);
 			else if (recording) say(mc, "cam_wand_hud_rec", ChatFormatting.AQUA, d.keys.size());

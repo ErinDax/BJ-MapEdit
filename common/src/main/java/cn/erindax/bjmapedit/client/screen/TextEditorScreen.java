@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.CharacterEvent;
@@ -25,6 +26,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -183,13 +185,13 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		doneBtn = Button.builder(Component.translatable("screen.bj_mapedit.done"), b -> {
 			if (clicksCallback != null) clicksCallback.accept(clicks);
 			if (callback != null) callback.accept(fullText);
-			Minecraft.getInstance().setScreen(parent);
+			Minecraft.getInstance().gui.setScreen(parent);
 		}).bounds(0, 0, 70, 20).build();
 		this.addRenderableWidget(doneBtn);
 
 		cancelBtn = Button.builder(Component.translatable("screen.bj_mapedit.cancel"), b -> {
 			if (callback != null) callback.accept(null);
-			Minecraft.getInstance().setScreen(parent);
+			Minecraft.getInstance().gui.setScreen(parent);
 		}).bounds(0, 0, 70, 20).build();
 		this.addRenderableWidget(cancelBtn);
 
@@ -977,9 +979,9 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		ChatFormatting fmt = ChatFormatting.getByCode(code);
 		if (fmt == null) return current;
 		if (fmt == ChatFormatting.RESET) return Style.EMPTY;
-		if (fmt.isColor()) {
-			Integer clr = fmt.getColor();
-			return clr != null ? Style.EMPTY.withColor(clr) : Style.EMPTY;
+		TextColor clr = TextColor.fromLegacyFormat(fmt);
+		if (clr != null) {
+			return Style.EMPTY.withColor(clr.getValue());
 		}
 		return SectionText.applyFormat(current, fmt);
 	}
@@ -1037,7 +1039,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (button == 0 && classicPaletteOpen && hexColorField.visible && hexColorField.isMouseOver(mouseX, mouseY)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && classicPaletteOpen && hexColorField.visible && hexColorField.isMouseOver(mouseX, mouseY)) {
 			return super.mouseClicked(event, doubleClick);
 		}
 		if (clickPanelOpen) {
@@ -1051,7 +1053,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 			closeClickPanel();
 			if (hitClickLink(mouseX, mouseY)) return true;
 		}
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (tryToolbarClick(mouseX, mouseY)) return true;
 			int maxScroll = Math.max(0, rawLines.size() - getVisibleLines());
 			UiTheme.ScrollClick sc = UiTheme.clickBar(scrollBarX(), topPos + TEXT_TOP, TEXT_BOTTOM - TEXT_TOP, scrollLines, maxScroll, mouseX, mouseY);
@@ -1072,7 +1074,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 				return true;
 			}
 		}
-		if (button == 0 || button == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			if (tryTextClick(mouseX, mouseY, button)) return true;
 		}
 		boolean handled = super.mouseClicked(event, doubleClick);
@@ -1191,7 +1193,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		int px = (int)(mouseX - textDrawX());
 		int col = rawPosForX(rawLines.get(lineIdx), px);
 
-		if (button == 0 && isShiftDown()) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && isShiftDown()) {
 			if (selStartLine < 0) { selStartLine = cursorLine; selStartCol = cursorCol; }
 			cursorLine = lineIdx;
 			cursorCol = col;
@@ -1199,7 +1201,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		}
 
 		long now = System.currentTimeMillis();
-		if (button == 0 && lineIdx == clickLine && Math.abs(col - clickCol) <= 1 && now - lastClickTime < 400) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && lineIdx == clickLine && Math.abs(col - clickCol) <= 1 && now - lastClickTime < 400) {
 			clickCount++;
 		} else {
 			clickCount = 1;
@@ -1211,7 +1213,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		cursorLine = lineIdx;
 		cursorCol = col;
 
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (clickCount >= 3) {
 				selStartLine = lineIdx;
 				selStartCol = 0;
@@ -1228,7 +1230,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 			}
 			selStartLine = cursorLine;
 			selStartCol = cursorCol;
-		} else if (button == 1) {
+		} else if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			selStartLine = -1;
 			selStartCol = -1;
 		}
@@ -1236,8 +1238,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	private boolean isShiftDown() {
-		return org.lwjgl.glfw.GLFW.glfwGetKey(Minecraft.getInstance().getWindow().handle(), org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT) == 1
-			|| org.lwjgl.glfw.GLFW.glfwGetKey(Minecraft.getInstance().getWindow().handle(), org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT) == 1;
+		return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
 	}
 
 	@Override
@@ -1246,17 +1247,17 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (draggingScroll && button == 0) {
+		if (draggingScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int maxScroll = Math.max(0, rawLines.size() - getVisibleLines());
 			scrollLines = UiTheme.scrollAtGrab(topPos + TEXT_TOP, TEXT_BOTTOM - TEXT_TOP, maxScroll, mouseY, scrollGrabOffset);
 			return true;
 		}
-		if (draggingHScroll && button == 0) {
+		if (draggingHScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			hScroll = UiTheme.scrollAtGrab(hBarX(), hBarW(), maxHScroll(), mouseX, hScrollGrabOffset);
 			return true;
 		}
 		if (pickingGradient && tryGradientClick(mouseX, mouseY)) return true;
-		if (button == 0 && selStartLine >= 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && selStartLine >= 0) {
 			int ty = topPos + TEXT_TOP;
 			if (mouseX < leftPos + TEXT_LEFT || mouseX > leftPos + TEXT_RIGHT) return true;
 			if (mouseY < topPos + TEXT_TOP || mouseY > topPos + TEXT_BOTTOM) return true;
@@ -1281,7 +1282,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		}
 		pickingGradient = false;
 		gradientDirty = false;
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			draggingScroll = false;
 			draggingHScroll = false;
 		}
@@ -1326,9 +1327,9 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		int modifiers = event.modifiers();
 		if (clickPanelOpen) {
 			if (clickCommandMode() && clickSuggestions.keyPressed(event)) return true;
-			if (keyCode == 256) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				closeClickPanel();
-			} else if (keyCode == 257 || keyCode == 335) {
+			} else if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 				applyClickPanel();
 			} else {
 				clickValueField.keyPressed(event);
@@ -1336,7 +1337,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 			return true;
 		}
 		if (hexFocused()) {
-			if (keyCode == 257 || keyCode == 335) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 				applyHexColor();
 				focusImeSink();
 				return true;
@@ -1346,7 +1347,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 		boolean shift = KeyCombos.shift(modifiers);
 		boolean ctrl = KeyCombos.shortcut(modifiers);
 
-		if (keyCode == 258) return true;
+		if (keyCode == InputConstants.KEY_TAB) return true;
 		if (KeyCombos.undo(keyCode, modifiers)) {
 			undoEdit();
 			return true;
@@ -1358,30 +1359,30 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 
 		if (ctrl) {
 			switch (keyCode) {
-				case 65 -> { selectAll(); ensureCursorVisible(); return true; }
-				case 67 -> { copySelection(); return true; }
-				case 86 -> { remember(null); pasteClipboard(); return true; }
-				case 88 -> {
+				case InputConstants.KEY_A -> { selectAll(); ensureCursorVisible(); return true; }
+				case InputConstants.KEY_C -> { copySelection(); return true; }
+				case InputConstants.KEY_V -> { remember(null); pasteClipboard(); return true; }
+				case InputConstants.KEY_X -> {
 					if (hasSelection()) remember(null);
 					copySelection();
 					deleteSelection();
 					return true;
 				}
-				case 263 -> { moveCursorWordLeft(shift); ensureCursorVisible(); return true; }
-				case 262 -> { moveCursorWordRight(shift); ensureCursorVisible(); return true; }
+				case InputConstants.KEY_LEFT -> { moveCursorWordLeft(shift); ensureCursorVisible(); return true; }
+				case InputConstants.KEY_RIGHT -> { moveCursorWordRight(shift); ensureCursorVisible(); return true; }
 			}
 		}
 
 		switch (keyCode) {
-			case 263 -> { history.cut(); moveCursorLeft(shift); ensureCursorVisible(); return true; }
-			case 262 -> { history.cut(); moveCursorRight(shift); ensureCursorVisible(); return true; }
-			case 265 -> { history.cut(); moveCursorUp(shift); ensureCursorVisible(); return true; }
-			case 264 -> { history.cut(); moveCursorDown(shift); ensureCursorVisible(); return true; }
-			case 268 -> { history.cut(); moveCursorHome(shift); ensureCursorVisible(); return true; }
-			case 269 -> { history.cut(); moveCursorEnd(shift); ensureCursorVisible(); return true; }
-			case 259 -> { remember("delete"); deleteBeforeCursor(); return true; }
-			case 261 -> { remember("delete"); deleteAfterCursor(); return true; }
-			case 257, 335 -> { remember(null); insertNewline(); return true; }
+			case InputConstants.KEY_LEFT -> { history.cut(); moveCursorLeft(shift); ensureCursorVisible(); return true; }
+			case InputConstants.KEY_RIGHT -> { history.cut(); moveCursorRight(shift); ensureCursorVisible(); return true; }
+			case InputConstants.KEY_UP -> { history.cut(); moveCursorUp(shift); ensureCursorVisible(); return true; }
+			case InputConstants.KEY_DOWN -> { history.cut(); moveCursorDown(shift); ensureCursorVisible(); return true; }
+			case InputConstants.KEY_HOME -> { history.cut(); moveCursorHome(shift); ensureCursorVisible(); return true; }
+			case InputConstants.KEY_END -> { history.cut(); moveCursorEnd(shift); ensureCursorVisible(); return true; }
+			case InputConstants.KEY_BACKSPACE -> { remember("delete"); deleteBeforeCursor(); return true; }
+			case InputConstants.KEY_DELETE -> { remember("delete"); deleteAfterCursor(); return true; }
+			case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> { remember(null); insertNewline(); return true; }
 		}
 
 		return super.keyPressed(event);
@@ -2386,7 +2387,7 @@ public class TextEditorScreen extends Screen implements CommandSuggestionHost {
 	@Override
 	public void onClose() {
 		if (callback != null) callback.accept(null);
-		Minecraft.getInstance().setScreen(parent);
+		Minecraft.getInstance().gui.setScreen(parent);
 	}
 
 	@Override

@@ -1,5 +1,8 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import net.minecraft.locale.Language;
+import net.minecraft.world.entity.EntityTypes;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.input.KeyEvent;
@@ -44,7 +47,6 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
@@ -308,7 +310,7 @@ public class VillagerEditorScreen extends Screen {
 
 	private void openCustomNameTextEditor() {
 		pendingCustomName = customNameField != null ? customNameField.getValue() : "";
-		Minecraft.getInstance().setScreen(new TextEditorScreen(this, pendingCustomName, newText -> {
+		Minecraft.getInstance().gui.setScreen(new TextEditorScreen(this, pendingCustomName, newText -> {
 			if (newText != null) pendingCustomName = newText;
 		}));
 	}
@@ -611,7 +613,7 @@ public class VillagerEditorScreen extends Screen {
 	private boolean handleFooterClick(double mx, double my, int button) {
 		if (!UiTheme.inFooterBar(mx, my, leftPos, topPos, WIDTH, HEIGHT, FOOTER_H)) return false;
 		if (UiTheme.clickWidgets(mx, my, button, copyBtn, summonBtn, saveBtn)) return true;
-		if (button == 0) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) setFocused(null);
 		return true;
 	}
 
@@ -639,11 +641,11 @@ public class VillagerEditorScreen extends Screen {
 
 	private static String typeName(String path, String fallback) {
 		String key = "screen.bj_mapedit.villager_type." + path;
-		return I18n.exists(key) ? I18n.get(key) : fallback;
+		return Language.getInstance().has(key) ? I18n.get(key) : fallback;
 	}
 	private static String profName(String path, String fallback) {
 		String key = "screen.bj_mapedit.villager_prof." + path;
-		return I18n.exists(key) ? I18n.get(key) : fallback;
+		return Language.getInstance().has(key) ? I18n.get(key) : fallback;
 	}
 	private List<Suggestion> filterSuggestions(String input, boolean type) {
 		String raw = input == null ? "" : input.trim();
@@ -1005,7 +1007,7 @@ public class VillagerEditorScreen extends Screen {
 	}
 
 	private static void setChecked(Checkbox box, boolean want) {
-		if (box != null && box.selected() != want) box.onPress(new MouseButtonInfo(0, 0));
+		if (box != null && box.selected() != want) box.onPress(new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
 	}
 
 	private void saveTemplate() {
@@ -1322,7 +1324,7 @@ public class VillagerEditorScreen extends Screen {
 		previewEntity = null;
 		lastPreviewSig = sig;
 		try {
-			Villager created = EntityType.VILLAGER.create(mc.level, EntitySpawnReason.LOAD);
+			Villager created = EntityTypes.VILLAGER.create(mc.level, EntitySpawnReason.LOAD);
 			if (created == null) return null;
 			created.setPos(0.0, 0.0, 0.0);
 			CompoundTag tag = TagParser.parseCompoundFully(sig);
@@ -1468,20 +1470,20 @@ public class VillagerEditorScreen extends Screen {
 		int button = event.button();
 		draggingPreview = false;
 		if (invPicker.isOpen()) {
-			if (button == 0) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 				ItemStack picked = invPicker.stackAt(this.width, this.height, mouseX, mouseY);
 				if (!picked.isEmpty()) applyInvPickerItem(picked);
 				else if (!invPicker.inPanel(this.width, this.height, mouseX, mouseY)) closeInvPicker();
-			} else if (button == 1) {
+			} else if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 				closeInvPicker();
 			}
 			return true;
 		}
-		if (button == 0 && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
 			return true;
 		}
 		if (handleTemplateMenuClick(mouseX, mouseY)) return true;
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick tsc = UiTheme.clickBar(templateScrollBarX(), templateListTop(), templateListH(), templateScroll, templateMaxScroll, mouseX, mouseY);
 			if (tsc != null) {
 				draggingTemplateScroll = true;
@@ -1494,10 +1496,10 @@ public class VillagerEditorScreen extends Screen {
 				}
 			}
 		if (handleTemplateRailClick(mouseX, mouseY, button)) return true;
-		if (button == 0 && pressSuggestionBar(mouseX, mouseY)) return true;
-		if (button == 0 && trySuggestionClick(mouseX, mouseY, typeSuggestions, typeField, true)) return true;
-		if (button == 0 && trySuggestionClick(mouseX, mouseY, profSuggestions, professionField, false)) return true;
-		if (button == 0 && mouseX >= previewX && mouseX < previewX + previewW
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && pressSuggestionBar(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && trySuggestionClick(mouseX, mouseY, typeSuggestions, typeField, true)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && trySuggestionClick(mouseX, mouseY, profSuggestions, professionField, false)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && mouseX >= previewX && mouseX < previewX + previewW
 			&& mouseY >= previewY && mouseY < previewY + previewH) {
 			draggingPreview = true;
 			dragStartX = mouseX;
@@ -1506,7 +1508,7 @@ public class VillagerEditorScreen extends Screen {
 			dragStartRotX = previewRotX;
 			return true;
 		}
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick sc = UiTheme.clickBar(leftPos + RIGHT_X - 6, topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, scrollOffset, maxScroll, mouseX, mouseY);
 			if (sc != null) {
 				draggingScroll = true;
@@ -1520,8 +1522,8 @@ public class VillagerEditorScreen extends Screen {
 		}
 		if (handleFooterClick(mouseX, mouseY, button)) return true;
 		boolean result = super.mouseClicked(event, doubleClick);
-		if (button == 0) refreshSuggestionsAfterClick(mouseX, mouseY);
-		if (button == 0 && !result) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) refreshSuggestionsAfterClick(mouseX, mouseY);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && !result) setFocused(null);
 		return result;
 	}
 
@@ -1560,11 +1562,11 @@ public class VillagerEditorScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (SuggestionPopup.isDragging() && button == 0) {
+		if (SuggestionPopup.isDragging() && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			suggestionScroll = SuggestionPopup.dragTo(mouseY);
 				return true;
 			}
-		if (draggingTemplateScroll && button == 0) {
+		if (draggingTemplateScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(templateListTop(), templateListH(), templateMaxScroll, mouseY, templateScrollGrab);
 			if (next != templateScroll) {
 				templateScroll = next;
@@ -1572,7 +1574,7 @@ public class VillagerEditorScreen extends Screen {
 			}
 				return true;
 			}
-		if (draggingScroll && button == 0) {
+		if (draggingScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, maxScroll, mouseY, scrollGrabOffset);
 			if (next != scrollOffset) {
 				scrollOffset = next;
@@ -1585,14 +1587,14 @@ public class VillagerEditorScreen extends Screen {
 			previewRotX = dragStartRotX + (float) (mouseY - dragStartY) * 0.3f;
 			return true;
 		}
-		if (button == 0 && updateTemplateDrag(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && updateTemplateDrag(mouseX, mouseY)) return true;
 		return super.mouseDragged(event, deltaX, deltaY);
 	}
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		int button = event.button();
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			boolean moved = finishTemplateDrag();
 			draggingScroll = false;
 			draggingTemplateScroll = false;
@@ -1612,21 +1614,21 @@ public class VillagerEditorScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
-		if (invPicker.isOpen() && keyCode == 256) {
+		if (invPicker.isOpen() && keyCode == InputConstants.KEY_ESCAPE) {
 			closeInvPicker();
 			return true;
 		}
-		if (templateMenu.isOpen() && keyCode == 256) {
+		if (templateMenu.isOpen() && keyCode == InputConstants.KEY_ESCAPE) {
 			templateMenu.close();
 			templateMenuRow = null;
 			return true;
 		}
 		if (isRenamingTemplate() && templateRenameBox != null && templateRenameBox.visible) {
-			if (keyCode == 257 || keyCode == 335) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 				commitTemplateRename();
 				return true;
 			}
-			if (keyCode == 256) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				cancelTemplateRename();
 				return true;
 			}
@@ -1638,7 +1640,7 @@ public class VillagerEditorScreen extends Screen {
 
 	private boolean handleSuggestionKeys(int keyCode, List<Suggestion> list, EditBox field, boolean type) {
 		if (list.isEmpty() || field == null || !field.isFocused()) return false;
-			if (keyCode == 258 || keyCode == 257) {
+			if (keyCode == InputConstants.KEY_TAB || keyCode == InputConstants.KEY_RETURN) {
 			int idx = type ? typeSuggestionIdx : profSuggestionIdx;
 			field.setValue(list.get(Math.max(0, idx)).label());
 			if (type) {
@@ -1650,21 +1652,21 @@ public class VillagerEditorScreen extends Screen {
 			}
 				return true;
 			}
-			if (keyCode == 264) {
+			if (keyCode == InputConstants.KEY_DOWN) {
 			if (type) typeSuggestionIdx = Math.min(typeSuggestionIdx + 1, list.size() - 1);
 			else profSuggestionIdx = Math.min(profSuggestionIdx + 1, list.size() - 1);
 			int idx = type ? typeSuggestionIdx : profSuggestionIdx;
 			suggestionScroll = SuggestionPopup.keepVisible(idx, suggestionScroll, list.size());
 				return true;
 			}
-			if (keyCode == 265) {
+			if (keyCode == InputConstants.KEY_UP) {
 			if (type) typeSuggestionIdx = Math.max(0, typeSuggestionIdx - 1);
 			else profSuggestionIdx = Math.max(0, profSuggestionIdx - 1);
 			int idx = type ? typeSuggestionIdx : profSuggestionIdx;
 			suggestionScroll = SuggestionPopup.keepVisible(idx, suggestionScroll, list.size());
 				return true;
 			}
-		if (keyCode == 256) {
+		if (keyCode == InputConstants.KEY_ESCAPE) {
 			if (type) {
 			typeSuggestions = List.of();
 			typeSuggestionIdx = -1;
@@ -1780,7 +1782,7 @@ public class VillagerEditorScreen extends Screen {
 		if (UiTheme.hitScrollBar(templateScrollBarX(), templateListTop(), templateListH(), mouseX, mouseY)) return false;
 		boolean hasSel = TemplateOrg.hasSel(selectedTemplate, selectedFolder);
 		if (mouseY >= topPos && mouseY < topPos + UiTheme.HEADER_H) {
-			if (button == 0 && UiTheme.hitNewFolder(templateRailX, templateRailW, topPos, font, mouseX, mouseY, hasSel)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.hitNewFolder(templateRailX, templateRailW, topPos, font, mouseX, mouseY, hasSel)) {
 				createTemplateFolder();
 				return true;
 			}
@@ -1799,13 +1801,13 @@ public class VillagerEditorScreen extends Screen {
 			return true;
 		}
 		TemplateOrg.Row row = rows.get(idx);
-		if (button == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			if (isRenamingTemplate()) commitTemplateRename();
 			templateMenuRow = row;
 			templateMenu.show(font, (int) mouseX, (int) mouseY, this.width, this.height);
 			return true;
 		}
-		if (button != 0) return true;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) return true;
 		if (row.folder ? TemplateOrg.folderEq(renamingFolder, row.folderName) : renamingTemplate == row.storeIndex) {
 			return true;
 		}

@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import cn.erindax.bjmapedit.client.DatapackNet;
 import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.CommandSuggestionHost;
@@ -35,7 +36,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import org.lwjgl.glfw.GLFW;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -1086,15 +1086,15 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	private boolean pressed(double mouseX, double mouseY, int button) {
-		if (button != 0 && button != 1) return false;
-		if (button == 0 && hit(mouseX, mouseY, slotPreviewX, slotPreviewY, 18, 18)) {
+		if (button != InputConstants.MOUSE_BUTTON_LEFT && button != InputConstants.MOUSE_BUTTON_RIGHT) return false;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && hit(mouseX, mouseY, slotPreviewX, slotPreviewY, 18, 18)) {
 			UiTheme.playClick();
 			invPicker.open();
 			return true;
 		}
-		int dir = button == 0 ? 1 : -1;
+		int dir = button == InputConstants.MOUSE_BUTTON_LEFT ? 1 : -1;
 		PropData.Skill sk = curSkill();
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int pillY = skillAddBtn.getY();
 			for (int i = 0; i < prop.skills.size(); i++) {
 				int px = fieldX + i * 19;
@@ -1124,7 +1124,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 				return true;
 			}
 		}
-		if (button != 0) return false;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		if (hit(mouseX, mouseY, genX, footerY, genW, 20)) {
 			UiTheme.playClick();
 			generate(null);
@@ -1172,23 +1172,23 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 		double mouseY = event.y();
 		int button = event.button();
 		if (invPicker.isOpen()) {
-			ItemStack picked = button == 0 ? invPicker.stackAt(this.width, this.height, mouseX, mouseY) : ItemStack.EMPTY;
+			ItemStack picked = button == InputConstants.MOUSE_BUTTON_LEFT ? invPicker.stackAt(this.width, this.height, mouseX, mouseY) : ItemStack.EMPTY;
 			if (!picked.isEmpty()) {
 				UiTheme.playClick();
 				invPicker.close();
 				pickFromInventory(picked);
-			} else if (button == 1 || button == 0 && !invPicker.inPanel(this.width, this.height, mouseX, mouseY)) {
+			} else if (button == InputConstants.MOUSE_BUTTON_RIGHT || button == InputConstants.MOUSE_BUTTON_LEFT && !invPicker.inPanel(this.width, this.height, mouseX, mouseY)) {
 				invPicker.close();
 			}
 			return true;
 		}
-		if (button == 0 && (clickItemPop(mouseX, mouseY) || clickParticlePop(mouseX, mouseY))) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && (clickItemPop(mouseX, mouseY) || clickParticlePop(mouseX, mouseY))) return true;
 		if (cmdModeActive() && cmdSuggestions.mouseClicked(event)) return true;
 		boolean handled = pressed(mouseX, mouseY, button) || super.mouseClicked(event, doubleClick);
-		if (button == 0 && over(itemField, mouseX, mouseY)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && over(itemField, mouseX, mouseY)) {
 			particleHits = List.of();
 			updateItemHits();
-		} else if (button == 0 && over(particleField, mouseX, mouseY)) {
+		} else if (button == InputConstants.MOUSE_BUTTON_LEFT && over(particleField, mouseX, mouseY)) {
 			itemHits = List.of();
 			updateParticleHits();
 		} else {
@@ -1204,7 +1204,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
 		double mouseY = event.y();
 		int button = event.button();
-		if (button == 0 && SuggestionPopup.isDragging()) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && SuggestionPopup.isDragging()) {
 			if (popupKind == 1) itemScroll = SuggestionPopup.dragTo(mouseY);
 			else if (popupKind == 2) particleScroll = SuggestionPopup.dragTo(mouseY);
 			return true;
@@ -1215,7 +1215,7 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		int button = event.button();
-		if (button == 0) SuggestionPopup.endDrag();
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) SuggestionPopup.endDrag();
 		return super.mouseReleased(event);
 	}
 
@@ -1239,37 +1239,37 @@ public class PropEditorScreen extends Screen implements CommandSuggestionHost {
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
 		if (invPicker.isOpen()) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) invPicker.close();
+			if (keyCode == InputConstants.KEY_ESCAPE) invPicker.close();
 			return true;
 		}
 		if (itemOpen()) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				itemHits = List.of();
 				popupKind = 0;
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_TAB) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || keyCode == InputConstants.KEY_TAB) {
 				pickItemHit(itemIdx);
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_UP) {
-				itemIdx = Mth.clamp(itemIdx + (keyCode == GLFW.GLFW_KEY_DOWN ? 1 : -1), 0, itemHits.size() - 1);
+			if (keyCode == InputConstants.KEY_DOWN || keyCode == InputConstants.KEY_UP) {
+				itemIdx = Mth.clamp(itemIdx + (keyCode == InputConstants.KEY_DOWN ? 1 : -1), 0, itemHits.size() - 1);
 				itemScroll = SuggestionPopup.keepVisible(itemIdx, itemScroll, itemHits.size());
 				return true;
 			}
 		}
 		if (particleOpen()) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				particleHits = List.of();
 				popupKind = 0;
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_TAB) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || keyCode == InputConstants.KEY_TAB) {
 				pickParticleHit(particleIdx);
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_UP) {
-				particleIdx = Mth.clamp(particleIdx + (keyCode == GLFW.GLFW_KEY_DOWN ? 1 : -1), 0, particleHits.size() - 1);
+			if (keyCode == InputConstants.KEY_DOWN || keyCode == InputConstants.KEY_UP) {
+				particleIdx = Mth.clamp(particleIdx + (keyCode == InputConstants.KEY_DOWN ? 1 : -1), 0, particleHits.size() - 1);
 				particleScroll = SuggestionPopup.keepVisible(particleIdx, particleScroll, particleHits.size());
 				return true;
 			}

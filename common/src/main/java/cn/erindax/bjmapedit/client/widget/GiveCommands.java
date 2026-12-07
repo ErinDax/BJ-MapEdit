@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.ByteArrayTag;
 import net.minecraft.nbt.CompoundTag;
@@ -48,24 +49,33 @@ public final class GiveCommands {
 		StringBuilder cmd = new StringBuilder(itemId);
 		DataComponentPatch patch = stack.getComponentsPatch();
 		if (!patch.isEmpty()) {
+			DataComponentPatch.SplitResult split = patch.split();
 			List<String> parts = new ArrayList<>();
-			for (var entry : patch.entrySet()) {
-				if (entry.getValue().isEmpty() && !removals) continue;
-				Identifier key = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(entry.getKey());
+			for (TypedDataComponent<?> component : split.added()) {
+				Identifier key = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(component.type());
 				if (key == null) {
-					if (skipped != null) skipped.add(String.valueOf(entry.getKey()));
+					if (skipped != null) skipped.add(String.valueOf(component.type()));
 					continue;
 				}
-				if (entry.getValue().isEmpty()) {
-					parts.add("!" + componentKey(key));
-					continue;
-				}
-				Tag tag = encode(ops, entry.getKey(), entry.getValue().get());
+				Tag tag = encode(ops, component.type(), component.value());
 				if (tag == null) {
 					if (skipped != null) skipped.add(componentKey(key));
 					continue;
 				}
 				parts.add(componentKey(key) + "=" + compactSnbt(tag));
+			}
+			if (removals) {
+				List<String> removed = new ArrayList<>();
+				for (DataComponentType<?> type : split.removed()) {
+					Identifier key = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type);
+					if (key == null) {
+						if (skipped != null) skipped.add(String.valueOf(type));
+						continue;
+					}
+					removed.add("!" + componentKey(key));
+				}
+				removed.sort(null);
+				parts.addAll(removed);
 			}
 			if (!parts.isEmpty()) {
 				cmd.append('[').append(String.join(",", parts)).append(']');
@@ -79,7 +89,7 @@ public final class GiveCommands {
 		DynamicOps<Tag> ops = regs != null
 			? regs.createSerializationContext(NbtOps.INSTANCE)
 			: NbtOps.INSTANCE;
-		DataComponentPatch patch = stack.getComponentsPatch();
+		DataComponentPatch.SplitResult patch = stack.getComponentsPatch().split();
 		List<String> parts = new ArrayList<>();
 		for (DataComponentType<?> type : BuiltInRegistries.DATA_COMPONENT_TYPE) {
 			if (type.isTransient()) continue;
@@ -91,7 +101,7 @@ public final class GiveCommands {
 				if (vanilla) parts.add("!" + key.getPath());
 				continue;
 			}
-			if (!vanilla && patch.entrySet().stream().noneMatch(en -> en.getKey() == type)) continue;
+			if (!vanilla && !patch.added().has(type) && !patch.removed().contains(type)) continue;
 			Tag tag = encode(ops, type, value);
 			if (tag == null) return null;
 			parts.add(comparable(ops, type, tag, value) ? componentKey(key) + "=" + compactSnbt(tag) : componentKey(key));

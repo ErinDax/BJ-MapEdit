@@ -109,9 +109,8 @@ public final class SectionText {
 			if (formatting != null) {
 				if (formatting == ChatFormatting.RESET) {
 					currentStyle = baseStyle;
-				} else if (formatting.isColor()) {
-					Integer color = formatting.getColor();
-					currentStyle = color != null ? baseStyle.withColor(color) : baseStyle;
+				} else if (TextColor.fromLegacyFormat(formatting) != null) {
+					currentStyle = baseStyle.withColor(TextColor.fromLegacyFormat(formatting).getValue());
 				} else {
 					currentStyle = applyFormat(currentStyle, formatting);
 				}
@@ -233,7 +232,7 @@ public final class SectionText {
 			if (formatting == ChatFormatting.RESET) {
 				color = "";
 				formats.setLength(0);
-			} else if (formatting.isColor()) {
+			} else if (TextColor.fromLegacyFormat(formatting) != null) {
 				color = code;
 				formats.setLength(0);
 			} else {

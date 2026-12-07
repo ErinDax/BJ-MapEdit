@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import cn.erindax.bjmapedit.client.DatapackNet;
 import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.AjData;
@@ -36,7 +37,6 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
-import org.lwjgl.glfw.GLFW;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -2110,8 +2110,8 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	private boolean pressed(double mouseX, double mouseY, int button) {
-		if (button != 0 && button != 1) return false;
-		if (button == 0 && model.mob() && page != PAGE_DROPS) {
+		if (button != InputConstants.MOUSE_BUTTON_LEFT && button != InputConstants.MOUSE_BUTTON_RIGHT) return false;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && model.mob() && page != PAGE_DROPS) {
 			for (int i = 0; i < 4; i++) {
 				if (hit(mouseX, mouseY, tabX[i], bodyY, tabW[i], FIELD_H)) {
 					if (page != i) {
@@ -2122,7 +2122,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 				}
 			}
 		}
-		for (int row = 0; page == PAGE_DROPS && button == 0 && dropAt(row) != null; row++) {
+		for (int row = 0; page == PAGE_DROPS && button == InputConstants.MOUSE_BUTTON_LEFT && dropAt(row) != null; row++) {
 			int y = dropTop + row * LINE;
 			if (hit(mouseX, mouseY, rightX, y + 1, 18, 18)) {
 				UiTheme.playClick();
@@ -2136,10 +2136,10 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 				return true;
 			}
 		}
-		int dir = button == 0 ? 1 : -1;
+		int dir = button == InputConstants.MOUSE_BUTTON_LEFT ? 1 : -1;
 		if (page == PAGE_SKILLS && model.mob()) {
 			int pillY = bodyY + step;
-			if (button == 0) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 				for (int i = 0; i < model.skills.size(); i++) {
 					int px = rightX + i * 19;
 					if (hit(mouseX, mouseY, px, pillY, 17, FIELD_H)) {
@@ -2185,7 +2185,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 				cycleBossStyle(dir);
 				return true;
 			}
-			if (button == 0) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 				for (int i = 0; i < model.phases.size(); i++) {
 					int px = phaseTabsX + i * 26;
 					if (hit(mouseX, mouseY, px, phaseTabsY, 24, FIELD_H)) {
@@ -2210,7 +2210,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 				return true;
 			}
 		}
-		if (button != 0) return false;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		if (hit(mouseX, mouseY, genX, footerY, genW, 20)) {
 			UiTheme.playClick();
 			generate(null);
@@ -2305,23 +2305,23 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 		double mouseY = event.y();
 		int button = event.button();
 		if (invPicker.isOpen()) {
-			ItemStack picked = button == 0 ? invPicker.stackAt(this.width, this.height, mouseX, mouseY) : ItemStack.EMPTY;
+			ItemStack picked = button == InputConstants.MOUSE_BUTTON_LEFT ? invPicker.stackAt(this.width, this.height, mouseX, mouseY) : ItemStack.EMPTY;
 			if (!picked.isEmpty()) {
 				UiTheme.playClick();
 				invPicker.close();
 				pick(picked);
-			} else if (button == 1 || button == 0 && !invPicker.inPanel(this.width, this.height, mouseX, mouseY)) {
+			} else if (button == InputConstants.MOUSE_BUTTON_RIGHT || button == InputConstants.MOUSE_BUTTON_LEFT && !invPicker.inPanel(this.width, this.height, mouseX, mouseY)) {
 				invPicker.close();
 			}
 			return true;
 		}
-		if (button == 0 && (clickCarrierPop(mouseX, mouseY) || clickPhaseRigPop(mouseX, mouseY))) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && (clickCarrierPop(mouseX, mouseY) || clickPhaseRigPop(mouseX, mouseY))) return true;
 		if (skillCommandActive() && skillSuggestions.mouseClicked(event)) return true;
 		boolean handled = pressed(mouseX, mouseY, button) || super.mouseClicked(event, doubleClick);
-		if (button == 0 && over(carrierField, mouseX, mouseY)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && over(carrierField, mouseX, mouseY)) {
 			phaseRigHits = List.of();
 			updateCarrierHits();
-		} else if (button == 0 && over(phaseRigField, mouseX, mouseY)) {
+		} else if (button == InputConstants.MOUSE_BUTTON_LEFT && over(phaseRigField, mouseX, mouseY)) {
 			carrierHits = List.of();
 			updatePhaseRigHits();
 		} else {
@@ -2337,7 +2337,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
 		double mouseY = event.y();
 		int button = event.button();
-		if (button == 0 && SuggestionPopup.isDragging()) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && SuggestionPopup.isDragging()) {
 			if (popupKind == 1) carrierScroll = SuggestionPopup.dragTo(mouseY);
 			else if (popupKind == 2) phaseRigScroll = SuggestionPopup.dragTo(mouseY);
 			return true;
@@ -2348,7 +2348,7 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		int button = event.button();
-		if (button == 0) SuggestionPopup.endDrag();
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) SuggestionPopup.endDrag();
 		return super.mouseReleased(event);
 	}
 
@@ -2372,43 +2372,43 @@ public class AjMobScreen extends Screen implements CommandSuggestionHost {
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
 		if (invPicker.isOpen()) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) invPicker.close();
+			if (keyCode == InputConstants.KEY_ESCAPE) invPicker.close();
 			return true;
 		}
 		if (carrierOpen()) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				carrierHits = List.of();
 				popupKind = 0;
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_TAB) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || keyCode == InputConstants.KEY_TAB) {
 				pickCarrier(carrierIdx);
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_UP) {
-				carrierIdx = Mth.clamp(carrierIdx + (keyCode == GLFW.GLFW_KEY_DOWN ? 1 : -1), 0, carrierHits.size() - 1);
+			if (keyCode == InputConstants.KEY_DOWN || keyCode == InputConstants.KEY_UP) {
+				carrierIdx = Mth.clamp(carrierIdx + (keyCode == InputConstants.KEY_DOWN ? 1 : -1), 0, carrierHits.size() - 1);
 				carrierScroll = SuggestionPopup.keepVisible(carrierIdx, carrierScroll, carrierHits.size());
 				return true;
 			}
 		}
 		if (phaseRigOpen()) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				phaseRigHits = List.of();
 				popupKind = 0;
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_TAB) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || keyCode == InputConstants.KEY_TAB) {
 				pickPhaseRig(phaseRigIdx);
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_UP) {
-				phaseRigIdx = Mth.clamp(phaseRigIdx + (keyCode == GLFW.GLFW_KEY_DOWN ? 1 : -1), 0, phaseRigHits.size() - 1);
+			if (keyCode == InputConstants.KEY_DOWN || keyCode == InputConstants.KEY_UP) {
+				phaseRigIdx = Mth.clamp(phaseRigIdx + (keyCode == InputConstants.KEY_DOWN ? 1 : -1), 0, phaseRigHits.size() - 1);
 				phaseRigScroll = SuggestionPopup.keepVisible(phaseRigIdx, phaseRigScroll, phaseRigHits.size());
 				return true;
 			}
 		}
 		if (skillCommandActive() && skillCmdField.isFocused() && skillSuggestions.keyPressed(event)) return true;
-		if (page != PAGE_BASE && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+		if (page != PAGE_BASE && keyCode == InputConstants.KEY_ESCAPE) {
 			switchPage(PAGE_BASE);
 			return true;
 		}

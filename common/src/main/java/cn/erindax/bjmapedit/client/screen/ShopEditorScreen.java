@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import cn.erindax.bjmapedit.client.DatapackNet;
 import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.CommandSuggestionHost;
@@ -989,7 +990,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 	private void openPaint() {
 		drop();
 		if (this.minecraft != null) {
-			this.minecraft.setScreen(new ShopPaintScreen(this, shop, sel));
+			this.minecraft.gui.setScreen(new ShopPaintScreen(this, shop, sel));
 		}
 	}
 
@@ -1013,7 +1014,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 			if (n.endsWith(".png") || n.endsWith(".jpg") || n.endsWith(".jpeg")) {
 				drop();
 				if (this.minecraft != null) {
-					this.minecraft.setScreen(new ShopPaintScreen(this, shop, sel, p));
+					this.minecraft.gui.setScreen(new ShopPaintScreen(this, shop, sel, p));
 				}
 				return;
 			}
@@ -2077,12 +2078,12 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		pickOption = false;
 		if (!carried.isEmpty()) {
 			ShopData.Slot s = shop.slots[index];
-			if (button == 1 && s.shown() && ShopCompat.sameItem(s.item, carried)) {
+			if (button == InputConstants.MOUSE_BUTTON_RIGHT && s.shown() && ShopCompat.sameItem(s.item, carried)) {
 				s.count = ShopData.clampCount(s.item, s.count + 1);
 				changed();
 			} else {
-				putGoods(index, carried, button == 1 ? 1 : carried.getCount());
-				if (button == 0) carried = ItemStack.EMPTY;
+				putGoods(index, carried, button == InputConstants.MOUSE_BUTTON_RIGHT ? 1 : carried.getCount());
+				if (button == InputConstants.MOUSE_BUTTON_LEFT) carried = ItemStack.EMPTY;
 			}
 			select(index);
 			setTab(TAB_SLOT);
@@ -2090,7 +2091,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 		}
 		select(index);
 		setTab(TAB_SLOT);
-		if (button == 0 && shop.slots[index].shown()) dragSlot = index;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && shop.slots[index].shown()) dragSlot = index;
 	}
 
 	private void clickInvSlot(int index) {
@@ -2125,10 +2126,10 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 			}
 			return true;
 		}
-		if (button == 0 && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetCurrentShop)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetCurrentShop)) {
 			return true;
 		}
-		if (button == 0 || button == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			int shopSlot = shopSlotAt(mouseX, mouseY);
 			if (shopSlot >= 0) {
 				clickShopSlot(shopSlot, button);
@@ -2140,7 +2141,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 				return true;
 			}
 		}
-		if (button != 0) {
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) {
 			drop();
 			return false;
 		}
@@ -2190,7 +2191,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	private void released(double mouseX, double mouseY, int button) {
-		if (button != 0) return;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
 		int target = shopSlotAt(mouseX, mouseY);
 		if (dragSlot >= 0 && target >= 0 && target != dragSlot) {
 			ShopData.Slot moved = shop.slots[dragSlot];
@@ -2240,7 +2241,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 	}
 
 	private boolean keyed(int keyCode) {
-		if (keyCode == 256) {
+		if (keyCode == InputConstants.KEY_ESCAPE) {
 			if (menuOpen) {
 				menuOpen = false;
 				return true;
@@ -2257,7 +2258,7 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 			}
 			return false;
 		}
-		if (keyCode == 257 || keyCode == 335) {
+		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 			if (addingScore && getFocused() == objectiveField) {
 				addScore();
 				return true;
@@ -2269,11 +2270,11 @@ public class ShopEditorScreen extends Screen implements CommandSuggestionHost {
 			}
 			return false;
 		}
-		if ((keyCode == 266 || keyCode == 267) && !(getFocused() instanceof EditBox)) {
-			gotoPage(shop.page + (keyCode == 267 ? 1 : -1));
+		if ((keyCode == InputConstants.KEY_PAGEUP || keyCode == InputConstants.KEY_PAGEDOWN) && !(getFocused() instanceof EditBox)) {
+			gotoPage(shop.page + (keyCode == InputConstants.KEY_PAGEDOWN ? 1 : -1));
 			return true;
 		}
-		if (keyCode == 261 && tab == TAB_SLOT && slot().shown() && !(getFocused() instanceof EditBox)) {
+		if (keyCode == InputConstants.KEY_DELETE && tab == TAB_SLOT && slot().shown() && !(getFocused() instanceof EditBox)) {
 			clearSlot();
 			return true;
 		}

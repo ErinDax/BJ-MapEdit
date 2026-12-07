@@ -25,7 +25,7 @@ public abstract class EditBoxThemeMixin {
 	@Shadow public abstract boolean isVisible();
 
 	private static boolean mapedit$ours() {
-		Screen s = Minecraft.getInstance().screen;
+		Screen s = Minecraft.getInstance().gui.screen();
 		return s != null && s.getClass().getName().startsWith("cn.erindax.bjmapedit");
 	}
 

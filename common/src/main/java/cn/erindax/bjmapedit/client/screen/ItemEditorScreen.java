@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.input.KeyEvent;
@@ -55,8 +56,8 @@ import net.minecraft.world.item.component.*;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.advancements.criterion.BlockPredicate;
-import net.minecraft.advancements.criterion.DataComponentMatchers;
+import net.minecraft.advancements.predicates.BlockPredicate;
+import net.minecraft.advancements.predicates.DataComponentMatchers;
 import net.minecraft.world.item.AdventureModePredicate;
 
 import java.util.ArrayList;
@@ -1085,7 +1086,7 @@ public class ItemEditorScreen extends Screen {
 	private boolean handleFooterClick(double mx, double my, int button) {
 		if (!UiTheme.inFooterBar(mx, my, leftPos, topPos, WIDTH, HEIGHT, FOOTER_H)) return false;
 		if (UiTheme.clickWidgets(mx, my, button, useHeldBtn, copyBtn, giveBtn, saveBtn)) return true;
-		if (button == 0) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) setFocused(null);
 		return true;
 	}
 
@@ -1288,7 +1289,7 @@ public class ItemEditorScreen extends Screen {
 
 	private void setCheckedIfNeeded(Checkbox box, boolean wantChecked) {
 		if (box.selected() != wantChecked) {
-			box.onPress(new MouseButtonInfo(0, 0));
+			box.onPress(new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
 		}
 	}
 
@@ -1542,7 +1543,7 @@ public class ItemEditorScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (button == 0 && UiTheme.hitIcon(refreshX, refreshY, mouseX, mouseY)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.hitIcon(refreshX, refreshY, mouseX, mouseY)) {
 			if (this.minecraft != null) {
 				this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 			}
@@ -1550,7 +1551,7 @@ public class ItemEditorScreen extends Screen {
 			return true;
 		}
 		if (handleTemplateMenuClick(mouseX, mouseY)) return true;
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick tsc = UiTheme.clickBar(templateScrollBarX(), templateListTop(), templateListH(), templateScroll, templateMaxScroll, mouseX, mouseY);
 			if (tsc != null) {
 				draggingTemplateScroll = true;
@@ -1563,14 +1564,14 @@ public class ItemEditorScreen extends Screen {
 			}
 		}
 		if (handleTemplateRailClick(mouseX, mouseY, button)) return true;
-		if (button == 0 && pressSuggestionBar(mouseX, mouseY)) return true;
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && pressSuggestionBar(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (tryItemSuggestionClick(mouseX, mouseY)) return true;
 			if (tryCDSuggestionClick(mouseX, mouseY)) return true;
 			if (tryCPOSuggestionClick(mouseX, mouseY)) return true;
 			if (tryEnchSuggestionClick(mouseX, mouseY)) return true;
 		}
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick sc = UiTheme.clickBar(leftPos + INPUT_X + INPUT_W + 4, topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, scrollOffset, maxScroll, mouseX, mouseY);
 			if (sc != null) {
 				draggingScroll = true;
@@ -1588,8 +1589,8 @@ public class ItemEditorScreen extends Screen {
 		if (loreBox != null && loreBox.isFocused() && !loreWasFocused) {
 			moveLoreCursorToEnd();
 		}
-		if (button == 0) refreshSuggestionsAfterClick(mouseX, mouseY);
-		if (button == 0 && !result) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) refreshSuggestionsAfterClick(mouseX, mouseY);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && !result) setFocused(null);
 		return result;
 	}
 
@@ -1697,11 +1698,11 @@ public class ItemEditorScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (SuggestionPopup.isDragging() && button == 0) {
+		if (SuggestionPopup.isDragging() && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			suggestionScroll = SuggestionPopup.dragTo(mouseY);
 			return true;
 		}
-		if (draggingTemplateScroll && button == 0) {
+		if (draggingTemplateScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(templateListTop(), templateListH(), templateMaxScroll, mouseY, templateScrollGrab);
 			if (next != templateScroll) {
 				templateScroll = next;
@@ -1709,7 +1710,7 @@ public class ItemEditorScreen extends Screen {
 			}
 			return true;
 		}
-		if (draggingScroll && button == 0) {
+		if (draggingScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, maxScroll, mouseY, scrollGrabOffset);
 			if (next != scrollOffset) {
 				scrollOffset = next;
@@ -1717,14 +1718,14 @@ public class ItemEditorScreen extends Screen {
 			}
 			return true;
 		}
-		if (button == 0 && updateTemplateDrag(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && updateTemplateDrag(mouseX, mouseY)) return true;
 		return super.mouseDragged(event, deltaX, deltaY);
 	}
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		int button = event.button();
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			boolean moved = finishTemplateDrag();
 			draggingScroll = false;
 			draggingTemplateScroll = false;
@@ -1737,23 +1738,23 @@ public class ItemEditorScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
-		if (templateMenu.isOpen() && keyCode == 256) {
+		if (templateMenu.isOpen() && keyCode == InputConstants.KEY_ESCAPE) {
 			templateMenu.close();
 			templateMenuRow = null;
 			return true;
 		}
 		if (isRenamingTemplate() && templateRenameBox != null && templateRenameBox.visible) {
-			if (keyCode == 257 || keyCode == 335) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 				commitTemplateRename();
 				return true;
 			}
-			if (keyCode == 256) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				cancelTemplateRename();
 				return true;
 			}
 		}
 		if (!itemSuggestions.isEmpty() && itemField.isFocused()) {
-			if (keyCode == 258 || keyCode == 257) {
+			if (keyCode == InputConstants.KEY_TAB || keyCode == InputConstants.KEY_RETURN) {
 				ItemSuggestion pick = itemSuggestions.get(Math.max(0, itemSuggestionIdx));
 				itemSuggestions = List.of();
 				itemSuggestionIdx = -1;
@@ -1762,12 +1763,12 @@ public class ItemEditorScreen extends Screen {
 				itemSuggestionIdx = -1;
 				return true;
 			}
-			if (keyCode == 264) {
+			if (keyCode == InputConstants.KEY_DOWN) {
 				itemSuggestionIdx = Math.min(itemSuggestionIdx + 1, itemSuggestions.size() - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(itemSuggestionIdx, suggestionScroll, itemSuggestions.size());
 				return true;
 			}
-			if (keyCode == 265) {
+			if (keyCode == InputConstants.KEY_UP) {
 				itemSuggestionIdx = Math.max(0, itemSuggestionIdx - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(itemSuggestionIdx, suggestionScroll, itemSuggestions.size());
 				return true;
@@ -1776,16 +1777,16 @@ public class ItemEditorScreen extends Screen {
 		if (!customDataSuggestions.isEmpty()) {
 			EditBox cdFocused = getFocusedCustomDataBox();
 			if (cdFocused != null && cdFocused.isFocused()) {
-				if (keyCode == 258 || keyCode == 257) {
+				if (keyCode == InputConstants.KEY_TAB || keyCode == InputConstants.KEY_RETURN) {
 					applyCustomDataSuggestion(customDataSuggestions.get(Math.max(0, cdSuggestionIdx)).snbt());
 					return true;
 				}
-				if (keyCode == 264) {
+				if (keyCode == InputConstants.KEY_DOWN) {
 					cdSuggestionIdx = Math.min(cdSuggestionIdx + 1, customDataSuggestions.size() - 1);
 					suggestionScroll = SuggestionPopup.keepVisible(cdSuggestionIdx, suggestionScroll, customDataSuggestions.size());
 					return true;
 				}
-				if (keyCode == 265) {
+				if (keyCode == InputConstants.KEY_UP) {
 					cdSuggestionIdx = Math.max(0, cdSuggestionIdx - 1);
 					suggestionScroll = SuggestionPopup.keepVisible(cdSuggestionIdx, suggestionScroll, customDataSuggestions.size());
 					return true;
@@ -1793,43 +1794,43 @@ public class ItemEditorScreen extends Screen {
 			}
 		}
 		if (!canPlaceOnSuggestions.isEmpty() && blockField().isFocused()) {
-			if (keyCode == 258 || keyCode == 257) {
+			if (keyCode == InputConstants.KEY_TAB || keyCode == InputConstants.KEY_RETURN) {
 				applyCPOSuggestion();
 				return true;
 			}
-			if (keyCode == 264) {
+			if (keyCode == InputConstants.KEY_DOWN) {
 				cpoSuggestionIdx = Math.min(cpoSuggestionIdx + 1, canPlaceOnSuggestions.size() - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(cpoSuggestionIdx, suggestionScroll, canPlaceOnSuggestions.size());
 				return true;
 			}
-			if (keyCode == 265) {
+			if (keyCode == InputConstants.KEY_UP) {
 				cpoSuggestionIdx = Math.max(0, cpoSuggestionIdx - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(cpoSuggestionIdx, suggestionScroll, canPlaceOnSuggestions.size());
 				return true;
 			}
 		}
 		if (!enchantSuggestions.isEmpty() && enchantField.isFocused()) {
-			if (keyCode == 258 || keyCode == 257) {
+			if (keyCode == InputConstants.KEY_TAB || keyCode == InputConstants.KEY_RETURN) {
 				applyEnchSuggestion();
 				return true;
 			}
-			if (keyCode == 264) {
+			if (keyCode == InputConstants.KEY_DOWN) {
 				enchSuggestionIdx = Math.min(enchSuggestionIdx + 1, enchantSuggestions.size() - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(enchSuggestionIdx, suggestionScroll, enchantSuggestions.size());
 				return true;
 			}
-			if (keyCode == 265) {
+			if (keyCode == InputConstants.KEY_UP) {
 				enchSuggestionIdx = Math.max(0, enchSuggestionIdx - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(enchSuggestionIdx, suggestionScroll, enchantSuggestions.size());
 				return true;
 			}
 		}
-		if (keyCode == 256 && itemField.isFocused() && !itemSuggestions.isEmpty()) {
+		if (keyCode == InputConstants.KEY_ESCAPE && itemField.isFocused() && !itemSuggestions.isEmpty()) {
 			itemSuggestions = List.of();
 			itemSuggestionIdx = -1;
 			return true;
 		}
-		if (keyCode == 256) {
+		if (keyCode == InputConstants.KEY_ESCAPE) {
 			EditBox cdFocused = getFocusedCustomDataBox();
 			if (cdFocused != null && cdFocused.isFocused() && !customDataSuggestions.isEmpty()) {
 				customDataSuggestions = List.of();
@@ -1837,12 +1838,12 @@ public class ItemEditorScreen extends Screen {
 				return true;
 			}
 		}
-		if (keyCode == 256 && blockField().isFocused() && !canPlaceOnSuggestions.isEmpty()) {
+		if (keyCode == InputConstants.KEY_ESCAPE && blockField().isFocused() && !canPlaceOnSuggestions.isEmpty()) {
 			canPlaceOnSuggestions = List.of();
 			cpoSuggestionIdx = -1;
 			return true;
 		}
-		if (keyCode == 256 && enchantField.isFocused() && !enchantSuggestions.isEmpty()) {
+		if (keyCode == InputConstants.KEY_ESCAPE && enchantField.isFocused() && !enchantSuggestions.isEmpty()) {
 			enchantSuggestions = List.of();
 			enchSuggestionIdx = -1;
 			return true;
@@ -1900,7 +1901,7 @@ public class ItemEditorScreen extends Screen {
 	private void openLoreTextEditor() {
 		String currentText = loreBox.getValue();
 		pendingLoreText = currentText;
-		Minecraft.getInstance().setScreen(new TextEditorScreen(this, currentText, newText -> {
+		Minecraft.getInstance().gui.setScreen(new TextEditorScreen(this, currentText, newText -> {
 			if (newText == null) return;
 			pendingLoreText = newText;
 		}));
@@ -1909,7 +1910,7 @@ public class ItemEditorScreen extends Screen {
 	private void openItemNameTextEditor() {
 		String currentText = itemNameField.getValue();
 		pendingItemNameText = currentText;
-		Minecraft.getInstance().setScreen(new TextEditorScreen(this, currentText, newText -> {
+		Minecraft.getInstance().gui.setScreen(new TextEditorScreen(this, currentText, newText -> {
 			if (newText != null) pendingItemNameText = newText;
 		}));
 	}
@@ -2240,7 +2241,7 @@ public class ItemEditorScreen extends Screen {
 		}
 		boolean hasSel = TemplateOrg.hasSel(selectedTemplate, selectedFolder);
 		if (mouseY >= topPos && mouseY < topPos + UiTheme.HEADER_H) {
-			if (button == 0 && UiTheme.hitNewFolder(templateRailX(), templateRailW, topPos, font, mouseX, mouseY, hasSel)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.hitNewFolder(templateRailX(), templateRailW, topPos, font, mouseX, mouseY, hasSel)) {
 				createTemplateFolder();
 				return true;
 			}
@@ -2259,13 +2260,13 @@ public class ItemEditorScreen extends Screen {
 			return true;
 		}
 		TemplateOrg.Row row = rows.get(idx);
-		if (button == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			if (isRenamingTemplate()) commitTemplateRename();
 			templateMenuRow = row;
 			templateMenu.show(font, (int) mouseX, (int) mouseY, this.width, this.height);
 			return true;
 		}
-		if (button != 0) return true;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) return true;
 		if (row.folder ? TemplateOrg.folderEq(renamingFolder, row.folderName) : renamingTemplate == row.storeIndex) {
 			return true;
 		}

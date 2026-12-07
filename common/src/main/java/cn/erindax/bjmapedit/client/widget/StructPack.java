@@ -37,7 +37,7 @@ public final class StructPack {
 	public static final int TAB_LOOT = 1;
 	public static final int TAB_GEN = 2;
 	private static final String DATA = PACK + "/data/" + PACK + "/";
-	private static final String META = "{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"BJ-MapEdit Structures\"\n  }\n}\n";
+	private static final String META = "{\n  \"pack\": {\n    \"min_format\": [121, 0],\n    \"max_format\": 121,\n    \"description\": \"BJ-MapEdit Structures\"\n  }\n}\n";
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
 	public record Issue(String key, int tab) {}
@@ -221,7 +221,7 @@ public final class StructPack {
 			int max = count(e.max);
 			if (min != 1 || max != 1) {
 				JsonObject f = new JsonObject();
-				f.addProperty("function", "minecraft:set_count");
+				f.addProperty("type", "minecraft:set_count");
 				if (min == max) {
 					f.addProperty("count", min);
 				} else {
@@ -238,12 +238,12 @@ public final class StructPack {
 				JsonElement comps = DataComponentPatch.CODEC.encodeStart(mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE), patch).result().orElse(null);
 				if (comps != null) {
 					JsonObject f = new JsonObject();
-					f.addProperty("function", "minecraft:set_components");
+					f.addProperty("type", "minecraft:set_components");
 					f.add("components", comps);
 					functions.add(f);
 				}
 			}
-			if (!functions.isEmpty()) entry.add("functions", functions);
+			if (!functions.isEmpty()) entry.add("modifier", functions);
 			JsonObject pool = new JsonObject();
 			pool.addProperty("rolls", 1);
 			JsonArray entries = new JsonArray();
@@ -252,11 +252,9 @@ public final class StructPack {
 			double chance = chance(e.chance);
 			if (chance < 100) {
 				JsonObject cond = new JsonObject();
-				cond.addProperty("condition", "minecraft:random_chance");
+				cond.addProperty("type", "minecraft:random_chance");
 				cond.addProperty("chance", Double.parseDouble(num(chance / 100.0)));
-				JsonArray conds = new JsonArray();
-				conds.add(cond);
-				pool.add("conditions", conds);
+				pool.add("condition", cond);
 			}
 			pools.add(pool);
 		}

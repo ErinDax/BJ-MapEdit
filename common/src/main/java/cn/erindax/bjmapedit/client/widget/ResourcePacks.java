@@ -1,13 +1,15 @@
 package cn.erindax.bjmapedit.client.widget;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Util;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.PointerBuffer;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.util.tinyfd.TinyFileDialogs;
+import org.lwjgl.sdl.SDLDialog;
+import org.lwjgl.sdl.SDLProperties;
+import org.lwjgl.sdl.SDL_DialogFileCallback;
+import org.lwjgl.sdl.SDL_DialogFileFilter;
+import org.lwjgl.system.MemoryUtil;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -16,7 +18,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 public final class ResourcePacks {
@@ -31,7 +32,7 @@ public final class ResourcePacks {
 	}
 
 	public static String packMcmeta() {
-		return "{\n  \"pack\": {\n    \"min_format\": [84, 0],\n    \"max_format\": 84,\n    \"description\": \"BJ-MapEdit\"\n  }\n}\n";
+		return "{\n  \"pack\": {\n    \"min_format\": [97, 1],\n    \"max_format\": 97,\n    \"description\": \"BJ-MapEdit\"\n  }\n}\n";
 	}
 
 	public static List<String> folderPacks() {
@@ -135,54 +136,50 @@ public final class ResourcePacks {
 	}
 
 	public static void chooseFiles(String title, String[] patterns, String description, Consumer<Path> onChosen) {
-		Minecraft mc = Minecraft.getInstance();
-		if (Util.getPlatform() == Util.OS.OSX) {
-			Path picked = openDialog(title, patterns, description);
-			if (picked != null) onChosen.accept(picked);
-			return;
-		}
-		CompletableFuture.supplyAsync(() -> openDialog(title, patterns, description))
-			.thenAcceptAsync(picked -> {
-				if (picked != null) onChosen.accept(picked);
-			}, mc);
+		showDialog(SDLDialog.SDL_FILEDIALOG_OPENFILE, title, patterns, description, null, onChosen);
 	}
 
 	public static void savePng(String title, String defaultName, String description, Consumer<Path> onChosen) {
+		showDialog(SDLDialog.SDL_FILEDIALOG_SAVEFILE, title, new String[]{"*.png"}, description, defaultName == null ? "gui.png" : defaultName, picked -> {
+			String name = picked.toString();
+			onChosen.accept(name.toLowerCase(Locale.ROOT).endsWith(".png") ? picked : Path.of(name + ".png"));
+		});
+	}
+
+	private static void showDialog(int kind, String title, String[] patterns, String description, String location, Consumer<Path> onChosen) {
 		Minecraft mc = Minecraft.getInstance();
-		if (Util.getPlatform() == Util.OS.OSX) {
-			Path picked = saveDialog(title, defaultName, description);
-			if (picked != null) onChosen.accept(picked);
-			return;
-		}
-		CompletableFuture.supplyAsync(() -> saveDialog(title, defaultName, description))
-			.thenAcceptAsync(picked -> {
-				if (picked != null) onChosen.accept(picked);
-			}, mc);
-	}
-
-	private static Path openDialog(String title, String[] patterns, String description) {
-		try (MemoryStack stack = MemoryStack.stackPush()) {
-			PointerBuffer filters = stack.mallocPointer(patterns.length);
-			for (String p : patterns) filters.put(stack.UTF8(p));
-			filters.flip();
-			String picked = TinyFileDialogs.tinyfd_openFileDialog(title, "", filters, description, false);
-			return picked == null || picked.isBlank() ? null : Path.of(picked);
+		List<String> exts = new ArrayList<>();
+		for (String p : patterns) exts.add(p.startsWith("*.") ? p.substring(2) : p);
+		ByteBuffer name = MemoryUtil.memUTF8(description);
+		ByteBuffer pattern = MemoryUtil.memUTF8(String.join(";", exts));
+		SDL_DialogFileFilter.Buffer filters = SDL_DialogFileFilter.calloc(1);
+		filters.get(0).set(name, pattern);
+		int props = SDLProperties.SDL_CreateProperties();
+		SDL_DialogFileCallback[] callback = new SDL_DialogFileCallback[1];
+		Runnable release = () -> {
+			if (callback[0] != null) callback[0].free();
+			SDLProperties.SDL_DestroyProperties(props);
+			filters.free();
+			MemoryUtil.memFree(name);
+			MemoryUtil.memFree(pattern);
+		};
+		try {
+			SDLProperties.SDL_SetPointerProperty(props, SDLDialog.SDL_PROP_FILE_DIALOG_FILTERS_POINTER, filters.address());
+			SDLProperties.SDL_SetNumberProperty(props, SDLDialog.SDL_PROP_FILE_DIALOG_NFILTERS_NUMBER, 1);
+			SDLProperties.SDL_SetPointerProperty(props, SDLDialog.SDL_PROP_FILE_DIALOG_WINDOW_POINTER, mc.getWindow().handle());
+			SDLProperties.SDL_SetStringProperty(props, SDLDialog.SDL_PROP_FILE_DIALOG_TITLE_STRING, title);
+			if (location != null) SDLProperties.SDL_SetStringProperty(props, SDLDialog.SDL_PROP_FILE_DIALOG_LOCATION_STRING, location);
+			callback[0] = SDL_DialogFileCallback.create((userdata, filelist, filter) -> {
+				long first = filelist == 0L ? 0L : MemoryUtil.memGetAddress(filelist);
+				String picked = first == 0L ? null : MemoryUtil.memUTF8(first);
+				mc.schedule(() -> {
+					release.run();
+					if (picked != null && !picked.isBlank()) onChosen.accept(Path.of(picked));
+				});
+			});
+			SDLDialog.SDL_ShowFileDialogWithProperties(kind, callback[0], 0L, props);
 		} catch (Throwable t) {
-			return null;
-		}
-	}
-
-	private static Path saveDialog(String title, String defaultName, String description) {
-		try (MemoryStack stack = MemoryStack.stackPush()) {
-			PointerBuffer filters = stack.mallocPointer(1);
-			filters.put(stack.UTF8("*.png"));
-			filters.flip();
-			String picked = TinyFileDialogs.tinyfd_saveFileDialog(title, defaultName == null ? "gui.png" : defaultName, filters, description);
-			if (picked == null || picked.isBlank()) return null;
-			if (!picked.toLowerCase(Locale.ROOT).endsWith(".png")) picked = picked + ".png";
-			return Path.of(picked);
-		} catch (Throwable t) {
-			return null;
+			release.run();
 		}
 	}
 }

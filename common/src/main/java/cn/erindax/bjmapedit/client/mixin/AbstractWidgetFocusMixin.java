@@ -16,7 +16,7 @@ public abstract class AbstractWidgetFocusMixin {
 
 	@Inject(method = "nextFocusPath", at = @At("HEAD"), cancellable = true)
 	private void mapedit$skipButtons(FocusNavigationEvent event, CallbackInfoReturnable<ComponentPath> cir) {
-		Screen s = Minecraft.getInstance().screen;
+		Screen s = Minecraft.getInstance().gui.screen();
 		if (s == null || !s.getClass().getName().startsWith("cn.erindax.bjmapedit")) return;
 		if ((Object) this instanceof AbstractButton) {
 			cir.setReturnValue(null);

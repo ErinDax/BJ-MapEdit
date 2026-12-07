@@ -34,7 +34,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.world.level.storage.LevelResource;
-import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -47,25 +46,25 @@ public final class BjMapEditClient {
 	public static final KeyMapping.Category CATEGORY = new KeyMapping.Category(BjMapEdit.id("general"));
 	private static boolean keysChecked;
 
-	public static final KeyMapping OPEN_HUB = key("key.bj_mapedit.open_hub", GLFW.GLFW_KEY_KP_8);
-	public static final KeyMapping OPEN_ITEM_EDITOR = key("key.bj_mapedit.open", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_BOOK_EDITOR = key("key.bj_mapedit.open_book_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_GAMERULE_EDITOR = key("key.bj_mapedit.open_gamerule_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_FRAME_EDITOR = key("key.bj_mapedit.open_entity_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_ENTITY_EDITOR = key("key.bj_mapedit.open_entity_editor2", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_VILLAGER_EDITOR = key("key.bj_mapedit.open_villager_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_DATAPACK_EDITOR = key("key.bj_mapedit.open_datapack_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_RESOURCEPACK_EDITOR = key("key.bj_mapedit.open_resourcepack_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_RECIPE_EDITOR = key("key.bj_mapedit.open_recipe_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_ADVANCEMENT_EDITOR = key("key.bj_mapedit.open_advancement_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_SHOP_EDITOR = key("key.bj_mapedit.open_shop_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_AJ_EDITOR = key("key.bj_mapedit.open_aj_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_CLOCK_EDITOR = key("key.bj_mapedit.open_clock_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_PROP_EDITOR = key("key.bj_mapedit.open_prop_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_DISP_EDITOR = key("key.bj_mapedit.open_disp_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_PART_EDITOR = key("key.bj_mapedit.open_part_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_STRUCT_EDITOR = key("key.bj_mapedit.open_struct_editor", GLFW.GLFW_KEY_UNKNOWN);
-	public static final KeyMapping OPEN_CAM_EDITOR = key("key.bj_mapedit.open_cam_editor", GLFW.GLFW_KEY_UNKNOWN);
+	public static final KeyMapping OPEN_HUB = key("key.bj_mapedit.open_hub", InputConstants.KEY_NUMPAD8);
+	public static final KeyMapping OPEN_ITEM_EDITOR = key("key.bj_mapedit.open", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_BOOK_EDITOR = key("key.bj_mapedit.open_book_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_GAMERULE_EDITOR = key("key.bj_mapedit.open_gamerule_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_FRAME_EDITOR = key("key.bj_mapedit.open_entity_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_ENTITY_EDITOR = key("key.bj_mapedit.open_entity_editor2", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_VILLAGER_EDITOR = key("key.bj_mapedit.open_villager_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_DATAPACK_EDITOR = key("key.bj_mapedit.open_datapack_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_RESOURCEPACK_EDITOR = key("key.bj_mapedit.open_resourcepack_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_RECIPE_EDITOR = key("key.bj_mapedit.open_recipe_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_ADVANCEMENT_EDITOR = key("key.bj_mapedit.open_advancement_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_SHOP_EDITOR = key("key.bj_mapedit.open_shop_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_AJ_EDITOR = key("key.bj_mapedit.open_aj_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_CLOCK_EDITOR = key("key.bj_mapedit.open_clock_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_PROP_EDITOR = key("key.bj_mapedit.open_prop_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_DISP_EDITOR = key("key.bj_mapedit.open_disp_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_PART_EDITOR = key("key.bj_mapedit.open_part_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_STRUCT_EDITOR = key("key.bj_mapedit.open_struct_editor", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OPEN_CAM_EDITOR = key("key.bj_mapedit.open_cam_editor", InputConstants.UNKNOWN.getValue());
 
 	public static final List<KeyMapping> KEY_MAPPINGS = List.of(
 		OPEN_HUB,
@@ -101,7 +100,7 @@ public final class BjMapEditClient {
 		keysChecked = true;
 		Path marker = Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve("bj_mapedit_hub_key_migrated");
 		if (Files.exists(marker)) return;
-		String hubKey = InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_KP_8).getName();
+		String hubKey = InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_NUMPAD8).getName();
 		if (OPEN_HUB.isDefault() && hubKey.equals(OPEN_HUB.saveString())
 			&& hubKey.equals(OPEN_RECIPE_EDITOR.saveString()) && !hasKeyModifier(OPEN_RECIPE_EDITOR)) {
 			OPEN_RECIPE_EDITOR.setKey(InputConstants.UNKNOWN);
@@ -208,7 +207,7 @@ public final class BjMapEditClient {
 			EditorAccess.denyOpen();
 			return;
 		}
-		mc.setScreen(screen);
+		mc.gui.setScreen(screen);
 	}
 
 	private static void createDatapack(String rawName) {
@@ -239,7 +238,7 @@ public final class BjMapEditClient {
 				return;
 			}
 			Files.createDirectories(packDir);
-			String mcmeta = "{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"My Datapack\"\n  }\n}\n";
+			String mcmeta = "{\n  \"pack\": {\n    \"min_format\": [121, 0],\n    \"max_format\": 121,\n    \"description\": \"My Datapack\"\n  }\n}\n";
 			Files.writeString(packDir.resolve("pack.mcmeta"), mcmeta, StandardCharsets.UTF_8);
 			Path dataDir = packDir.resolve("data").resolve(name);
 			Files.createDirectories(dataDir.resolve("function"));

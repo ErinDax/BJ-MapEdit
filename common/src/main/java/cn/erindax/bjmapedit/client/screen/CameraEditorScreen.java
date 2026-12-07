@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import cn.erindax.bjmapedit.client.DatapackNet;
 import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.CameraData;
@@ -558,7 +559,7 @@ public class CameraEditorScreen extends Screen {
 		if (!canCommand()) return;
 		String id = model.id;
 		whenGenerated(() -> {
-			if (this.minecraft != null) this.minecraft.setScreen(null);
+			if (this.minecraft != null) this.minecraft.gui.setScreen(null);
 			EditorAccess.sendCommands(List.of(CameraPack.callCommand(id)));
 		});
 	}
@@ -807,8 +808,8 @@ public class CameraEditorScreen extends Screen {
 		double mx = event.x();
 		double my = event.y();
 		int button = event.button();
-		if (button == 0 || button == 1) {
-			int dir = button == 0 ? 1 : -1;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT) {
+			int dir = button == InputConstants.MOUSE_BUTTON_LEFT ? 1 : -1;
 			if (hit(mx, my, pathX, rowY(1), pathW, FIELD_H)) {
 				UiTheme.playClick();
 				model.path = Math.floorMod(model.path + dir, CameraData.PATH_COUNT);
@@ -826,7 +827,7 @@ public class CameraEditorScreen extends Screen {
 				return true;
 			}
 		}
-		if (button == 0 && hit(mx, my, colA, keysTop, colAW, keyRows * ROW_H)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && hit(mx, my, colA, keysTop, colAW, keyRows * ROW_H)) {
 			int idx = (int) ((my - keysTop) / ROW_H) + keyScroll;
 			if (idx >= 0 && idx < model.keys.size()) {
 				UiTheme.playClick();
@@ -836,7 +837,7 @@ public class CameraEditorScreen extends Screen {
 			}
 			return true;
 		}
-		if (button == 0 && hit(mx, my, listX, madeTop, LIST_W, madeRows * ROW_H)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && hit(mx, my, listX, madeTop, LIST_W, madeRows * ROW_H)) {
 			int idx = (int) ((my - madeTop) / ROW_H) + madeScroll;
 			if (idx >= 0 && idx < made.size()) {
 				UiTheme.playClick();

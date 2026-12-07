@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -191,7 +192,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		this.clearWidgets();
 
 		if (!resolveDatapacksPath()) {
-			Minecraft.getInstance().setScreen(null);
+			Minecraft.getInstance().gui.setScreen(null);
 			return;
 		}
 		if (remoteMode && !EditorAccess.canSendDatapack()) {
@@ -748,18 +749,18 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 			return true;
 		}
 
-		if (button == 0 && ignoreTreeLeftUntil > 0 && tickCount <= ignoreTreeLeftUntil
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && ignoreTreeLeftUntil > 0 && tickCount <= ignoreTreeLeftUntil
 			&& (treeMenu.isOpen() || inFileRail(mx, my))) {
 			treeDrag.reset();
 			return true;
 		}
-		if (button == 0 && UiTheme.consumeRefreshClick(refreshX, refreshY, mx, my, this::resetFields)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.consumeRefreshClick(refreshX, refreshY, mx, my, this::resetFields)) {
 			return true;
 		}
 		if (handleTreeMenuClick(mx, my, button)) {
 			return true;
 		}
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick tsc = UiTheme.clickBar(treeScrollBarX(), treeListTop(), treeListH(),
 				treeScroll, treeMaxScroll, mx, my);
 			if (tsc != null) {
@@ -839,14 +840,14 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		if (editingFileNameNode != null && editingFileNameNode != node) {
 			finishRename();
 		}
-		if (button == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			treeDrag.reset();
 			selectedNode = node;
 			openTreeMenu(mX, mY, node);
 			ignoreTreeLeftUntil = tickCount + 6;
 			return true;
 		}
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			treeDrag.press(node, mX, mY);
 			if (node.isDirectory) {
 				selectedNode = node;
@@ -871,7 +872,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 	}
 
 	private boolean handleTreeMenuClick(double mx, double my, int button) {
-		if (button != 0) {
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) {
 			return treeMenu.isOpen() && treeMenu.covers(mx, my);
 		}
 		RenameDeleteMenu.Action a = treeMenu.pick(mx, my);
@@ -914,7 +915,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		String lineText = editorLines.isEmpty() ? "" : editorLines.get(clickedLine);
 		int clickedCol = colFromX(lineText, mX - editorTextLeft() + hScroll);
 
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (Minecraft.getInstance().hasShiftDown()) {
 				if (selStartLine < 0) {
 					selStartLine = cursorLine;
@@ -928,7 +929,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 				selStartLine = -1;
 				selStartCol = -1;
 			}
-		} else if (button == 1) {
+		} else if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			if (selStartLine < 0) {
 				selStartLine = cursorLine;
 				selStartCol = cursorCol;
@@ -944,7 +945,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		double mx = event.x();
 		double my = event.y();
 		int button = event.button();
-		if (draggingTreeScroll && button == 0) {
+		if (draggingTreeScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(treeListTop(), treeListH(), treeMaxScroll, my, treeScrollGrab);
 			if (next != treeScroll) {
 				treeScroll = next;
@@ -952,7 +953,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 			}
 			return true;
 		}
-		if (draggingEditorScroll && button == 0) {
+		if (draggingEditorScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(editorY, editorH, editorMaxScroll, my, editorScrollGrab);
 			if (next != scrollLines) {
 				scrollLines = next;
@@ -960,7 +961,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 			}
 			return true;
 		}
-		if (draggingEditorHScroll && button == 0) {
+		if (draggingEditorHScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(editorHBarX(), editorHBarW(), editorMaxHScroll, mx, editorHScrollGrab);
 			if (next != hScroll) {
 				hScroll = next;
@@ -968,9 +969,9 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 			}
 			return true;
 		}
-		if (button == 0 && updateTreeDrag(mx, my)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && updateTreeDrag(mx, my)) return true;
 		if (super.mouseDragged(event, dx, dy)) return true;
-		if (button == 0 && mx >= editorX && mx <= editorX + editorW && my >= editorY && my < editorY + editorH) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && mx >= editorX && mx <= editorX + editorW && my >= editorY && my < editorY + editorH) {
 			int ey = editorY + 2;
 			int clickedLine = scrollLines + ((int) my - ey) / LINE_H;
 			clickedLine = Math.max(0, Math.min(clickedLine, editorLines.size() - 1));
@@ -993,7 +994,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		int button = event.button();
-		if (button != 0) {
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) {
 			treeDrag.reset();
 			return super.mouseReleased(event);
 		}
@@ -1038,16 +1039,16 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
-		if (treeMenu.isOpen() && keyCode == 256) {
+		if (treeMenu.isOpen() && keyCode == InputConstants.KEY_ESCAPE) {
 			closeTreeMenu();
 			return true;
 		}
 		if (editingFileNameNode != null) {
-			if (keyCode == 257 || keyCode == 335) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 				finishRename();
 				return true;
 			}
-			if (keyCode == 256) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				cancelRename();
 				return true;
 			}
@@ -1056,7 +1057,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 
 		if (canSuggestCommands() && commandSuggestions != null) {
 			if (!commandInputSynced()) refreshCommandSuggestions();
-			if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) {
+			if (keyCode == InputConstants.KEY_TAB) {
 				if (!commandSuggestions.isVisible()) refreshCommandSuggestions();
 				if (commandInputSynced()) {
 					try {
@@ -1069,7 +1070,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 				suggestionsActive = commandSuggestions.isVisible();
 				return true;
 			}
-			boolean lineKey = keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_UP || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN;
+			boolean lineKey = keyCode == InputConstants.KEY_UP || keyCode == InputConstants.KEY_DOWN;
 			if (commandSuggestions.isVisible() && (suggestionsActive || !lineKey)) {
 				try {
 					if (commandSuggestions.keyPressed(event)) {
@@ -1078,7 +1079,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 						return true;
 					}
 				} catch (Exception ignored) {}
-				if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+				if (keyCode == InputConstants.KEY_ESCAPE) {
 					hideCommandSuggestions();
 					return true;
 				}
@@ -1089,7 +1090,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		boolean ctrl = KeyCombos.shortcut(modifiers);
 		boolean shift = KeyCombos.shift(modifiers);
 
-		if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) {
+		if (keyCode == InputConstants.KEY_TAB) {
 			remember(null);
 			indentLines(shift);
 			refreshCommandSuggestions();
@@ -1104,12 +1105,12 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 			return true;
 		}
 
-		if (ctrl && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_S) {
+		if (ctrl && keyCode == InputConstants.KEY_S) {
 			saveCurrentFile(!resourcePacks);
 			return true;
 		}
 
-		if (ctrl && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_A) {
+		if (ctrl && keyCode == InputConstants.KEY_A) {
 			selStartLine = 0;
 			selStartCol = 0;
 			cursorLine = editorLines.size() - 1;
@@ -1119,19 +1120,19 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 			return true;
 		}
 
-		if (ctrl && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_C) {
+		if (ctrl && keyCode == InputConstants.KEY_C) {
 			copySelection();
 			return true;
 		}
 
-		if (ctrl && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_V) {
+		if (ctrl && keyCode == InputConstants.KEY_V) {
 			remember(null);
 			pasteFromClipboard();
 			refreshCommandSuggestions();
 			return true;
 		}
 
-		if (ctrl && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_X) {
+		if (ctrl && keyCode == InputConstants.KEY_X) {
 			remember(null);
 			copySelection();
 			deleteSelection();
@@ -1140,27 +1141,27 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		}
 
 		switch (keyCode) {
-			case org.lwjgl.glfw.GLFW.GLFW_KEY_UP:
+			case InputConstants.KEY_UP:
 				history.cut();
 				moveCursor(0, -1, shift);
 				refreshCommandSuggestions();
 				return true;
-			case org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN:
+			case InputConstants.KEY_DOWN:
 				history.cut();
 				moveCursor(0, 1, shift);
 				refreshCommandSuggestions();
 				return true;
-			case org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT:
+			case InputConstants.KEY_LEFT:
 				history.cut();
 				moveCursor(-1, 0, shift);
 				refreshCommandSuggestions();
 				return true;
-			case org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT:
+			case InputConstants.KEY_RIGHT:
 				history.cut();
 				moveCursor(1, 0, shift);
 				refreshCommandSuggestions();
 				return true;
-			case org.lwjgl.glfw.GLFW.GLFW_KEY_HOME:
+			case InputConstants.KEY_HOME:
 				history.cut();
 				if (shift) {
 					if (selStartLine < 0) { selStartLine = cursorLine; selStartCol = cursorCol; }
@@ -1169,7 +1170,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 				clampCursor();
 				refreshCommandSuggestions();
 				return true;
-			case org.lwjgl.glfw.GLFW.GLFW_KEY_END:
+			case InputConstants.KEY_END:
 				history.cut();
 				if (shift) {
 					if (selStartLine < 0) { selStartLine = cursorLine; selStartCol = cursorCol; }
@@ -1178,18 +1179,18 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 				clampCursor();
 				refreshCommandSuggestions();
 				return true;
-			case org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE:
+			case InputConstants.KEY_BACKSPACE:
 				remember("delete");
 				deleteBefore();
 				refreshCommandSuggestions();
 				return true;
-			case org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE:
+			case InputConstants.KEY_DELETE:
 				remember("delete");
 				deleteAfter();
 				refreshCommandSuggestions();
 				return true;
-			case org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER:
-			case org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER:
+			case InputConstants.KEY_RETURN:
+			case InputConstants.KEY_NUMPADENTER:
 				remember(null);
 				hideCommandSuggestions();
 				insertNewline();
@@ -1722,7 +1723,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 	private void openModelScreen() {
 		if (dirty) saveCurrentFile();
 		Path from = selectedNode != null ? selectedNode.path : (currentFilePath != null ? Path.of(currentFilePath) : null);
-		Minecraft.getInstance().setScreen(new ItemModelScreen(this, ResourcePacks.packOf(datapacksPath, from)));
+		Minecraft.getInstance().gui.setScreen(new ItemModelScreen(this, ResourcePacks.packOf(datapacksPath, from)));
 	}
 
 	private void createNewResourcePack() {
@@ -1827,7 +1828,7 @@ public class DatapackEditorScreen extends Screen implements CommandSuggestionHos
 		try {
 			Files.createDirectories(newPath);
 			String namespace = newPath.getFileName().toString();
-			String mcmeta = "{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"My Datapack\"\n  }\n}\n";
+			String mcmeta = "{\n  \"pack\": {\n    \"min_format\": [121, 0],\n    \"max_format\": 121,\n    \"description\": \"My Datapack\"\n  }\n}\n";
 			Files.writeString(newPath.resolve("pack.mcmeta"), mcmeta, StandardCharsets.UTF_8);
 			Path dataDir = newPath.resolve("data").resolve(namespace);
 			Files.createDirectories(dataDir.resolve("function"));

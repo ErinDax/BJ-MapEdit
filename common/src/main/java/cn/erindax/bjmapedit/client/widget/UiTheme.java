@@ -44,7 +44,7 @@ public final class UiTheme {
 		Identifier.fromNamespaceAndPath("bj_mapedit", "textures/gui/refresh.png");
 
 	public static boolean itemEditor() {
-		var s = net.minecraft.client.Minecraft.getInstance().screen;
+		var s = net.minecraft.client.Minecraft.getInstance().gui.screen();
 		if (s == null) return false;
 		String n = s.getClass().getSimpleName();
 		return n.equals("ItemEditorScreen") || n.equals("TextEditorScreen")

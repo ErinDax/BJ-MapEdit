@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.FilteredEditBox;
 import cn.erindax.bjmapedit.client.widget.InvPicker;
@@ -261,7 +262,7 @@ public class ItemModelScreen extends Screen {
 
 	private void openFiles() {
 		if (!discardOk("files")) return;
-		Minecraft.getInstance().setScreen(parent instanceof DatapackEditorScreen ? parent : new DatapackEditorScreen(true));
+		Minecraft.getInstance().gui.setScreen(parent instanceof DatapackEditorScreen ? parent : new DatapackEditorScreen(true));
 	}
 
 	private void useHeld() {
@@ -919,7 +920,7 @@ public class ItemModelScreen extends Screen {
 		double mouseY = event.y();
 		int button = event.button();
 		if (picker.isOpen()) {
-			if (button == 0) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 				ItemStack stack = picker.stackAt(this.width, this.height, mouseX, mouseY);
 				if (!stack.isEmpty()) setItem(stack);
 			}
@@ -927,10 +928,10 @@ public class ItemModelScreen extends Screen {
 			return true;
 		}
 		if (chooser) {
-			if (button == 0) clickChooser(mouseX, mouseY);
+			if (button == InputConstants.MOUSE_BUTTON_LEFT) clickChooser(mouseX, mouseY);
 			return true;
 		}
-		if (button == 0 && clickCanvas(mouseX, mouseY)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && clickCanvas(mouseX, mouseY)) {
 			this.setFocused(null);
 			return true;
 		}
@@ -955,14 +956,14 @@ public class ItemModelScreen extends Screen {
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
 		if (picker.isOpen()) {
-			if (keyCode == 256) picker.close();
+			if (keyCode == InputConstants.KEY_ESCAPE) picker.close();
 			return true;
 		}
 		if (chooser) {
-			if (keyCode == 256) chooser = false;
+			if (keyCode == InputConstants.KEY_ESCAPE) chooser = false;
 			return true;
 		}
-		if (keyCode == 261 && selected() != null && !cmdField.isFocused()) {
+		if (keyCode == InputConstants.KEY_DELETE && selected() != null && !cmdField.isFocused()) {
 			removeVariant(sel);
 			return true;
 		}
@@ -978,7 +979,7 @@ public class ItemModelScreen extends Screen {
 	@Override
 	public void onClose() {
 		if (!discardOk("close")) return;
-		Minecraft.getInstance().setScreen(parent);
+		Minecraft.getInstance().gui.setScreen(parent);
 	}
 
 	@Override

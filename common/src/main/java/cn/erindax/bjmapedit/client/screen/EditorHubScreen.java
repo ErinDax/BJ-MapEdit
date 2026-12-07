@@ -74,7 +74,7 @@ public class EditorHubScreen extends Screen {
 	}
 
 	private void open(Entry e) {
-		if (this.minecraft != null) this.minecraft.setScreen(e.open().get());
+		if (this.minecraft != null) this.minecraft.gui.setScreen(e.open().get());
 	}
 
 	@Override

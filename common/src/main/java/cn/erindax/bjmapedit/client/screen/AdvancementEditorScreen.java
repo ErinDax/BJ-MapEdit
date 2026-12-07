@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.CharacterEvent;
@@ -31,8 +32,8 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.advancements.AdvancementType;
-import net.minecraft.advancements.Criterion;
 import net.minecraft.advancements.DisplayInfo;
+import net.minecraft.advancements.triggers.Criterion;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -63,7 +64,6 @@ import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.LevelResource;
-import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -487,13 +487,13 @@ public class AdvancementEditorScreen extends Screen {
 	}
 
 	private void setCheckedIfNeeded(Checkbox box, boolean want) {
-		if (box != null && box.selected() != want) box.onPress(new MouseButtonInfo(0, 0));
+		if (box != null && box.selected() != want) box.onPress(new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
 	}
 
 	private void openTextEditor(boolean title) {
 		pullWidgetState();
 		String cur = title ? titleText : descText;
-		Minecraft.getInstance().setScreen(new TextEditorScreen(this, cur, text -> {
+		Minecraft.getInstance().gui.setScreen(new TextEditorScreen(this, cur, text -> {
 			if (text != null) {
 				if (title) titleText = text;
 				else descText = text;
@@ -770,7 +770,7 @@ public class AdvancementEditorScreen extends Screen {
 	private boolean handleFooterClick(double mx, double my, int button) {
 		if (!UiTheme.inFooterBar(mx, my, leftPos, topPos, WIDTH, HEIGHT, FOOTER_H)) return false;
 		if (UiTheme.clickWidgets(mx, my, button, copyBtn, saveBtn)) return true;
-		if (button == 0) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) setFocused(null);
 		return true;
 	}
 
@@ -1105,7 +1105,7 @@ public class AdvancementEditorScreen extends Screen {
 		int sx = box.getX();
 		int sy = suggestListY();
 		int sw = box.getWidth();
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			Integer bar = SuggestionPopup.pressBar(sx, sy, sw, suggestions.size(), suggestionScroll, mx, my);
 			if (bar != null) {
 				suggestionScroll = bar;
@@ -1114,7 +1114,7 @@ public class AdvancementEditorScreen extends Screen {
 		}
 		int hit = SuggestionPopup.hitIndex(mx, my, sx, sy, sw, suggestions.size(), suggestionScroll);
 		if (hit >= 0) {
-			if (button == 0) pickSuggestion(hit);
+			if (button == InputConstants.MOUSE_BUTTON_LEFT) pickSuggestion(hit);
 			return true;
 		}
 		return SuggestionPopup.contains(mx, my, sx, sy, sw, suggestions.size());
@@ -1501,22 +1501,22 @@ public class AdvancementEditorScreen extends Screen {
 		double mouseY = event.y();
 		int button = event.button();
 		if (namingOpen) {
-			if (button == 0 && hitEditBox(nameField, mouseX, mouseY)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && hitEditBox(nameField, mouseX, mouseY)) {
 				setFocused(nameField);
 				nameField.setFocused(true);
 				return nameField.mouseClicked(event, doubleClick);
 			}
-			if (button == 0 && hitWidget(nameOkBtn, mouseX, mouseY)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && hitWidget(nameOkBtn, mouseX, mouseY)) {
 				return nameOkBtn.mouseClicked(event, doubleClick);
 			}
-			if (button == 0 && hitWidget(nameCancelBtn, mouseX, mouseY)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && hitWidget(nameCancelBtn, mouseX, mouseY)) {
 				return nameCancelBtn.mouseClicked(event, doubleClick);
 			}
 			if (!hitNamePopup(mouseX, mouseY)) closeNamePopup();
 			return true;
 		}
 		if (invPicker.isOpen()) {
-			if (button == 0) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 				ItemStack picked = invPicker.stackAt(this.width, this.height, mouseX, mouseY);
 				if (!picked.isEmpty()) {
 					condText = BuiltInRegistries.ITEM.getKey(picked.getItem()).toString();
@@ -1529,14 +1529,14 @@ public class AdvancementEditorScreen extends Screen {
 				} else if (!invPicker.inPanel(this.width, this.height, mouseX, mouseY)) {
 					invPicker.close();
 				}
-			} else if (button == 1) {
+			} else if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 				invPicker.close();
 			}
 			return true;
 		}
 		if (clickSuggestion(mouseX, mouseY, button)) return true;
 		if (handleRowMenuClick(mouseX, mouseY)) return true;
-		if (button == 0 && !hitEditBox(searchField, mouseX, mouseY) && !hitEditBox(listSearchField, mouseX, mouseY)
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && !hitEditBox(searchField, mouseX, mouseY) && !hitEditBox(listSearchField, mouseX, mouseY)
 			&& !hitEditBox(titleField, mouseX, mouseY) && !hitEditBox(descField, mouseX, mouseY)
 			&& !hitEditBox(parentField, mouseX, mouseY) && !hitEditBox(backgroundField, mouseX, mouseY)
 			&& !hitEditBox(triggerField, mouseX, mouseY) && !hitEditBox(condField, mouseX, mouseY)
@@ -1546,10 +1546,10 @@ public class AdvancementEditorScreen extends Screen {
 			suggestionIdx = -1;
 			suggestKind = SuggestKind.NONE;
 		}
-		if (button == 0 && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
 			return true;
 		}
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick sc = UiTheme.clickBar(paletteScrollX(), paletteListTop(), paletteListH(),
 				searchScroll, maxSearchScroll, mouseX, mouseY);
 			if (sc != null) {
@@ -1572,32 +1572,32 @@ public class AdvancementEditorScreen extends Screen {
 		if (!overSuggestions(mouseX, mouseY)) {
 			int paletteIdx = paletteIndexAt(mouseX, mouseY);
 			if (paletteIdx >= 0) {
-				if (button == 0) beginDrag(paletteItems().get(paletteIdx), SRC_PALETTE, mouseX, mouseY);
+				if (button == InputConstants.MOUSE_BUTTON_LEFT) beginDrag(paletteItems().get(paletteIdx), SRC_PALETTE, mouseX, mouseY);
 				return true;
 			}
 			if (hitIconSlot(mouseX, mouseY)) {
-				if (button == 1) {
+				if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 					iconId = null;
 					return true;
 				}
-				if (button == 0 && iconId != null) beginDrag(iconId, SRC_ICON, mouseX, mouseY);
+				if (button == InputConstants.MOUSE_BUTTON_LEFT && iconId != null) beginDrag(iconId, SRC_ICON, mouseX, mouseY);
 				return true;
 			}
 			if (hitCondSlot(mouseX, mouseY)) {
-				if (button == 1) {
+				if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 					condText = "";
 					condStack = ItemStack.EMPTY;
 					if (condField != null) condField.setValue("");
 					return true;
 				}
 				Identifier id = SafeIds.tryParseItem(condText);
-				if (button == 0 && id != null) beginDrag(id, SRC_COND, mouseX, mouseY);
+				if (button == InputConstants.MOUSE_BUTTON_LEFT && id != null) beginDrag(id, SRC_COND, mouseX, mouseY);
 				return true;
 			}
 		}
 		if (handleFooterClick(mouseX, mouseY, button)) return true;
 		boolean result = super.mouseClicked(event, doubleClick);
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (SuggestionPopup.clickOpens(parentField, mouseX, mouseY)) {
 				setFocused(parentField);
 				parentField.setFocused(true);
@@ -1637,19 +1637,19 @@ public class AdvancementEditorScreen extends Screen {
 		if (namingOpen) {
 			return nameField != null && nameField.mouseDragged(event, dragX, dragY);
 		}
-		if (SuggestionPopup.isDragging() && button == 0) {
+		if (SuggestionPopup.isDragging() && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			suggestionScroll = SuggestionPopup.dragTo(mouseY);
 			return true;
 		}
-		if (draggingPaletteScroll && button == 0) {
+		if (draggingPaletteScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			searchScroll = UiTheme.scrollAtGrab(paletteListTop(), paletteListH(), maxSearchScroll, mouseY, paletteScrollGrab);
 			return true;
 		}
-		if (draggingListScroll && button == 0) {
+		if (draggingListScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			listScroll = UiTheme.scrollAtGrab(advListTop(), advListH(), listMaxScroll, mouseY, listScrollGrab);
 			return true;
 		}
-		if (button == 0 && updateItemDrag(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && updateItemDrag(mouseX, mouseY)) return true;
 		return super.mouseDragged(event, dragX, dragY);
 	}
 
@@ -1661,7 +1661,7 @@ public class AdvancementEditorScreen extends Screen {
 		if (namingOpen) {
 			return nameField != null && nameField.mouseReleased(event);
 		}
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			boolean dropped = finishItemDrag(mouseX, mouseY);
 			draggingPaletteScroll = false;
 			draggingListScroll = false;
@@ -1693,51 +1693,51 @@ public class AdvancementEditorScreen extends Screen {
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
 		if (invPicker.isOpen()) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) invPicker.close();
+			if (keyCode == InputConstants.KEY_ESCAPE) invPicker.close();
 			return true;
 		}
-		if (rowMenu.isOpen() && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+		if (rowMenu.isOpen() && keyCode == InputConstants.KEY_ESCAPE) {
 			rowMenu.close();
 			menuRow = null;
 			return true;
 		}
 		if (namingOpen) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				closeNamePopup();
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER
-				|| (KeyCombos.shortcut(event.modifiers()) && keyCode == GLFW.GLFW_KEY_S)) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER
+				|| (KeyCombos.shortcut(event.modifiers()) && keyCode == InputConstants.KEY_S)) {
 				confirmNamePopup();
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_TAB) {
+			if (keyCode == InputConstants.KEY_TAB) {
 				setFocused(nameField);
 				if (nameField != null) nameField.setFocused(true);
 				return true;
 			}
 			return nameField != null && nameField.keyPressed(event);
 		}
-		if (KeyCombos.shortcut(event.modifiers()) && keyCode == GLFW.GLFW_KEY_S) {
+		if (KeyCombos.shortcut(event.modifiers()) && keyCode == InputConstants.KEY_S) {
 			requestSave();
 			return true;
 		}
 		if (suggestOpen()) {
-			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_TAB) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || keyCode == InputConstants.KEY_TAB) {
 				pickSuggestion(Math.max(0, suggestionIdx));
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_DOWN) {
+			if (keyCode == InputConstants.KEY_DOWN) {
 				suggestionIdx = Math.min(suggestionIdx + 1, suggestions.size() - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(suggestionIdx, suggestionScroll, suggestions.size());
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_UP) {
+			if (keyCode == InputConstants.KEY_UP) {
 				suggestionIdx = Math.max(0, suggestionIdx - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(suggestionIdx, suggestionScroll, suggestions.size());
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				suggestions = List.of();
 				suggestionIdx = -1;
 				suggestKind = SuggestKind.NONE;
@@ -2222,10 +2222,10 @@ public class AdvancementEditorScreen extends Screen {
 			case "inventory_changed" -> "items";
 			case "consume_item" -> "item";
 			case "placed_block" -> "location";
-			case "enter_block" -> "block";
+			case "enter_block" -> "blocks";
 			case "player_killed_entity", "tame_animal" -> "entity";
 			case "bred_animals" -> "child";
-			case "recipe_unlocked" -> "recipe";
+			case "recipe_unlocked" -> "recipes";
 			case "changed_dimension" -> "to";
 			case "location" -> "player";
 			default -> null;
@@ -2238,13 +2238,13 @@ public class AdvancementEditorScreen extends Screen {
 			case "items" -> listOf(itemPredicate(cond, components));
 			case "location" -> {
 				JsonObject check = new JsonObject();
-				check.addProperty("condition", "minecraft:block_state_property");
-				check.addProperty("block", cond);
-				yield listOf(check);
+				check.addProperty("type", "minecraft:match_block");
+				check.addProperty("blocks", cond);
+				yield check;
 			}
 			case "entity", "child" -> {
 				JsonObject predicate = new JsonObject();
-				predicate.addProperty("type", cond);
+				predicate.addProperty("entity_type", cond);
 				yield entityCheck(predicate);
 			}
 			case "player" -> {
@@ -2258,12 +2258,12 @@ public class AdvancementEditorScreen extends Screen {
 		};
 	}
 
-	private static JsonArray entityCheck(JsonObject predicate) {
+	private static JsonObject entityCheck(JsonObject predicate) {
 		JsonObject check = new JsonObject();
-		check.addProperty("condition", "minecraft:entity_properties");
+		check.addProperty("type", "minecraft:entity_properties");
 		check.addProperty("entity", "this");
 		check.add("predicate", predicate);
-		return listOf(check);
+		return check;
 	}
 
 	private static JsonArray listOf(JsonElement el) {
@@ -2397,12 +2397,12 @@ public class AdvancementEditorScreen extends Screen {
 		int idx = rowIndexAt(my);
 		if (idx < 0) return my >= advListTop();
 		ListedAdv row = rows.get(idx);
-		if (button == 1 && row.owned) {
+		if (button == InputConstants.MOUSE_BUTTON_RIGHT && row.owned) {
 			menuRow = row;
 			rowMenu.show(font, (int) mx, (int) my, this.width, this.height);
 			return true;
 		}
-		if (button == 0 || button == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			loadListed(row);
 			return true;
 		}
@@ -2580,18 +2580,18 @@ public class AdvancementEditorScreen extends Screen {
 	}
 
 	private void applyDisplay(DisplayInfo display) {
-		titleText = SectionText.fromComponent(display.getTitle());
-		descText = SectionText.fromComponent(display.getDescription());
-		ItemStack icon = display.getIcon().create();
+		titleText = SectionText.fromComponent(display.title());
+		descText = SectionText.fromComponent(display.description());
+		ItemStack icon = display.icon().create();
 		if (!icon.isEmpty()) iconId = BuiltInRegistries.ITEM.getKey(icon.getItem());
-		AdvancementType type = display.getType();
+		AdvancementType type = display.type();
 		if (type == AdvancementType.GOAL) frameIdx = 1;
 		else if (type == AdvancementType.CHALLENGE) frameIdx = 2;
 		else frameIdx = 0;
-		showToast = display.shouldShowToast();
-		announceChat = display.shouldAnnounceChat();
-		hidden = display.isHidden();
-		backgroundText = display.getBackground().map(texture -> texture.id().toString()).orElse(BACKGROUNDS[0]);
+		showToast = display.showToast();
+		announceChat = display.announceToChat();
+		hidden = display.hidden();
+		backgroundText = display.background().map(texture -> texture.id().toString()).orElse(BACKGROUNDS[0]);
 	}
 
 	private AdvancementHolder advancementHolder(Identifier id) {
@@ -2608,14 +2608,14 @@ public class AdvancementEditorScreen extends Screen {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.getConnection() == null) return out;
 		ClientAdvancements ca = mc.getConnection().getAdvancements();
-		for (AdvancementNode node : ca.getTree().nodes()) {
+		for (AdvancementNode node : ca.tree().nodes()) {
 			AdvancementHolder holder = node.holder();
 			ItemStack icon = ItemStack.EMPTY;
 			String label = holder.id().getPath();
 			if (holder.value().display().isPresent()) {
 				DisplayInfo d = holder.value().display().get();
-				icon = d.getIcon().create();
-				String title = d.getTitle().getString();
+				icon = d.icon().create();
+				String title = d.title().getString();
 				if (!title.isBlank()) label = title;
 			}
 			out.add(new ListedAdv(holder.id(), icon, label, false));
@@ -2750,8 +2750,8 @@ public class AdvancementEditorScreen extends Screen {
 		String found = firstItemId(cond.get("items"));
 		if (found == null && cond.has("item")) found = firstItemId(cond.get("item"));
 		if (found != null) loadCondStack(firstItemPredicate(cond), found);
-		if (found == null && cond.has("block")) found = jsonId(cond.get("block"));
-		if (found == null && cond.has("recipe")) found = jsonId(cond.get("recipe"));
+		if (found == null && cond.has("blocks")) found = firstItemId(cond.get("blocks"));
+		if (found == null && cond.has("recipes")) found = firstItemId(cond.get("recipes"));
 		if (found == null && cond.has("to")) found = jsonId(cond.get("to"));
 		if (found == null) found = entityTypeFrom(cond.get("entity"));
 		if (found == null) found = entityTypeFrom(cond.get("child"));
@@ -2833,11 +2833,10 @@ public class AdvancementEditorScreen extends Screen {
 		}
 		if (!el.isJsonObject()) return null;
 		JsonObject obj = el.getAsJsonObject();
-		if (obj.has("predicate") && obj.get("predicate").isJsonObject()) {
-			JsonObject pred = obj.getAsJsonObject("predicate");
-			if (pred.has("type")) return jsonId(pred.get("type"));
-		}
-		if (obj.has("type")) return jsonId(obj.get("type"));
+		if (!obj.has("predicate") || !obj.get("predicate").isJsonObject()) return null;
+		JsonObject pred = obj.getAsJsonObject("predicate");
+		if (pred.has("entity_type")) return firstItemId(pred.get("entity_type"));
+		if (pred.has("minecraft:entity_type")) return firstItemId(pred.get("minecraft:entity_type"));
 		return null;
 	}
 
@@ -2851,8 +2850,9 @@ public class AdvancementEditorScreen extends Screen {
 		JsonObject obj = el.getAsJsonObject();
 		JsonObject pred = obj;
 		if (obj.has("predicate") && obj.get("predicate").isJsonObject()) pred = obj.getAsJsonObject("predicate");
-		if (!pred.has("location") || !pred.get("location").isJsonObject()) return null;
-		JsonObject loc = pred.getAsJsonObject("location");
+		String key = pred.has("location") ? "location" : "minecraft:location";
+		if (!pred.has(key) || !pred.get(key).isJsonObject()) return null;
+		JsonObject loc = pred.getAsJsonObject(key);
 		if (loc.has("biomes")) return firstItemId(loc.get("biomes"));
 		if (loc.has("biome")) return jsonId(loc.get("biome"));
 		return null;
@@ -2866,7 +2866,7 @@ public class AdvancementEditorScreen extends Screen {
 		}
 		if (!el.isJsonObject()) return null;
 		JsonObject obj = el.getAsJsonObject();
-		if (obj.has("block")) return jsonId(obj.get("block"));
+		if (obj.has("blocks")) return firstItemId(obj.get("blocks"));
 		if (obj.has("predicate") && obj.get("predicate").isJsonObject()) {
 			JsonObject pred = obj.getAsJsonObject("predicate");
 			if (pred.has("block") && pred.get("block").isJsonObject()) {
@@ -3022,7 +3022,7 @@ public class AdvancementEditorScreen extends Screen {
 		Path meta = packRoot.resolve("pack.mcmeta");
 		if (Files.isRegularFile(meta)) return;
 		Files.writeString(meta,
-			"{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"BJ-MapEdit\"\n  }\n}\n",
+			"{\n  \"pack\": {\n    \"min_format\": [121, 0],\n    \"max_format\": 121,\n    \"description\": \"BJ-MapEdit\"\n  }\n}\n",
 			StandardCharsets.UTF_8);
 	}
 
@@ -3039,7 +3039,7 @@ public class AdvancementEditorScreen extends Screen {
 						player.sendOverlayMessage(Component.translatable("screen.bj_mapedit.adv_not_loaded"));
 					}
 				}
-				if (Minecraft.getInstance().screen instanceof AdvancementEditorScreen screen) {
+				if (Minecraft.getInstance().gui.screen() instanceof AdvancementEditorScreen screen) {
 					screen.refreshList();
 				}
 			});

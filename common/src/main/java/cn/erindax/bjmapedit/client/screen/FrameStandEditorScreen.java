@@ -1,5 +1,8 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
+import net.minecraft.world.entity.EntityTypes;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.input.KeyEvent;
@@ -39,7 +42,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.GlowItemFrame;
@@ -49,7 +51,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.TypedEntityData;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -478,7 +479,7 @@ public class FrameStandEditorScreen extends Screen {
 		SignData.Side side = signData.side(signSide);
 		String[] lines = new String[SignData.LINES];
 		for (int i = 0; i < SignData.LINES; i++) lines[i] = side.line(i);
-		Minecraft.getInstance().setScreen(new TextEditorScreen(this, String.join("\n", lines), text -> {
+		Minecraft.getInstance().gui.setScreen(new TextEditorScreen(this, String.join("\n", lines), text -> {
 			if (text == null || signLineFields[0] == null) return;
 			String[] parts = text.split("\n", -1);
 			for (int i = 0; i < SignData.LINES; i++) {
@@ -489,7 +490,7 @@ public class FrameStandEditorScreen extends Screen {
 
 	private void openSignLineEditor(int line) {
 		syncSignFromWidgets();
-		Minecraft.getInstance().setScreen(new TextEditorScreen(this, signData.side(signSide).line(line), text -> {
+		Minecraft.getInstance().gui.setScreen(new TextEditorScreen(this, signData.side(signSide).line(line), text -> {
 			if (text != null && signLineFields[line] != null) signLineFields[line].setValue(text.replace("\r", "").replace("\n", ""));
 		}, Component.translatable("screen.bj_mapedit.sign_edit_line", line + 1)));
 	}
@@ -804,7 +805,7 @@ public class FrameStandEditorScreen extends Screen {
 			return false;
 		}
 		if (UiTheme.clickWidgets(mx, my, button, copyGiveBtn, giveBtn, summonBtn, saveBtn)) return true;
-		if (button == 0) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) setFocused(null);
 		return true;
 	}
 
@@ -818,7 +819,7 @@ public class FrameStandEditorScreen extends Screen {
 			syncSignFromWidgets();
 			ItemStack stack = new ItemStack(SignTexts.item(signData.wood));
 			CompoundTag data = SignTexts.blockTag(signData, false);
-			stack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(BlockEntityType.SIGN, data));
+			stack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(BlockEntityTypes.SIGN, data));
 			return stack;
 		}
 		if (tab == 0) {
@@ -831,12 +832,12 @@ public class FrameStandEditorScreen extends Screen {
 			if (frameRotation != 0) data.putByte("ItemRotation", (byte) frameRotation);
 			CompoundTag item = frameItemTag();
 			if (item != null) data.put("Item", item);
-			stack.set(DataComponents.ENTITY_DATA, TypedEntityData.of(glow ? EntityType.GLOW_ITEM_FRAME : EntityType.ITEM_FRAME, data));
+			stack.set(DataComponents.ENTITY_DATA, TypedEntityData.of(glow ? EntityTypes.GLOW_ITEM_FRAME : EntityTypes.ITEM_FRAME, data));
 			return stack;
 		}
 		ItemStack stack = new ItemStack(Items.ARMOR_STAND);
 		CompoundTag data = buildStandTag(true);
-		stack.set(DataComponents.ENTITY_DATA, TypedEntityData.of(EntityType.ARMOR_STAND, data));
+		stack.set(DataComponents.ENTITY_DATA, TypedEntityData.of(EntityTypes.ARMOR_STAND, data));
 		return stack;
 	}
 
@@ -1160,7 +1161,7 @@ public class FrameStandEditorScreen extends Screen {
 	}
 
 	private void setCheckedIfNeeded(Checkbox box, boolean want) {
-		if (box != null && box.selected() != want) box.onPress(new MouseButtonInfo(0, 0));
+		if (box != null && box.selected() != want) box.onPress(new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
 	}
 
 	private Session takeSession() {
@@ -1537,7 +1538,7 @@ public class FrameStandEditorScreen extends Screen {
 	private ArmorStand getPreviewEntity() {
 		Minecraft mc = Minecraft.getInstance();
 		if (previewEntity == null && mc.level != null) {
-			previewEntity = new ArmorStand(EntityType.ARMOR_STAND, mc.level);
+			previewEntity = new ArmorStand(EntityTypes.ARMOR_STAND, mc.level);
 			previewEntity.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.CREEPER_HEAD));
 		}
 		return previewEntity;
@@ -1741,7 +1742,7 @@ public class FrameStandEditorScreen extends Screen {
 		}
 		boolean hasSel = TemplateOrg.hasSel(selectedTemplate(), selectedFolder());
 		if (mouseY >= topPos && mouseY < topPos + UiTheme.HEADER_H) {
-			if (button == 0 && UiTheme.hitNewFolder(templateRailX, templateRailW, topPos, font, mouseX, mouseY, hasSel)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.hitNewFolder(templateRailX, templateRailW, topPos, font, mouseX, mouseY, hasSel)) {
 				createTemplateFolder();
 				return true;
 			}
@@ -1760,13 +1761,13 @@ public class FrameStandEditorScreen extends Screen {
 			return true;
 		}
 		TemplateOrg.Row row = rows.get(idx);
-		if (button == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			if (isRenamingTemplate()) commitTemplateRename();
 			templateMenuRow = row;
 			templateMenu.show(font, (int) mouseX, (int) mouseY, this.width, this.height);
 			return true;
 		}
-		if (button != 0) return true;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) return true;
 		if (row.folder ? TemplateOrg.folderEq(renamingFolder, row.folderName) : renamingTemplate == row.storeIndex) {
 			return true;
 		}
@@ -1964,14 +1965,14 @@ public class FrameStandEditorScreen extends Screen {
 		int button = event.button();
 		heldPoseIdx = -1;
 		heldPoseTimer = 0;
-		if (button == 0 && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
 			return true;
 		}
 		if (handleTemplateMenuClick(mouseX, mouseY)) return true;
 		if (handleTemplateRailClick(mouseX, mouseY, button)) return true;
-		if (button == 0 && pressSuggestionBar(mouseX, mouseY)) return true;
-		if (button == 0 && tryItemSuggestionClick(mouseX, mouseY)) return true;
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && pressSuggestionBar(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && tryItemSuggestionClick(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick tsc = UiTheme.clickBar(templateScrollBarX(), templateListTop(), templateListH(), templateScroll, templateMaxScroll, mouseX, mouseY);
 			if (tsc != null) {
 				draggingTemplateScroll = true;
@@ -1993,7 +1994,7 @@ public class FrameStandEditorScreen extends Screen {
 				return true;
 			}
 		}
-		if (button == 0 && tab != 2
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && tab != 2
 			&& mouseX >= previewX && mouseX < previewX + previewW
 			&& mouseY >= previewY && mouseY < previewY + previewH) {
 			draggingPreview = true;
@@ -2005,14 +2006,14 @@ public class FrameStandEditorScreen extends Screen {
 		}
 		if (handleActionColumnClick(mouseX, mouseY, button)) return true;
 		boolean result = super.mouseClicked(event, doubleClick);
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (SuggestionPopup.clickOpens(ifItemField, mouseX, mouseY)) updateItemSuggestions();
 			else {
 				itemSuggestions = List.of();
 				itemSuggestionIdx = -1;
 			}
 		}
-		if (button == 0 && tab == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && tab == 1) {
 			for (int i = 0; i < 6; i++) {
 				for (int j = 0; j < 3; j++) {
 					int idx = i * 3 + j;
@@ -2031,7 +2032,7 @@ public class FrameStandEditorScreen extends Screen {
 				}
 			}
 		}
-		if (button == 0 && !result) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && !result) setFocused(null);
 		return result;
 	}
 
@@ -2045,11 +2046,11 @@ public class FrameStandEditorScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (SuggestionPopup.isDragging() && button == 0) {
+		if (SuggestionPopup.isDragging() && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			suggestionScroll = SuggestionPopup.dragTo(mouseY);
 			return true;
 		}
-		if (draggingTemplateScroll && button == 0) {
+		if (draggingTemplateScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(templateListTop(), templateListH(), templateMaxScroll, mouseY, templateScrollGrab);
 			if (next != templateScroll) {
 				templateScroll = next;
@@ -2057,7 +2058,7 @@ public class FrameStandEditorScreen extends Screen {
 			}
 			return true;
 		}
-		if (draggingScroll && button == 0) {
+		if (draggingScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, maxScroll, mouseY, scrollGrabOffset);
 			if (next != scrollOffset) {
 				scrollOffset = next;
@@ -2070,7 +2071,7 @@ public class FrameStandEditorScreen extends Screen {
 			previewRotX = dragStartRotX + (float) (mouseY - dragStartY) * 0.3f;
 			return true;
 		}
-		if (button == 0 && updateTemplateDrag(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && updateTemplateDrag(mouseX, mouseY)) return true;
 		return super.mouseDragged(event, deltaX, deltaY);
 	}
 
@@ -2079,7 +2080,7 @@ public class FrameStandEditorScreen extends Screen {
 		int button = event.button();
 		heldPoseIdx = -1;
 		heldPoseTimer = 0;
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			boolean moved = finishTemplateDrag();
 			draggingScroll = false;
 			draggingTemplateScroll = false;
@@ -2099,37 +2100,37 @@ public class FrameStandEditorScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
-		if (templateMenu.isOpen() && keyCode == 256) {
+		if (templateMenu.isOpen() && keyCode == InputConstants.KEY_ESCAPE) {
 			templateMenu.close();
 			templateMenuRow = null;
 			return true;
 		}
 		if (isRenamingTemplate() && templateRenameBox != null && templateRenameBox.visible) {
-			if (keyCode == 257 || keyCode == 335) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 				commitTemplateRename();
 				return true;
 			}
-			if (keyCode == 256) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				cancelTemplateRename();
 				return true;
 			}
 		}
 		if (!itemSuggestions.isEmpty() && ifItemField != null && ifItemField.isFocused()) {
-			if (keyCode == 258 || keyCode == 257) {
+			if (keyCode == InputConstants.KEY_TAB || keyCode == InputConstants.KEY_RETURN) {
 				applyItemSuggestion(itemSuggestions.get(Math.max(0, itemSuggestionIdx)));
 				return true;
 			}
-			if (keyCode == 264) {
+			if (keyCode == InputConstants.KEY_DOWN) {
 				itemSuggestionIdx = Math.min(itemSuggestionIdx + 1, itemSuggestions.size() - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(itemSuggestionIdx, suggestionScroll, itemSuggestions.size());
 				return true;
 			}
-			if (keyCode == 265) {
+			if (keyCode == InputConstants.KEY_UP) {
 				itemSuggestionIdx = Math.max(0, itemSuggestionIdx - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(itemSuggestionIdx, suggestionScroll, itemSuggestions.size());
 				return true;
 			}
-			if (keyCode == 256) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				itemSuggestions = List.of();
 				itemSuggestionIdx = -1;
 				return true;

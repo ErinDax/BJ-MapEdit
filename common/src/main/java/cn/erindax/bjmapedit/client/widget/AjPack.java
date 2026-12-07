@@ -32,7 +32,7 @@ public final class AjPack {
 	public static final String PACK = AjScan.PACK;
 	private static final String DATA = PACK + "/data/";
 	private static final String FN = DATA + PACK + "/function/";
-	private static final String META = "{\n  \"pack\": {\n    \"min_format\": [101, 1],\n    \"max_format\": 101,\n    \"description\": \"BJ-MapEdit AJ Mobs\"\n  }\n}\n";
+	private static final String META = "{\n  \"pack\": {\n    \"min_format\": [121, 0],\n    \"max_format\": 121,\n    \"description\": \"BJ-MapEdit AJ Mobs\"\n  }\n}\n";
 	private static final String PASSABLE = "{\n  \"values\": [\n    \"#minecraft:replaceable\",\n    \"#minecraft:flowers\",\n    \"#minecraft:crops\",\n    \"#minecraft:buttons\",\n    \"#minecraft:pressure_plates\",\n    \"#minecraft:rails\",\n    \"#minecraft:all_signs\",\n    \"#minecraft:banners\",\n    \"minecraft:torch\",\n    \"minecraft:wall_torch\",\n    \"minecraft:soul_torch\",\n    \"minecraft:soul_wall_torch\",\n    \"minecraft:redstone_torch\",\n    \"minecraft:redstone_wall_torch\"\n  ]\n}\n";
 	private static final String ID = " bjaj.id";
 	private static final String NEW_ROOT = "execute as @e[type=minecraft:item_display,tag=aj.global.root,tag=!bjaj.root,distance=..0.01,limit=1,sort=nearest] run function ";
@@ -301,7 +301,7 @@ public final class AjPack {
 			JsonArray functions = new JsonArray();
 			if (min != 1 || max != 1) {
 				JsonObject count = new JsonObject();
-				count.addProperty("function", "minecraft:set_count");
+				count.addProperty("type", "minecraft:set_count");
 				if (min == max) {
 					count.addProperty("count", min);
 				} else {
@@ -318,14 +318,14 @@ public final class AjPack {
 				JsonElement components = DataComponentPatch.CODEC.encodeStart(ops, patch).result().orElse(null);
 				if (components == null) return null;
 				JsonObject set = new JsonObject();
-				set.addProperty("function", "minecraft:set_components");
+				set.addProperty("type", "minecraft:set_components");
 				set.add("components", components);
 				functions.add(set);
 			}
 			JsonObject entry = new JsonObject();
 			entry.addProperty("type", "minecraft:item");
 			entry.addProperty("name", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-			if (!functions.isEmpty()) entry.add("functions", functions);
+			if (!functions.isEmpty()) entry.add("modifier", functions);
 			JsonArray entries = new JsonArray();
 			entries.add(entry);
 			JsonObject pool = new JsonObject();
@@ -333,11 +333,9 @@ public final class AjPack {
 			pool.add("entries", entries);
 			if (chance.compareTo(BigDecimal.ONE) < 0) {
 				JsonObject condition = new JsonObject();
-				condition.addProperty("condition", "minecraft:random_chance");
+				condition.addProperty("type", "minecraft:random_chance");
 				condition.addProperty("chance", chance);
-				JsonArray conditions = new JsonArray();
-				conditions.add(condition);
-				pool.add("conditions", conditions);
+				pool.add("condition", condition);
 			}
 			pools.add(pool);
 		}
@@ -374,7 +372,7 @@ public final class AjPack {
 		out.put(FN + "z/hit.mcfunction", "advancement revoke @s only bjaj:z/hit\nexecute on attacker run scoreboard players set @s[tag=bjaj.carrier] bjaj.ev 1\n");
 		out.put(FN + "z/hurt.mcfunction", "advancement revoke @s only bjaj:z/hurt\nexecute as @e[tag=bjaj.carrier,distance=..64,nbt={HurtTime:10s}] run scoreboard players set @s bjaj.ev 2\n");
 		out.put(DATA + PACK + "/advancement/z/hit.json", "{\"criteria\":{\"a\":{\"trigger\":\"minecraft:entity_hurt_player\",\"conditions\":{\"damage\":{\"source_entity\":{\"nbt\":\"" + CARRIER_NBT + "\"}}}}},\"rewards\":{\"function\":\"bjaj:z/hit\"}}\n");
-		out.put(DATA + PACK + "/advancement/z/hurt.json", "{\"criteria\":{\"a\":{\"trigger\":\"minecraft:player_hurt_entity\",\"conditions\":{\"entity\":{\"nbt\":\"" + CARRIER_NBT + "\"}}}},\"rewards\":{\"function\":\"bjaj:z/hurt\"}}\n");
+		out.put(DATA + PACK + "/advancement/z/hurt.json", "{\"criteria\":{\"a\":{\"trigger\":\"minecraft:player_hurt_entity\",\"conditions\":{\"entity\":{\"type\":\"minecraft:entity_properties\",\"entity\":\"this\",\"predicate\":{\"nbt\":\"" + CARRIER_NBT + "\"}}}}},\"rewards\":{\"function\":\"bjaj:z/hurt\"}}\n");
 		return out;
 	}
 

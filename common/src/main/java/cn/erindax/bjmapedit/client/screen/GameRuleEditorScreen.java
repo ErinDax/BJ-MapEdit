@@ -1,5 +1,7 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import net.minecraft.locale.Language;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -420,7 +422,7 @@ public class GameRuleEditorScreen extends Screen {
 	private void setEntryValue(GameRuleEntry entry, String value) {
 		if (entry.valueWidget instanceof Checkbox cb) {
 			boolean want = Boolean.parseBoolean(value);
-			if (cb.selected() != want) cb.onPress(new MouseButtonInfo(0, 0));
+			if (cb.selected() != want) cb.onPress(new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
 		} else if (entry.valueWidget instanceof EditBox eb) {
 			eb.setValue(value);
 		}
@@ -493,7 +495,7 @@ public class GameRuleEditorScreen extends Screen {
 	private boolean handleFooterClick(double mx, double my, int button) {
 		if (!UiTheme.inFooterBar(mx, my, leftPos, topPos, WIDTH, HEIGHT, FOOTER_H)) return false;
 		if (UiTheme.clickWidgets(mx, my, button, applyBtn, saveBtn)) return true;
-		if (button == 0) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) setFocused(null);
 		return true;
 	}
 
@@ -550,7 +552,7 @@ public class GameRuleEditorScreen extends Screen {
 			if (wy + ROW_H > topPos + CONTENT_TOP && wy < topPos + CONTENT_BOTTOM) {
 				String key = entry.rule.getDescriptionId();
 				String legacyKey = "gamerule." + legacyName(entry.name);
-				String shown = I18n.exists(key) ? I18n.get(key) : I18n.exists(legacyKey) ? I18n.get(legacyKey) : entry.name;
+				String shown = Language.getInstance().has(key) ? I18n.get(key) : Language.getInstance().has(legacyKey) ? I18n.get(legacyKey) : entry.name;
 				UiTheme.clipLabel(g, font, shown, leftPos + NAME_X, wy + 6, labelW, UiTheme.cLabel());
 			}
 		}
@@ -586,11 +588,11 @@ public class GameRuleEditorScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (button == 0 && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
 			return true;
 		}
 		if (handleTemplateMenuClick(mouseX, mouseY)) return true;
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick tsc = UiTheme.clickBar(templateScrollBarX(), templateListTop(), templateListH(), templateScroll, templateMaxScroll, mouseX, mouseY);
 			if (tsc != null) {
 				draggingTemplateScroll = true;
@@ -603,7 +605,7 @@ public class GameRuleEditorScreen extends Screen {
 			}
 		}
 		if (handleTemplateRailClick(mouseX, mouseY, button)) return true;
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick sc = UiTheme.clickBar(leftPos + WIDTH - 8, topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, scrollOffset, maxScroll, mouseX, mouseY);
 			if (sc != null) {
 				draggingScroll = true;
@@ -617,7 +619,7 @@ public class GameRuleEditorScreen extends Screen {
 		}
 		if (handleFooterClick(mouseX, mouseY, button)) return true;
 		boolean result = (inRuleList(mouseX, mouseY) || !overRuleWidget(mouseX, mouseY)) && super.mouseClicked(event, doubleClick);
-		if (button == 0 && !result) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && !result) setFocused(null);
 		return result;
 	}
 
@@ -639,7 +641,7 @@ public class GameRuleEditorScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (draggingTemplateScroll && button == 0) {
+		if (draggingTemplateScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(templateListTop(), templateListH(), templateMaxScroll, mouseY, templateScrollGrab);
 			if (next != templateScroll) {
 				templateScroll = next;
@@ -647,7 +649,7 @@ public class GameRuleEditorScreen extends Screen {
 			}
 			return true;
 		}
-		if (draggingScroll && button == 0) {
+		if (draggingScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, maxScroll, mouseY, scrollGrabOffset);
 			if (next != scrollOffset) {
 				scrollOffset = next;
@@ -655,14 +657,14 @@ public class GameRuleEditorScreen extends Screen {
 			}
 			return true;
 		}
-		if (button == 0 && updateTemplateDrag(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && updateTemplateDrag(mouseX, mouseY)) return true;
 		return super.mouseDragged(event, deltaX, deltaY);
 	}
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		int button = event.button();
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			boolean moved = finishTemplateDrag();
 			draggingScroll = false;
 			draggingTemplateScroll = false;
@@ -674,17 +676,17 @@ public class GameRuleEditorScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
-		if (templateMenu.isOpen() && keyCode == 256) {
+		if (templateMenu.isOpen() && keyCode == InputConstants.KEY_ESCAPE) {
 			templateMenu.close();
 			templateMenuRow = null;
 			return true;
 		}
 		if (isRenamingTemplate() && templateRenameBox != null && templateRenameBox.visible) {
-			if (keyCode == 257 || keyCode == 335) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 				commitTemplateRename();
 				return true;
 			}
-			if (keyCode == 256) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				cancelTemplateRename();
 				return true;
 			}
@@ -792,7 +794,7 @@ public class GameRuleEditorScreen extends Screen {
 		}
 		boolean hasSel = TemplateOrg.hasSel(selectedTemplate, selectedFolder);
 		if (mouseY >= topPos && mouseY < topPos + UiTheme.HEADER_H) {
-			if (button == 0 && UiTheme.hitNewFolder(templateRailX, templateRailW, topPos, font, mouseX, mouseY, hasSel)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.hitNewFolder(templateRailX, templateRailW, topPos, font, mouseX, mouseY, hasSel)) {
 				createTemplateFolder();
 				return true;
 			}
@@ -811,13 +813,13 @@ public class GameRuleEditorScreen extends Screen {
 			return true;
 		}
 		TemplateOrg.Row row = rows.get(idx);
-		if (button == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			if (isRenamingTemplate()) commitTemplateRename();
 			templateMenuRow = row;
 			templateMenu.show(font, (int) mouseX, (int) mouseY, this.width, this.height);
 			return true;
 		}
-		if (button != 0) return true;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) return true;
 		if (row.folder ? TemplateOrg.folderEq(renamingFolder, row.folderName) : renamingTemplate == row.storeIndex) {
 			return true;
 		}

@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import cn.erindax.bjmapedit.client.DatapackNet;
 import cn.erindax.bjmapedit.client.EditorAccess;
 import cn.erindax.bjmapedit.client.widget.CommandSuggestionHost;
@@ -37,7 +38,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3x2f;
-import org.lwjgl.glfw.GLFW;
 
 import java.lang.ref.WeakReference;
 import java.math.BigDecimal;
@@ -849,7 +849,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		if (tab < 0 || this.minecraft == null) return;
 		ParticleData.Layer l = layer();
 		boolean cmds = l.shape == ParticleData.SHAPE_COMMANDS;
-		this.minecraft.setScreen(new LinesEditorScreen(this, Component.translatable(K + (cmds ? "part_edit_cmds" : "part_edit_points")), l.text,
+		this.minecraft.gui.setScreen(new LinesEditorScreen(this, Component.translatable(K + (cmds ? "part_edit_cmds" : "part_edit_points")), l.text,
 			cmds ? "part_cmds_hint" : "part_points_hint", text -> l.text = text));
 	}
 
@@ -1146,7 +1146,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		if (!canCommand()) return;
 		String id = model.id;
 		whenGenerated(() -> {
-			if (this.minecraft != null) this.minecraft.setScreen(null);
+			if (this.minecraft != null) this.minecraft.gui.setScreen(null);
 			EditorAccess.sendCommands(List.of("execute at @s run " + ParticlePack.callCommand(id)));
 		});
 	}
@@ -2004,10 +2004,10 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 	}
 
 	private boolean pressed(double mouseX, double mouseY, int button) {
-		if (button != 0 && button != 1) return false;
-		int dir = button == 0 ? 1 : -1;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT && button != InputConstants.MOUSE_BUTTON_RIGHT) return false;
+		int dir = button == InputConstants.MOUSE_BUTTON_LEFT ? 1 : -1;
 		if (hit(mouseX, mouseY, pvX, bodyY, pvW, bodyH) && pvW >= 60) {
-			if (button == 1) {
+			if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 				camYaw = 0.6F;
 				camPitch = 0.45F;
 				camZoom = -1;
@@ -2029,19 +2029,19 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 			pvLastY = mouseY;
 			return true;
 		}
-		if (button == 0 && hit(mouseX, mouseY, formX, bodyY, generalTabW, FIELD_H)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && hit(mouseX, mouseY, formX, bodyY, generalTabW, FIELD_H)) {
 			UiTheme.playClick();
 			setTab(GENERAL);
 			return true;
 		}
 		for (int i = 0; i < model.layers.size(); i++) {
-			if (button == 0 && hit(mouseX, mouseY, layerTabX(i), bodyY, TAB_LAYER_W, FIELD_H)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && hit(mouseX, mouseY, layerTabX(i), bodyY, TAB_LAYER_W, FIELD_H)) {
 				UiTheme.playClick();
 				setTab(i);
 				return true;
 			}
 		}
-		if (button == 0 && model.layers.size() < ParticleData.MAX_LAYERS && hit(mouseX, mouseY, addTabX, bodyY, TAB_LAYER_W, FIELD_H)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && model.layers.size() < ParticleData.MAX_LAYERS && hit(mouseX, mouseY, addTabX, bodyY, TAB_LAYER_W, FIELD_H)) {
 			UiTheme.playClick();
 			addLayer();
 			return true;
@@ -2097,7 +2097,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 				return true;
 			}
 		}
-		if (button != 0) return false;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		if (hit(mouseX, mouseY, genX, footerY, genW, 20)) {
 			UiTheme.playClick();
 			generate(null);
@@ -2243,7 +2243,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		double mouseY = event.y();
 		int button = event.button();
 		if (tplOpen) {
-			if (button == 0 && overTplPop(mouseX, mouseY)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && overTplPop(mouseX, mouseY)) {
 				int idx = SuggestionPopup.hitIndex(mouseX, mouseY, tplPopX(), tplPopY(), tplPopW(), ParticleData.TEMPLATE_COUNT, tplScroll);
 				Integer bar = SuggestionPopup.pressBar(tplPopX(), tplPopY(), tplPopW(), ParticleData.TEMPLATE_COUNT, tplScroll, mouseX, mouseY);
 				if (bar != null) tplScroll = bar;
@@ -2255,7 +2255,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 			}
 			if (!over(tplBtn, mouseX, mouseY)) tplOpen = false;
 		}
-		if (button == 0 && overParticlePop(mouseX, mouseY)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && overParticlePop(mouseX, mouseY)) {
 			int total = particleHits.size();
 			Integer bar = SuggestionPopup.pressBar(particleField.getX(), particlePopY(), particlePopW(), total, particleScroll, mouseX, mouseY);
 			int idx = SuggestionPopup.hitIndex(mouseX, mouseY, particleField.getX(), particlePopY(), particlePopW(), total, particleScroll);
@@ -2269,7 +2269,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		CommandSuggestions cs = activeCmdSuggestions();
 		if (cs != null && cs.mouseClicked(event)) return true;
 		boolean handled = pressed(mouseX, mouseY, button) || super.mouseClicked(event, doubleClick);
-		if (button == 0 && over(particleField, mouseX, mouseY)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && over(particleField, mouseX, mouseY)) {
 			updateParticleHits();
 		} else {
 			particleHits = List.of();
@@ -2284,14 +2284,14 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (pvDragging && button == 0) {
+		if (pvDragging && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			camYaw += (float) ((mouseX - pvLastX) * 0.012);
 			camPitch = Mth.clamp(camPitch + (float) ((mouseY - pvLastY) * 0.012), -1.45F, 1.45F);
 			pvLastX = mouseX;
 			pvLastY = mouseY;
 			return true;
 		}
-		if (button == 0 && SuggestionPopup.isDragging()) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && SuggestionPopup.isDragging()) {
 			if (tplOpen) tplScroll = SuggestionPopup.dragTo(mouseY);
 			else particleScroll = SuggestionPopup.dragTo(mouseY);
 			return true;
@@ -2302,7 +2302,7 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		int button = event.button();
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			SuggestionPopup.endDrag();
 			pvDragging = false;
 		}
@@ -2328,22 +2328,22 @@ public class ParticleEditorScreen extends Screen implements CommandSuggestionHos
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
-		if (tplOpen && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+		if (tplOpen && keyCode == InputConstants.KEY_ESCAPE) {
 			tplOpen = false;
 			return true;
 		}
 		if (particleOpen()) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				particleHits = List.of();
 				particlePop = false;
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_TAB) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || keyCode == InputConstants.KEY_TAB) {
 				pickParticle(particleIdx);
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_UP) {
-				particleIdx = Mth.clamp(particleIdx + (keyCode == GLFW.GLFW_KEY_DOWN ? 1 : -1), 0, particleHits.size() - 1);
+			if (keyCode == InputConstants.KEY_DOWN || keyCode == InputConstants.KEY_UP) {
+				particleIdx = Mth.clamp(particleIdx + (keyCode == InputConstants.KEY_DOWN ? 1 : -1), 0, particleHits.size() - 1);
 				particleScroll = SuggestionPopup.keepVisible(particleIdx, particleScroll, particleHits.size());
 				return true;
 			}

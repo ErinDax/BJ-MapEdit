@@ -1,5 +1,6 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import cn.erindax.bjmapedit.client.widget.EditHistory;
 import cn.erindax.bjmapedit.client.widget.FilteredEditBox;
 import cn.erindax.bjmapedit.client.widget.ItemModels;
@@ -1419,7 +1420,7 @@ public class ShopPaintScreen extends Screen {
 		int button = event.button();
 		if (super.mouseClicked(event, doubleClick)) return true;
 
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (hit(mx, my, leftColX, topBarY + 1, 54, 15)) {
 				if (shop.ender()) return true;
 				UiTheme.playClick();
@@ -1458,8 +1459,8 @@ public class ShopPaintScreen extends Screen {
 
 		if (hit(mx, my, viewX + 1, viewY + 1, viewW - 2, viewH - 2)) {
 			setFocused(null);
-			if (button == 0 && clickFloatBar(mx, my)) return true;
-			if (button == 2 || (button == 1 && (mode == MODE_BTN || tool != TOOL_SLOT))) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && clickFloatBar(mx, my)) return true;
+			if (button == InputConstants.MOUSE_BUTTON_MIDDLE || (button == InputConstants.MOUSE_BUTTON_RIGHT && (mode == MODE_BTN || tool != TOOL_SLOT))) {
 				panning = true;
 				panStartMx = mx;
 				panStartMy = my;
@@ -1467,7 +1468,7 @@ public class ShopPaintScreen extends Screen {
 				panStartY = panY;
 				return true;
 			}
-			if (floatImg != null && button == 0) {
+			if (floatImg != null && button == InputConstants.MOUSE_BUTTON_LEFT) {
 				int fx1 = Math.round(panX + (floatX + floatW) * zoom);
 				int fy1 = Math.round(panY + (floatY + floatH) * zoom);
 				if (Math.abs(mx - fx1) <= 6 && Math.abs(my - fy1) <= 6) {
@@ -1716,7 +1717,7 @@ public class ShopPaintScreen extends Screen {
 		int ch = canvasH();
 		int px = toPixelX(mx);
 		int py = toPixelY(my);
-		if (Minecraft.getInstance().hasAltDown() && button == 0) {
+		if (Minecraft.getInstance().hasAltDown() && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (px >= 0 && px < cw && py >= 0 && py < ch) {
 				int picked = canvasPixels()[py * cw + px];
 				if (((picked >>> 24) & 0xFF) > 0) setColorFromArgb(picked, true);
@@ -1729,12 +1730,12 @@ public class ShopPaintScreen extends Screen {
 				recordHistory("slot");
 				painting = true;
 				strokeBtn = button;
-				slotEraseState = button == 0 ? !shop.isHidden(sl) : false;
+				slotEraseState = button == InputConstants.MOUSE_BUTTON_LEFT ? !shop.isHidden(sl) : false;
 				applySlotToggle(sl, slotEraseState);
 			}
 			return true;
 		}
-		if (button != 0) return false;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		if (tool == TOOL_PICK) {
 			if (px >= 0 && px < cw && py >= 0 && py < ch) {
 				int picked = canvasPixels()[py * cw + px];
@@ -1918,17 +1919,17 @@ public class ShopPaintScreen extends Screen {
 				return true;
 			}
 			if (floatImg != null) {
-				if (keyCode == 257 || keyCode == 335) {
+				if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 					commitFloatIfAny();
 					return true;
 				}
-				if (keyCode == 256) {
+				if (keyCode == InputConstants.KEY_ESCAPE) {
 					cancelFloat();
 					return true;
 				}
 			}
 		}
-		if (keyCode == 256) {
+		if (keyCode == InputConstants.KEY_ESCAPE) {
 			onClose();
 			return true;
 		}
@@ -1954,7 +1955,7 @@ public class ShopPaintScreen extends Screen {
 		commitFloatIfAny();
 		releaseTex();
 		if (this.minecraft != null) {
-			this.minecraft.setScreen(parent);
+			this.minecraft.gui.setScreen(parent);
 		}
 	}
 

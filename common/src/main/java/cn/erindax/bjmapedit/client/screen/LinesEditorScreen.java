@@ -67,7 +67,7 @@ public class LinesEditorScreen extends Screen {
 
 	private void finish(boolean save) {
 		if (save) onDone.accept(box.getValue().replace("\r", ""));
-		if (this.minecraft != null) this.minecraft.setScreen(parent);
+		if (this.minecraft != null) this.minecraft.gui.setScreen(parent);
 	}
 
 	@Override

@@ -313,7 +313,7 @@ public final class ItemModels {
 		model.add("textures", textures);
 		model.add("elements", new JsonArray());
 		writeJson(modelFile(pack, ns, name), model);
-		Item pane = Items.LIGHT_GRAY_STAINED_GLASS_PANE;
+		Item pane = Items.STAINED_GLASS_PANE.lightGray();
 		int max = 790000;
 		for (Mapping m : read(pack, pane)) {
 			if (modelId.equals(m.model())) return m.cmd();

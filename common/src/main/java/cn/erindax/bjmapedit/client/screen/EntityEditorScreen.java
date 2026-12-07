@@ -1,5 +1,7 @@
 package cn.erindax.bjmapedit.client.screen;
 
+import net.minecraft.locale.Language;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.input.KeyEvent;
@@ -356,7 +358,7 @@ public class EntityEditorScreen extends Screen {
 
 	private void openEntityNameTextEditor() {
 		pendingEntityName = customNameValue();
-		Minecraft.getInstance().setScreen(new TextEditorScreen(this, pendingEntityName, newText -> {
+		Minecraft.getInstance().gui.setScreen(new TextEditorScreen(this, pendingEntityName, newText -> {
 			if (newText != null) pendingEntityName = newText;
 		}));
 	}
@@ -481,7 +483,7 @@ public class EntityEditorScreen extends Screen {
 	private boolean handleFooterClick(double mx, double my, int button) {
 		if (!UiTheme.inFooterBar(mx, my, leftPos, topPos, WIDTH, HEIGHT, FOOTER_H)) return false;
 		if (UiTheme.clickWidgets(mx, my, button, copyBtn, summonBtn, saveBtn)) return true;
-		if (button == 0) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) setFocused(null);
 		return true;
 	}
 
@@ -814,7 +816,7 @@ public class EntityEditorScreen extends Screen {
 			if (v == null) continue;
 			if (row.checkBox != null) {
 				boolean want = v.equals("true") || v.equals("1") || v.equals("1b");
-				if (row.checkBox.selected() != want) row.checkBox.onPress(new MouseButtonInfo(0, 0));
+				if (row.checkBox.selected() != want) row.checkBox.onPress(new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
 			} else if (row.valueBox != null) {
 				row.valueBox.setValue(v);
 			}
@@ -1002,7 +1004,7 @@ public class EntityEditorScreen extends Screen {
 			String key = row.getKey();
 			if (key.isEmpty()) continue;
 			String nbtKey = "screen.bj_mapedit.nbt." + key;
-			String cn = I18n.exists(nbtKey) ? I18n.get(nbtKey) : key;
+			String cn = Language.getInstance().has(nbtKey) ? I18n.get(nbtKey) : key;
 			UiTheme.label(g, font, cn, leftPos + LABEL_X, wy + 4);
 		}
 	}
@@ -1222,11 +1224,11 @@ public class EntityEditorScreen extends Screen {
 		double mouseY = event.y();
 		int button = event.button();
 		draggingPreview = false;
-		if (button == 0 && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.consumeRefreshClick(refreshX, refreshY, mouseX, mouseY, this::resetFields)) {
 			return true;
 		}
 		if (handleTemplateMenuClick(mouseX, mouseY)) return true;
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick tsc = UiTheme.clickBar(templateScrollBarX(), templateListTop(), templateListH(), templateScroll, templateMaxScroll, mouseX, mouseY);
 			if (tsc != null) {
 				draggingTemplateScroll = true;
@@ -1239,10 +1241,10 @@ public class EntityEditorScreen extends Screen {
 			}
 		}
 		if (handleTemplateRailClick(mouseX, mouseY, button)) return true;
-		if (button == 0 && pressSuggestionBar(mouseX, mouseY)) return true;
-		if (button == 0 && tryEntitySuggestionClick(mouseX, mouseY)) return true;
-		if (button == 0 && tryExtraSuggestionClick(mouseX, mouseY)) return true;
-		if (button == 0 && mouseX >= previewX && mouseX < previewX + previewW
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && pressSuggestionBar(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && tryEntitySuggestionClick(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && tryExtraSuggestionClick(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && mouseX >= previewX && mouseX < previewX + previewW
 			&& mouseY >= previewY && mouseY < previewY + previewH) {
 			draggingPreview = true;
 			dragStartX = mouseX;
@@ -1251,7 +1253,7 @@ public class EntityEditorScreen extends Screen {
 			dragStartRotX = previewRotX;
 			return true;
 		}
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			UiTheme.ScrollClick sc = UiTheme.clickBar(leftPos + RIGHT_X - 6, topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, scrollOffset, maxScroll, mouseX, mouseY);
 			if (sc != null) {
 				draggingScroll = true;
@@ -1265,8 +1267,8 @@ public class EntityEditorScreen extends Screen {
 		}
 		if (handleFooterClick(mouseX, mouseY, button)) return true;
 		boolean result = super.mouseClicked(event, doubleClick);
-		if (button == 0) refreshSuggestionsAfterClick(mouseX, mouseY);
-		if (button == 0 && !result) setFocused(null);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) refreshSuggestionsAfterClick(mouseX, mouseY);
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && !result) setFocused(null);
 		return result;
 	}
 
@@ -1275,11 +1277,11 @@ public class EntityEditorScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (SuggestionPopup.isDragging() && button == 0) {
+		if (SuggestionPopup.isDragging() && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			suggestionScroll = SuggestionPopup.dragTo(mouseY);
 			return true;
 		}
-		if (draggingTemplateScroll && button == 0) {
+		if (draggingTemplateScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(templateListTop(), templateListH(), templateMaxScroll, mouseY, templateScrollGrab);
 			if (next != templateScroll) {
 				templateScroll = next;
@@ -1287,7 +1289,7 @@ public class EntityEditorScreen extends Screen {
 			}
 			return true;
 		}
-		if (draggingScroll && button == 0) {
+		if (draggingScroll && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int next = UiTheme.scrollAtGrab(topPos + CONTENT_TOP, CONTENT_BOTTOM - CONTENT_TOP, maxScroll, mouseY, scrollGrabOffset);
 			if (next != scrollOffset) {
 				scrollOffset = next;
@@ -1300,14 +1302,14 @@ public class EntityEditorScreen extends Screen {
 			previewRotX = dragStartRotX + (float) (mouseY - dragStartY) * 0.3f;
 			return true;
 		}
-		if (button == 0 && updateTemplateDrag(mouseX, mouseY)) return true;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && updateTemplateDrag(mouseX, mouseY)) return true;
 		return super.mouseDragged(event, deltaX, deltaY);
 	}
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		int button = event.button();
-		if (button == 0) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 			boolean moved = finishTemplateDrag();
 			draggingScroll = false;
 			draggingTemplateScroll = false;
@@ -1354,62 +1356,62 @@ public class EntityEditorScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int keyCode = event.key();
-		if (templateMenu.isOpen() && keyCode == 256) {
+		if (templateMenu.isOpen() && keyCode == InputConstants.KEY_ESCAPE) {
 			templateMenu.close();
 			templateMenuRow = null;
 			return true;
 		}
 		if (isRenamingTemplate() && templateRenameBox != null && templateRenameBox.visible) {
-			if (keyCode == 257 || keyCode == 335) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 				commitTemplateRename();
 				return true;
 			}
-			if (keyCode == 256) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				cancelTemplateRename();
 				return true;
 			}
 		}
 		if (!entitySuggestions.isEmpty() && entityIdField != null && entityIdField.isFocused()) {
-			if (keyCode == 258 || keyCode == 257) {
+			if (keyCode == InputConstants.KEY_TAB || keyCode == InputConstants.KEY_RETURN) {
 				entityIdField.setValue(entitySuggestions.get(Math.max(0, entitySuggestionIdx)).label());
 				entitySuggestions = List.of();
 				entitySuggestionIdx = -1;
 				return true;
 			}
-			if (keyCode == 264) {
+			if (keyCode == InputConstants.KEY_DOWN) {
 				entitySuggestionIdx = Math.min(entitySuggestionIdx + 1, entitySuggestions.size() - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(entitySuggestionIdx, suggestionScroll, entitySuggestions.size());
 				return true;
 			}
-			if (keyCode == 265) {
+			if (keyCode == InputConstants.KEY_UP) {
 				entitySuggestionIdx = Math.max(0, entitySuggestionIdx - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(entitySuggestionIdx, suggestionScroll, entitySuggestions.size());
 				return true;
 			}
-			if (keyCode == 256) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				entitySuggestions = List.of();
 				entitySuggestionIdx = -1;
 				return true;
 			}
 		}
 		if (!extraSuggestions.isEmpty() && extraSuggestionBox != null && extraSuggestionBox.isFocused()) {
-			if (keyCode == 258 || keyCode == 257) {
+			if (keyCode == InputConstants.KEY_TAB || keyCode == InputConstants.KEY_RETURN) {
 				extraSuggestionBox.setValue(extraSuggestions.get(Math.max(0, extraSuggestionIdx)).label());
 				extraSuggestions = List.of();
 				extraSuggestionIdx = -1;
 				return true;
 			}
-			if (keyCode == 264) {
+			if (keyCode == InputConstants.KEY_DOWN) {
 				extraSuggestionIdx = Math.min(extraSuggestionIdx + 1, extraSuggestions.size() - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(extraSuggestionIdx, suggestionScroll, extraSuggestions.size());
 				return true;
 			}
-			if (keyCode == 265) {
+			if (keyCode == InputConstants.KEY_UP) {
 				extraSuggestionIdx = Math.max(0, extraSuggestionIdx - 1);
 				suggestionScroll = SuggestionPopup.keepVisible(extraSuggestionIdx, suggestionScroll, extraSuggestions.size());
 				return true;
 			}
-			if (keyCode == 256) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				extraSuggestions = List.of();
 				extraSuggestionIdx = -1;
 				return true;
@@ -1521,7 +1523,7 @@ public class EntityEditorScreen extends Screen {
 		if (UiTheme.hitScrollBar(templateScrollBarX(), templateListTop(), templateListH(), mouseX, mouseY)) return false;
 		boolean hasSel = TemplateOrg.hasSel(selectedTemplate, selectedFolder);
 		if (mouseY >= topPos && mouseY < topPos + UiTheme.HEADER_H) {
-			if (button == 0 && UiTheme.hitNewFolder(templateRailX, templateRailW, topPos, font, mouseX, mouseY, hasSel)) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT && UiTheme.hitNewFolder(templateRailX, templateRailW, topPos, font, mouseX, mouseY, hasSel)) {
 				createTemplateFolder();
 				return true;
 			}
@@ -1540,13 +1542,13 @@ public class EntityEditorScreen extends Screen {
 			return true;
 		}
 		TemplateOrg.Row row = rows.get(idx);
-		if (button == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			if (isRenamingTemplate()) commitTemplateRename();
 			templateMenuRow = row;
 			templateMenu.show(font, (int) mouseX, (int) mouseY, this.width, this.height);
 			return true;
 		}
-		if (button != 0) return true;
+		if (button != InputConstants.MOUSE_BUTTON_LEFT) return true;
 		if (row.folder ? TemplateOrg.folderEq(renamingFolder, row.folderName) : renamingTemplate == row.storeIndex) {
 			return true;
 		}
