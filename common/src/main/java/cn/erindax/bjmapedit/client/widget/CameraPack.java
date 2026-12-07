@@ -23,7 +23,8 @@ public final class CameraPack {
 	private static final int GROUP = 400;
 	private static final int SMOOTH = 5;
 	private static final double GRID = 360.0 / 256.0;
-	private static final double YAW_LIMIT = 270;
+	private static final double EPS = 0.001;
+	private static final int SETTLE = 10;
 	private static final String ANY = "@e[type=minecraft:item_display,tag=bjcam.any]";
 
 	private CameraPack() {}
@@ -94,40 +95,98 @@ public final class CameraPack {
 		return Math.round(v * 1000) / 1000.0;
 	}
 
-	private static List<CameraData.Frame> shape(List<CameraData.Frame> frames, Map<Integer, CameraData.Frame> spawns) {
-		List<CameraData.Frame> out = new ArrayList<>(frames.size());
-		CameraData.Frame f0 = frames.get(0);
-		double cx = f0.x();
-		double cy = f0.y();
-		double cz = f0.z();
-		double cyaw = Math.floor(f0.yaw() / GRID) * GRID;
-		double cpitch = Math.floor(f0.pitch() / GRID) * GRID;
-		for (int t = 0; t < frames.size(); t++) {
-			CameraData.Frame f = frames.get(t);
-			if (t >= 2 && Math.abs(cyaw) > YAW_LIMIT) {
-				cx = milli(cx);
-				cy = milli(cy);
-				cz = milli(cz);
-				cyaw = Math.round(wrap(cyaw) / GRID) * GRID;
-				cpitch = Math.max(-64, Math.min(63, Math.round(cpitch / GRID))) * GRID;
-				spawns.put(t, new CameraData.Frame(cx, cy, cz, (float) wrap(cyaw + GRID / 2), (float) (cpitch + GRID / 2)));
-			}
-			double tx = milli(cx + SMOOTH * (f.x() - cx));
-			double ty = milli(cy + SMOOTH * (f.y() - cy));
-			double tz = milli(cz + SMOOTH * (f.z() - cz));
-			cx += (tx - cx) / SMOOTH;
-			cy += (ty - cy) / SMOOTH;
-			cz += (tz - cz) / SMOOTH;
-			double step = Math.max(-170, Math.min(170, SMOOTH * wrap(f.yaw() - cyaw)));
-			double qyaw = Math.round((cyaw + step) / GRID) * GRID;
-			cyaw += wrap(qyaw - cyaw) / SMOOTH;
-			long kp = Math.round((cpitch + SMOOTH * (f.pitch() - cpitch)) / GRID);
-			kp = Math.max(-64, Math.min(63, kp));
-			double qpitch = kp * GRID;
-			cpitch += (qpitch - cpitch) / SMOOTH;
-			out.add(new CameraData.Frame(tx, ty, tz, (float) wrap(qyaw + GRID / 2), (float) (qpitch + GRID / 2)));
+	private record Plan(CameraData.Frame start, List<CameraData.Frame> sent, CameraData.Frame last) {}
+
+	private static void settle(double[] v, long lo, long hi) {
+		int n = v.length;
+		List<int[]> runs = new ArrayList<>();
+		for (int i = 0; i < n; ) {
+			int j = i;
+			while (j + 1 < n && Math.abs(v[j + 1] - v[i]) < 1.0E-6) j++;
+			if (j > i) runs.add(new int[] {i, j});
+			i = j + 1;
 		}
-		return out;
+		if (runs.isEmpty()) return;
+		double[] shift = new double[runs.size()];
+		double[] fix = new double[n];
+		for (int r = 0; r < runs.size(); r++) {
+			int[] run = runs.get(r);
+			long k = Math.max(lo, Math.min(hi, Math.round(v[run[0]] / GRID)));
+			shift[r] = k * GRID - v[run[0]];
+			for (int t = run[0]; t <= run[1]; t++) fix[t] = shift[r];
+		}
+		for (int r = 0; r <= runs.size(); r++) {
+			int a = r == 0 ? 0 : runs.get(r - 1)[1] + 1;
+			int b = r == runs.size() ? n - 1 : runs.get(r)[0] - 1;
+			if (a > b) continue;
+			double left = r > 0 ? shift[r - 1] : 0;
+			double right = r < runs.size() ? shift[r] : 0;
+			int gap = b - a + 1;
+			for (int t = a; t <= b; t++) {
+				if (r > 0 && r < runs.size() && gap <= 2 * SETTLE) {
+					fix[t] = left + (right - left) * (t - a + 1) / (gap + 1);
+				} else {
+					fix[t] = left * Math.max(0, 1 - (t - a + 1) / (SETTLE + 1.0)) + right * Math.max(0, 1 - (b - t + 1) / (SETTLE + 1.0));
+				}
+			}
+		}
+		for (int t = 0; t < n; t++) v[t] += fix[t];
+	}
+
+	private static final class Track {
+		private double x;
+		private double y;
+		private double z;
+		private double yaw;
+		private double pitch;
+
+		private Track(double x, double y, double z, double yaw, double pitch) {
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.yaw = yaw;
+			this.pitch = pitch;
+		}
+
+		private CameraData.Frame pose() {
+			return new CameraData.Frame(x, y, z, (float) wrap(yaw + EPS), (float) (pitch + EPS));
+		}
+
+		private CameraData.Frame step(CameraData.Frame f, double fyaw, double fpitch) {
+			double tx = milli(x + SMOOTH * (f.x() - x));
+			double ty = milli(y + SMOOTH * (f.y() - y));
+			double tz = milli(z + SMOOTH * (f.z() - z));
+			x += (tx - x) / SMOOTH;
+			y += (ty - y) / SMOOTH;
+			z += (tz - z) / SMOOTH;
+			double move = Math.max(-170, Math.min(170, SMOOTH * wrap(fyaw - yaw)));
+			double qyaw = Math.round((yaw + move) / GRID) * GRID;
+			yaw += wrap(qyaw - yaw) / SMOOTH;
+			double qpitch = Math.max(-64, Math.min(63, Math.round((pitch + SMOOTH * (fpitch - pitch)) / GRID))) * GRID;
+			pitch += (qpitch - pitch) / SMOOTH;
+			return new CameraData.Frame(tx, ty, tz, (float) wrap(qyaw + EPS), (float) (qpitch + EPS));
+		}
+	}
+
+	private static Plan shape(List<CameraData.Frame> frames) {
+		int count = frames.size();
+		double[] yaw = new double[count];
+		double[] pitch = new double[count];
+		yaw[0] = frames.get(0).yaw();
+		pitch[0] = frames.get(0).pitch();
+		for (int t = 1; t < count; t++) {
+			yaw[t] = yaw[t - 1] + wrap(frames.get(t).yaw() - frames.get(t - 1).yaw());
+			pitch[t] = frames.get(t).pitch();
+		}
+		settle(yaw, Long.MIN_VALUE, Long.MAX_VALUE);
+		settle(pitch, -64, 63);
+		CameraData.Frame f0 = frames.get(0);
+		Track cam = new Track(f0.x(), f0.y(), f0.z(), Math.floor(yaw[0] / GRID) * GRID, Math.max(-64, Math.min(63, Math.floor(pitch[0] / GRID))) * GRID);
+		CameraData.Frame start = cam.pose();
+		List<CameraData.Frame> out = new ArrayList<>(count);
+		for (int t = 0; t < count; t++) out.add(cam.step(frames.get(t), yaw[t], pitch[t]));
+		CameraData.Frame end = frames.get(count - 1);
+		return new Plan(start, out, new CameraData.Frame(end.x(), end.y(), end.z(), (float) wrap(yaw[count - 1]), (float) pitch[count - 1]));
 	}
 
 	public static Map<String, String> globalFiles(Collection<String> ids) {
@@ -199,10 +258,10 @@ public final class CameraPack {
 		String dir = FN + id + "/";
 		String fn = PACK + ":" + id + "/z/";
 		List<CameraData.Frame> frames = d.bake();
-		Map<Integer, CameraData.Frame> spawns = new LinkedHashMap<>();
-		List<CameraData.Frame> sent = shape(frames, spawns);
+		Plan plan = shape(frames);
+		List<CameraData.Frame> sent = plan.sent();
 		int total = frames.size();
-		CameraData.Frame first = frames.get(0);
+		CameraData.Frame first = plan.start();
 		String start = ParticlePack.cleanCommand(d.startCmd);
 		String end = ParticlePack.cleanCommand(d.endCmd);
 
@@ -228,7 +287,6 @@ public final class CameraPack {
 				+ "scoreboard players operation #t bjcam = @s bjcam.t\n"
 				+ "tag @s add bjcam.cur\n"
 				+ "execute as " + CAM + MINE + " run function " + fn + "frame\n"
-				+ (spawns.isEmpty() ? "" : "execute as @e[type=minecraft:item_display,tag=bjcam.old]" + MINE + " run kill @s\n")
 				+ "tag @s remove bjcam.cur\n"
 				+ "scoreboard players add @s bjcam.t 1\n"
 				+ "execute if score @s bjcam.t matches " + total + ".. run function " + fn + "end\n");
@@ -242,28 +300,7 @@ public final class CameraPack {
 				int c1 = Math.min(g1, c + CHUNK - 1);
 				StringBuilder chunk = new StringBuilder();
 				for (int t = c; t <= c1; t++) {
-					String at = "execute if score #t bjcam matches " + t + " ";
-					CameraData.Frame s = spawns.get(t + 1);
-					if (s != null) {
-						chunk.append(at).append("run summon minecraft:item_display ").append(n(s.x())).append(' ').append(n(s.y())).append(' ').append(n(s.z()))
-							.append(" {Rotation:[").append(n(s.yaw())).append("f,").append(n(s.pitch())).append("f],teleport_duration:").append(SMOOTH)
-							.append(",view_range:0f,Tags:[\"bjcam.nx\",\"bjcam.any\"]}\n");
-						chunk.append(at).append("as @e[type=minecraft:item_display,tag=bjcam.nx] unless score @s bjcam.id matches 1.. run scoreboard players operation @s bjcam.id = #pid bjcam\n");
-					}
-					if (spawns.containsKey(t)) {
-						out.put(dir + "z/sw" + t + ".mcfunction",
-							"tag @s remove bjcam.cam\n"
-								+ "tag @s add bjcam.old\n"
-								+ "execute as @e[type=minecraft:item_display,tag=bjcam.nx]" + MINE + " run function " + fn + "sw" + t + "b\n");
-						out.put(dir + "z/sw" + t + "b.mcfunction",
-							"tag @s remove bjcam.nx\n"
-								+ "tag @s add bjcam.cam\n"
-								+ "tp @s " + tp(sent.get(t)) + "\n"
-								+ "spectate @s @a[tag=bjcam.cur,limit=1]\n");
-						chunk.append(at).append("run function ").append(fn).append("sw").append(t).append('\n');
-					} else {
-						chunk.append(at).append("run tp @s ").append(tp(sent.get(t))).append('\n');
-					}
+					chunk.append("execute if score #t bjcam matches ").append(t).append(" run tp @s ").append(tp(sent.get(t))).append('\n');
 				}
 				String name = "c" + (c / CHUNK);
 				out.put(dir + "z/" + name + ".mcfunction", chunk.toString());
@@ -286,7 +323,7 @@ public final class CameraPack {
 		} else {
 			if (d.end == CameraData.END_STAY) {
 				fin.append("tag @s add bjcam.stay\n");
-				fin.append("execute as ").append(CAM).append(MINE).append(" run tp @s ").append(tp(frames.get(total - 1))).append('\n');
+				fin.append("execute as ").append(CAM).append(MINE).append(" run tp @s ").append(tp(plan.last())).append('\n');
 			}
 			fin.append("function bjcam:z/release\n");
 			fin.append(endLine);
