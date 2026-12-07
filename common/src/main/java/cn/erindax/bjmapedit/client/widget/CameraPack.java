@@ -82,8 +82,13 @@ public final class CameraPack {
 		return "-0".equals(s) ? "0" : s;
 	}
 
+	private static String pos(double v) {
+		String s = n(v);
+		return s.indexOf('.') < 0 ? s + ".0" : s;
+	}
+
 	private static String tp(CameraData.Frame f) {
-		return n(f.x()) + " " + n(f.y()) + " " + n(f.z()) + " " + n(f.yaw()) + " " + n(f.pitch());
+		return pos(f.x()) + " " + pos(f.y()) + " " + pos(f.z()) + " " + n(f.yaw()) + " " + n(f.pitch());
 	}
 
 	private static double wrap(double deg) {
@@ -292,7 +297,7 @@ public final class CameraPack {
 		main.append("scoreboard players operation #pid bjcam = @s bjcam.id\n");
 		main.append("execute if entity @s[tag=bjcam.on] run function bjcam:z/swap\n");
 		main.append("execute unless entity @s[tag=bjcam.on] run function bjcam:z/begin\n");
-		main.append("summon minecraft:item_display ").append(n(first.x())).append(' ').append(n(first.y())).append(' ').append(n(first.z()))
+		main.append("summon minecraft:item_display ").append(pos(first.x())).append(' ').append(pos(first.y())).append(' ').append(pos(first.z()))
 			.append(" {Rotation:[").append(n(first.yaw())).append("f,").append(n(first.pitch())).append("f],teleport_duration:").append(SMOOTH)
 			.append(",view_range:0f,Tags:[\"bjcam.cam\",\"bjcam.any\",\"bjcam.fresh\"]}\n");
 		main.append("execute as @e[type=minecraft:item_display,tag=bjcam.fresh] run function bjcam:z/cam\n");
@@ -325,7 +330,7 @@ public final class CameraPack {
 					String at = "execute if score #t bjcam matches " + t + " ";
 					CameraData.Frame s = plan.spawns().get(t);
 					if (s != null) {
-						chunk.append(at).append("run summon minecraft:item_display ").append(n(s.x())).append(' ').append(n(s.y())).append(' ').append(n(s.z()))
+						chunk.append(at).append("run summon minecraft:item_display ").append(pos(s.x())).append(' ').append(pos(s.y())).append(' ').append(pos(s.z()))
 							.append(" {Rotation:[").append(n(s.yaw())).append("f,").append(n(s.pitch())).append("f],teleport_duration:").append(SMOOTH)
 							.append(",view_range:0f,Tags:[\"bjcam.nx\",\"bjcam.any\"]}\n");
 						chunk.append(at).append("as @e[type=minecraft:item_display,tag=bjcam.nx] unless score @s bjcam.id matches 1.. run scoreboard players operation @s bjcam.id = #pid bjcam\n");
