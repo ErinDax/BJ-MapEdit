@@ -75,8 +75,13 @@ public final class CameraPack {
 		return "-0".equals(s) ? "0" : s;
 	}
 
+	private static String pos(double v) {
+		String s = n(v);
+		return s.indexOf('.') < 0 ? s + ".0" : s;
+	}
+
 	private static String tp(CameraData.Frame f) {
-		return n(f.x()) + " " + n(f.y()) + " " + n(f.z()) + " " + n(f.yaw()) + " " + n(f.pitch());
+		return pos(f.x()) + " " + pos(f.y()) + " " + pos(f.z()) + " " + n(f.yaw()) + " " + n(f.pitch());
 	}
 
 	public static Map<String, String> globalFiles(Collection<String> ids) {
@@ -158,7 +163,7 @@ public final class CameraPack {
 		main.append("scoreboard players operation #pid bjcam = @s bjcam.id\n");
 		main.append("execute if entity @s[tag=bjcam.on] run function bjcam:z/swap\n");
 		main.append("execute unless entity @s[tag=bjcam.on] run function bjcam:z/begin\n");
-		main.append("execute positioned ").append(n(first.x())).append(' ').append(n(first.y())).append(' ').append(n(first.z()))
+		main.append("execute positioned ").append(pos(first.x())).append(' ').append(pos(first.y())).append(' ').append(pos(first.z()))
 			.append(" rotated ").append(n(first.yaw())).append(' ').append(n(first.pitch())).append(" summon minecraft:armor_stand run function bjcam:z/cam\n");
 		main.append("tag @s add bjcam.p.").append(id).append('\n');
 		main.append("scoreboard players set @s bjcam.t 0\n");
