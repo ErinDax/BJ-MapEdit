@@ -18,7 +18,9 @@ public final class CameraPack {
 	private static final String META = "{\n  \"pack\": {\n    \"pack_format\": 15,\n    \"description\": \"BJ-MapEdit Cameras\"\n  }\n}\n";
 	private static final String CAM = "@e[type=minecraft:armor_stand,tag=bjcam.cam]";
 	private static final String HOME = "@e[type=minecraft:marker,tag=bjcam.home]";
-	private static final String MINE = " if score @s bjcam.id = #pid bjcam";
+	private static final String MINE = " if score @s bjcam.id = #pid bjcam if score @s bjcam.s = #sid bjcam";
+	private static final String WHO = "@a[tag=bjcam.cur,limit=1]";
+	private static final int WAIT = 200;
 	private static final int CHUNK = 20;
 	private static final int GROUP = 400;
 
@@ -105,37 +107,69 @@ public final class CameraPack {
 			"scoreboard objectives add bjcam dummy\n"
 				+ "scoreboard objectives add bjcam.id dummy\n"
 				+ "scoreboard objectives add bjcam.t dummy\n"
-				+ "scoreboard objectives add bjcam.gm dummy\n");
+				+ "scoreboard objectives add bjcam.gm dummy\n"
+				+ "scoreboard objectives add bjcam.s dummy\n"
+				+ "scoreboard objectives add bjcam.hx dummy\n"
+				+ "scoreboard objectives add bjcam.hy dummy\n"
+				+ "scoreboard objectives add bjcam.hz dummy\n"
+				+ "scoreboard objectives add bjcam.hr dummy\n"
+				+ "scoreboard objectives add bjcam.hp dummy\n");
 		out.put(FN + "z/tick.mcfunction", "execute as @a[tag=bjcam.on] run function #bjcam:run\n");
 		out.put(FN + "z/assign.mcfunction",
 			"scoreboard players add #next bjcam.id 1\n"
 				+ "scoreboard players operation @s bjcam.id = #next bjcam.id\n");
 		out.put(FN + "z/begin.mcfunction",
 			"execute store result score @s bjcam.gm run data get entity @s playerGameType\n"
+				+ "execute store result score @s bjcam.hx run data get entity @s Pos[0] 100\n"
+				+ "execute store result score @s bjcam.hy run data get entity @s Pos[1] 100\n"
+				+ "execute store result score @s bjcam.hz run data get entity @s Pos[2] 100\n"
+				+ "execute store result score @s bjcam.hr run data get entity @s Rotation[0] 100\n"
+				+ "execute store result score @s bjcam.hp run data get entity @s Rotation[1] 100\n"
+				+ "scoreboard players add @s bjcam.hy 1\n"
+				+ "scoreboard players add #seq bjcam 1\n"
+				+ "scoreboard players operation @s bjcam.s = #seq bjcam\n"
+				+ "scoreboard players operation #sid bjcam = @s bjcam.s\n"
 				+ "execute at @s summon minecraft:marker run function bjcam:z/home\n"
 				+ "tag @s add bjcam.on\n"
 				+ "gamemode spectator @s\n");
 		out.put(FN + "z/home.mcfunction",
 			"tp @s ~ ~ ~ ~ ~\n"
 				+ "tag @s add bjcam.home\n"
-				+ "scoreboard players operation @s bjcam.id = #pid bjcam\n");
+				+ "scoreboard players operation @s bjcam.id = #pid bjcam\n"
+				+ "scoreboard players operation @s bjcam.s = #sid bjcam\n");
+		out.put(FN + "z/back.mcfunction",
+			"execute store result entity @s Pos[0] double 0.01 run scoreboard players get " + WHO + " bjcam.hx\n"
+				+ "execute store result entity @s Pos[1] double 0.01 run scoreboard players get " + WHO + " bjcam.hy\n"
+				+ "execute store result entity @s Pos[2] double 0.01 run scoreboard players get " + WHO + " bjcam.hz\n"
+				+ "execute store result entity @s Rotation[0] float 0.01 run scoreboard players get " + WHO + " bjcam.hr\n"
+				+ "execute store result entity @s Rotation[1] float 0.01 run scoreboard players get " + WHO + " bjcam.hp\n"
+				+ "execute at @s rotated as @s run tp " + WHO + " ~ ~ ~ ~ ~\n"
+				+ "kill @s\n");
+		out.put(FN + "z/sweep.mcfunction",
+			"execute as " + CAM + " if score @s bjcam.id = #pid bjcam unless score @s bjcam.s = #sid bjcam run kill @s\n"
+				+ "execute as " + HOME + " if score @s bjcam.id = #pid bjcam unless score @s bjcam.s = #sid bjcam run kill @s\n");
 		out.put(FN + "z/cam.mcfunction",
 			"tp @s ~ ~ ~ ~ ~\n"
 				+ "tag @s add bjcam.cam\n"
 				+ "data merge entity @s {Invisible:1b,Marker:1b,NoGravity:1b,Invulnerable:1b,Silent:1b}\n"
-				+ "scoreboard players operation @s bjcam.id = #pid bjcam\n");
+				+ "scoreboard players operation @s bjcam.id = #pid bjcam\n"
+				+ "scoreboard players operation @s bjcam.s = #sid bjcam\n");
 		out.put(FN + "z/swap.mcfunction",
 			"execute as " + CAM + MINE + " run kill @s\n"
 				+ "function #bjcam:untag\n");
 		out.put(FN + "z/release.mcfunction",
 			"scoreboard players operation #pid bjcam = @s bjcam.id\n"
+				+ "scoreboard players operation #sid bjcam = @s bjcam.s\n"
 				+ "tag @s add bjcam.cur\n"
 				+ "spectate\n"
 				+ "execute if score @s bjcam.gm matches 0 run gamemode survival @s\n"
 				+ "execute if score @s bjcam.gm matches 1 run gamemode creative @s\n"
 				+ "execute if score @s bjcam.gm matches 2 run gamemode adventure @s\n"
 				+ "execute if score @s bjcam.gm matches 3 run gamemode spectator @s\n"
-				+ "execute unless entity @s[tag=bjcam.stay] as " + HOME + MINE + " run tp @a[tag=bjcam.cur,limit=1] @s\n"
+				+ "scoreboard players set #home bjcam 0\n"
+				+ "execute unless entity @s[tag=bjcam.stay] as " + HOME + MINE + " run scoreboard players set #home bjcam 1\n"
+				+ "execute if score #home bjcam matches 1 as " + HOME + MINE + " run tp " + WHO + " @s\n"
+				+ "execute unless entity @s[tag=bjcam.stay] if score #home bjcam matches 0 at @s summon minecraft:marker run function bjcam:z/back\n"
 				+ "execute if entity @s[tag=bjcam.stay] as " + CAM + MINE + " at @s positioned ~ ~-1.62 ~ run tp @a[tag=bjcam.cur,limit=1] ~ ~ ~ ~ ~\n"
 				+ "execute as " + HOME + MINE + " run kill @s\n"
 				+ "execute as " + CAM + MINE + " run kill @s\n"
@@ -161,21 +195,31 @@ public final class CameraPack {
 		StringBuilder main = new StringBuilder();
 		main.append("execute unless score @s bjcam.id matches 1.. run function bjcam:z/assign\n");
 		main.append("scoreboard players operation #pid bjcam = @s bjcam.id\n");
+		main.append("scoreboard players operation #sid bjcam = @s bjcam.s\n");
 		main.append("execute if entity @s[tag=bjcam.on] run function bjcam:z/swap\n");
 		main.append("execute unless entity @s[tag=bjcam.on] run function bjcam:z/begin\n");
 		main.append("execute positioned ").append(pos(first.x())).append(' ').append(pos(first.y())).append(' ').append(pos(first.z()))
 			.append(" rotated ").append(n(first.yaw())).append(' ').append(n(first.pitch())).append(" summon minecraft:armor_stand run function bjcam:z/cam\n");
 		main.append("tag @s add bjcam.p.").append(id).append('\n');
-		main.append("scoreboard players set @s bjcam.t 0\n");
+		main.append("scoreboard players set @s bjcam.t ").append(-WAIT).append('\n');
 		if (start != null && !start.isEmpty()) main.append("execute at @s run ").append(start).append('\n');
+		main.append("tp @s ").append(pos(first.x())).append(' ').append(pos(first.y() - 1.62)).append(' ').append(pos(first.z()))
+			.append(' ').append(n(first.yaw())).append(' ').append(n(first.pitch())).append('\n');
 		out.put(dir + "z/go.mcfunction", main.toString());
 		out.put(mainFile(id), "execute if entity @s[type=minecraft:player] run function " + fn + "go\n");
 
+		String loaded = (long) Math.floor(first.x()) + " 0 " + (long) Math.floor(first.z());
 		out.put(dir + "z/untag.mcfunction", "tag @s remove bjcam.p." + id + "\n");
 		out.put(dir + "z/run_chk.mcfunction", "execute if entity @s[tag=bjcam.p." + id + "] run function " + fn + "run\n");
 		out.put(dir + "z/run.mcfunction",
 			"scoreboard players operation #pid bjcam = @s bjcam.id\n"
-				+ "scoreboard players operation #t bjcam = @s bjcam.t\n"
+				+ "scoreboard players operation #sid bjcam = @s bjcam.s\n"
+				+ "function bjcam:z/sweep\n"
+				+ "execute if score @s bjcam.t matches ..-1 if loaded " + loaded + " run scoreboard players set @s bjcam.t 0\n"
+				+ "execute if score @s bjcam.t matches ..-1 run scoreboard players add @s bjcam.t 1\n"
+				+ "execute if score @s bjcam.t matches 0.. run function " + fn + "play\n");
+		out.put(dir + "z/play.mcfunction",
+			"scoreboard players operation #t bjcam = @s bjcam.t\n"
 				+ "tag @s add bjcam.cur\n"
 				+ "execute as " + CAM + MINE + " run function " + fn + "frame\n"
 				+ "tag @s remove bjcam.cur\n"
