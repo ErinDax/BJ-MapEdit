@@ -2,6 +2,7 @@ package cn.erindax.bjmapedit.client.screen;
 
 import net.minecraft.client.resources.language.I18n;
 import cn.erindax.bjmapedit.client.widget.EntityTemplateStore;
+import cn.erindax.bjmapedit.client.widget.EntityAttrs;
 import cn.erindax.bjmapedit.client.widget.EntityExtraLists;
 import cn.erindax.bjmapedit.client.widget.FacePlayer;
 import cn.erindax.bjmapedit.client.widget.GiveCommands;
@@ -164,6 +165,10 @@ public class EntityEditorScreen extends Screen {
 	private float dragStartRotY, dragStartRotX;
 	private String pendingEntityName;
 	private String lastExtraType = "";
+	private static final String ATTR = "attr:";
+	private static boolean attrOpen;
+	private Button attrToggleBtn;
+	private final Map<String, EntityAttrs.Attr> attrInfo = new HashMap<>();
 	private int previewX, previewY, previewW, previewH;
 
 	private record EntitySuggestion(ResourceLocation id, String label) {}
@@ -239,6 +244,11 @@ public class EntityEditorScreen extends Screen {
 		lastExtraType = "";
 		for (String key : DEFAULT_NBT_KEYS) addRow(new NbtFieldRow(true, key));
 
+		attrToggleBtn = this.addRenderableWidget(Button.builder(Component.empty(), b -> {
+			attrOpen = !attrOpen;
+			repositionAll();
+		}).bounds(0, 0, 88, 16).build());
+		attrToggleBtn.visible = false;
 		addNbtFieldBtn = this.addRenderableWidget(Button.builder(Component.translatable("screen.bj_mapedit.add_custom"), b -> addNbtField())
 			.bounds(0, 0, 88, 16).build());
 		entityNameEditorBtn = this.addRenderableWidget(Button.builder(
@@ -379,7 +389,18 @@ public class EntityEditorScreen extends Screen {
 		placeLeft(entityIdField, y);
 		y += ROW_H;
 		total += ROW_H;
-		for (NbtFieldRow row : nbtFieldRows) {
+		boolean attrHeader = false;
+		for (NbtFieldRow row : formOrder()) {
+			if (isAttrRow(row)) {
+				if (!attrHeader) {
+					attrHeader = true;
+					placeAttrToggle(y);
+					y += ROW_H;
+					total += ROW_H;
+				}
+				if (row.valueBox != null) row.valueBox.visible = attrOpen;
+				if (!attrOpen) continue;
+			}
 			if (row.checkBox != null) {
 				row.checkBox.setX(leftPos + INPUT_X);
 				row.checkBox.setY(y);
@@ -413,6 +434,7 @@ public class EntityEditorScreen extends Screen {
 				total += ROW_H;
 			}
 		}
+		if (!attrHeader && attrToggleBtn != null) attrToggleBtn.visible = false;
 		if (addNbtFieldBtn != null) {
 			addNbtFieldBtn.setX(leftPos + INPUT_X);
 			addNbtFieldBtn.setY(y);
@@ -490,7 +512,7 @@ public class EntityEditorScreen extends Screen {
 		String[] extra = ENTITY_EXTRA_KEYS.getOrDefault(type, new String[0]);
 		keep.addAll(List.of(extra));
 		nbtFieldRows.removeIf(row -> {
-			if (!row.isDefault || keep.contains(row.defaultKey)) return false;
+			if (!row.isDefault || keep.contains(row.defaultKey) || isAttrRow(row)) return false;
 			dropRowWidgets(row);
 			return true;
 		});
@@ -502,6 +524,7 @@ public class EntityEditorScreen extends Screen {
 			if (have.contains(key)) continue;
 			addRow(new NbtFieldRow(true, key));
 		}
+		syncAttrRows(type);
 		repositionAll();
 	}
 
@@ -621,11 +644,13 @@ public class EntityEditorScreen extends Screen {
 	private String buildEntityNbt() {
 		StringBuilder nbt = new StringBuilder("{");
 		boolean hasAny = false;
+		float healthMax = -1;
 		for (NbtFieldRow row : nbtFieldRows) {
 			String key = row.getKey();
 			String value = row.getValue();
 			if (key.isEmpty()) continue;
 			if (row.isDefault && FACE_PLAYER.equals(row.defaultKey)) continue;
+			if (isAttrRow(row)) continue;
 			if (row.isCheckbox() && !"true".equals(value)) {
 				if (!"Pumpkin".equals(key)) continue;
 				if (hasAny) nbt.append(",");
@@ -663,9 +688,7 @@ public class EntityEditorScreen extends Screen {
 				try {
 					float health = Float.parseFloat(value);
 					nbt.append("Health:").append(health).append("f");
-					if (health > 0 && Float.isFinite(health) && !hasCustomKey("attributes")) {
-						nbt.append(",attributes:[{id:\"minecraft:max_health\",base:").append(health).append("d}]");
-					}
+					if (health > 0 && Float.isFinite(health)) healthMax = health;
 				} catch (NumberFormatException e) {
 					nbt.append("Health:").append(value);
 				}
@@ -683,6 +706,12 @@ public class EntityEditorScreen extends Screen {
 			} else {
 				nbt.append(key).append(":").append(snbtValue(value));
 			}
+			hasAny = true;
+		}
+		String attrNbt = attributeNbt(healthMax);
+		if (attrNbt != null) {
+			if (hasAny) nbt.append(",");
+			nbt.append(attrNbt);
 			hasAny = true;
 		}
 		if (collarColorId() >= 0) {
@@ -705,6 +734,97 @@ public class EntityEditorScreen extends Screen {
 		}
 		nbt.append("}");
 		return nbt.length() <= 2 ? "{}" : nbt.toString();
+	}
+
+	private static boolean isAttrRow(NbtFieldRow row) {
+		return row.isDefault && row.defaultKey != null && row.defaultKey.startsWith(ATTR);
+	}
+
+	private List<NbtFieldRow> formOrder() {
+		List<NbtFieldRow> out = new ArrayList<>(nbtFieldRows.size());
+		for (NbtFieldRow row : nbtFieldRows) if (row.isDefault && !isAttrRow(row)) out.add(row);
+		for (NbtFieldRow row : nbtFieldRows) if (isAttrRow(row)) out.add(row);
+		for (NbtFieldRow row : nbtFieldRows) if (!row.isDefault) out.add(row);
+		return out;
+	}
+
+	private void syncAttrRows(String type) {
+		var id = type == null || type.isEmpty() ? null : SafeIds.tryParse(type);
+		List<EntityAttrs.Attr> attrs = EntityAttrs.forType(id == null ? null : entityTypeOf(id));
+		Map<String, String> old = new HashMap<>();
+		nbtFieldRows.removeIf(row -> {
+			if (!isAttrRow(row)) return false;
+			old.put(row.defaultKey, row.getValue());
+			dropRowWidgets(row);
+			return true;
+		});
+		attrInfo.clear();
+		for (EntityAttrs.Attr a : attrs) {
+			attrInfo.put(a.id(), a);
+			NbtFieldRow row = new NbtFieldRow(true, ATTR + a.id());
+			addRow(row);
+			decorateAttrRow(row, a);
+			String v = old.get(row.defaultKey);
+			if (v != null && row.valueBox != null) row.valueBox.setValue(v);
+		}
+	}
+
+	private void decorateAttrRow(NbtFieldRow row, EntityAttrs.Attr a) {
+		if (row.valueBox == null) return;
+		row.valueBox.setHint(Component.literal(I18n.get("screen.bj_mapedit.attr_default", EntityAttrs.fmt(a.def()))).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+		row.valueBox.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(a.label() + "\n" + a.id() + "\n"
+			+ I18n.get("screen.bj_mapedit.attr_tip", EntityAttrs.fmt(a.def()), EntityAttrs.fmt(a.min()), EntityAttrs.fmt(a.max())))));
+	}
+
+	private static boolean validNumber(String s) {
+		try {
+			return Double.isFinite(Double.parseDouble(s));
+		} catch (NumberFormatException e) {
+			return false;
+		}
+	}
+	private String attrLabel(NbtFieldRow row) {
+		String id = row.defaultKey.substring(ATTR.length());
+		EntityAttrs.Attr a = attrInfo.get(id);
+		String s = a != null && !a.label().isEmpty() ? a.label() : id;
+		int max = INPUT_X - LABEL_X - 6;
+		if (font.width(s) <= max) return s;
+		return font.plainSubstrByWidth(s, Math.max(0, max - font.width("…"))) + "…";
+	}
+
+	private void placeAttrToggle(int y) {
+		if (attrToggleBtn == null) return;
+		String text = I18n.get("screen.bj_mapedit.attributes") + (attrOpen ? " ▼" : " ▶");
+		if (!attrOpen) {
+			int set = 0;
+			for (NbtFieldRow row : nbtFieldRows) {
+				if (isAttrRow(row) && !row.getValue().isEmpty()) set++;
+			}
+			if (set > 0) text += "  " + I18n.get("screen.bj_mapedit.attr_set", set);
+		}
+		attrToggleBtn.setMessage(Component.literal(text));
+		attrToggleBtn.visible = true;
+		attrToggleBtn.setX(leftPos + LABEL_X);
+		attrToggleBtn.setY(y);
+		attrToggleBtn.setWidth(Math.max(56, INPUT_X + INPUT_W - LABEL_X));
+	}
+
+	private String attributeNbt(float healthMax) {
+		if (hasCustomKey("attributes")) return null;
+		Map<String, Double> values = new java.util.LinkedHashMap<>();
+		for (NbtFieldRow row : nbtFieldRows) {
+			if (!isAttrRow(row)) continue;
+			String v = row.getValue();
+			if (v.isEmpty()) continue;
+			try {
+				double d = Double.parseDouble(v);
+				if (Double.isFinite(d)) values.put(row.defaultKey.substring(ATTR.length()), d);
+			} catch (NumberFormatException ignored) {
+			}
+		}
+		String maxId = EntityAttrs.maxHealthId();
+		if (healthMax > 0 && !values.containsKey(maxId)) values.put(maxId, (double) healthMax);
+		return values.isEmpty() ? null : EntityAttrs.toNbt(values);
 	}
 
 	private boolean hasCustomKey(String key) {
@@ -808,7 +928,7 @@ public class EntityEditorScreen extends Screen {
 			String value = values.get(i);
 			if (key == null || key.isEmpty()) continue;
 			if ("CatType".equals(key)) key = "variant";
-			if (known.contains(key)) byKey.put(key, value);
+			if (known.contains(key) || key.startsWith(ATTR)) byKey.put(key, value);
 			else custom.add(new String[]{key, value});
 		}
 		lastExtraType = "";
@@ -816,7 +936,10 @@ public class EntityEditorScreen extends Screen {
 		for (NbtFieldRow row : nbtFieldRows) {
 			if (!row.isDefault) continue;
 			String v = byKey.get(row.defaultKey);
-			if (v == null) continue;
+			if (v == null) {
+				if (isAttrRow(row) && row.valueBox != null) row.valueBox.setValue("");
+				continue;
+			}
 			if (row.checkBox != null) {
 				boolean want = v.equals("true") || v.equals("1") || v.equals("1b");
 				if (row.checkBox.selected() != want) row.checkBox.onPress();
@@ -1007,6 +1130,14 @@ public class EntityEditorScreen extends Screen {
 			}
 			String key = row.getKey();
 			if (key.isEmpty()) continue;
+			if (isAttrRow(row)) {
+				if (attrOpen) {
+					String v = row.getValue();
+					if (v.isEmpty() || validNumber(v)) UiTheme.label(g, font, attrLabel(row), leftPos + LABEL_X, wy + 4);
+					else UiTheme.clipLabel(g, font, attrLabel(row), leftPos + LABEL_X, wy + 4, INPUT_X - LABEL_X - 6, 0xFFFF7B72);
+				}
+				continue;
+			}
 			String nbtKey = "screen.bj_mapedit.nbt." + key;
 			String cn = I18n.exists(nbtKey) ? I18n.get(nbtKey) : key;
 			UiTheme.label(g, font, cn, leftPos + LABEL_X, wy + 4);
