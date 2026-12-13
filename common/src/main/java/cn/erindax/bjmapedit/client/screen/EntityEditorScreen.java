@@ -217,6 +217,32 @@ public class EntityEditorScreen extends Screen {
 		}
 	}
 
+	private static String lastType = "";
+	private static String lastNbt = "{}";
+	private Screen returnTo;
+
+	public static String lastEntityType() {
+		return lastType;
+	}
+
+	public static String lastEntityNbt() {
+		return lastNbt;
+	}
+
+	public EntityEditorScreen(Screen returnTo) {
+		this();
+		this.returnTo = returnTo;
+	}
+
+	@Override
+	public void onClose() {
+		if (returnTo != null) {
+			Minecraft.getInstance().setScreen(returnTo);
+			return;
+		}
+		super.onClose();
+	}
+
 	public EntityEditorScreen() {
 		super(Component.translatable("screen.bj_mapedit.entity2_title"));
 	}
@@ -1047,6 +1073,11 @@ public class EntityEditorScreen extends Screen {
 	@Override
 	public void removed() {
 		if (entityIdField != null) {
+			String lastId = resolvedTypeId();
+			if (lastId != null) {
+				lastType = lastId;
+				lastNbt = buildEntityNbt();
+			}
 			savedState = captureState();
 			sessionSelectedTemplate = selectedTemplate;
 			sessionSelectedFolder = selectedFolder;
