@@ -39,7 +39,8 @@ public class EditorHubScreen extends Screen {
 		new Entry("screen.bj_mapedit.disp_title", Items.END_CRYSTAL, DisplayEditorScreen::new),
 		new Entry("screen.bj_mapedit.part_title", Items.FIREWORK_STAR, ParticleEditorScreen::new),
 		new Entry("screen.bj_mapedit.struct_title", Items.STRUCTURE_BLOCK, StructEditorScreen::new),
-		new Entry("screen.bj_mapedit.cam_title", Items.SPYGLASS, CameraEditorScreen::new)
+		new Entry("screen.bj_mapedit.cam_title", Items.SPYGLASS, CameraEditorScreen::new),
+		new Entry("screen.bj_mapedit.spawner_title", Items.SPAWNER, SpawnerEditorScreen::new)
 	);
 
 	private final List<Button> buttons = new ArrayList<>();
