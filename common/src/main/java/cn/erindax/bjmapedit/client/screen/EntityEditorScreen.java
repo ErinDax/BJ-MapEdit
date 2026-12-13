@@ -661,7 +661,11 @@ public class EntityEditorScreen extends Screen {
 				else nbt.append(key).append(":1b");
 			} else if (key.equals("Health")) {
 				try {
-					nbt.append("Health:").append(Float.parseFloat(value)).append("f");
+					float health = Float.parseFloat(value);
+					nbt.append("Health:").append(health).append("f");
+					if (health > 0 && Float.isFinite(health) && !hasCustomKey("attributes")) {
+						nbt.append(",attributes:[{id:\"minecraft:max_health\",base:").append(health).append("d}]");
+					}
 				} catch (NumberFormatException e) {
 					nbt.append("Health:").append(value);
 				}
@@ -701,6 +705,13 @@ public class EntityEditorScreen extends Screen {
 		}
 		nbt.append("}");
 		return nbt.length() <= 2 ? "{}" : nbt.toString();
+	}
+
+	private boolean hasCustomKey(String key) {
+		for (NbtFieldRow row : nbtFieldRows) {
+			if (!row.isDefault && key.equalsIgnoreCase(row.getKey())) return true;
+		}
+		return false;
 	}
 
 	private static String uuidSnbt(java.util.UUID uuid) {
