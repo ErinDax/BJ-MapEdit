@@ -44,6 +44,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
@@ -1248,7 +1249,8 @@ public class EntityEditorScreen extends Screen {
 		try {
 			EntityType<?> type = entityTypeOf(id);
 			if (type == null) return null;
-			Entity created = type.create(mc.level, EntitySpawnReason.LOAD);
+			if (!type.isEnabled(mc.level.enabledFeatures())) return null;
+			Entity created = type.create(mc.level, new EntitySpawnRequest(EntitySpawnReason.LOAD, true));
 			if (created == null) return null;
 			EntityPreview.withPreviewId(created);
 			created.setPos(0.0, 0.0, 0.0);
