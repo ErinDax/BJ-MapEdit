@@ -1250,6 +1250,7 @@ public class EntityEditorScreen extends Screen {
 			if (type == null) return null;
 			Entity created = type.create(mc.level, EntitySpawnReason.LOAD);
 			if (created == null) return null;
+			EntityPreview.withPreviewId(created);
 			created.setPos(0.0, 0.0, 0.0);
 			applyPreviewLook(created);
 			previewEntity = created;

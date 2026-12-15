@@ -9,7 +9,14 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public final class EntityPreview {
+	private static int nextPreviewId = -1;
+
 	private EntityPreview() {
+	}
+
+	public static <T extends Entity> T withPreviewId(T entity) {
+		entity.setId(nextPreviewId--);
+		return entity;
 	}
 
 	public static void render(GuiGraphicsExtractor g, Entity entity, int centerX, int centerY, int width, int height, float scale,

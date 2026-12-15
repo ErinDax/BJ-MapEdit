@@ -1326,6 +1326,7 @@ public class VillagerEditorScreen extends Screen {
 		try {
 			Villager created = EntityTypes.VILLAGER.create(mc.level, EntitySpawnReason.LOAD);
 			if (created == null) return null;
+			EntityPreview.withPreviewId(created);
 			created.setPos(0.0, 0.0, 0.0);
 			CompoundTag tag = TagParser.parseCompoundFully(sig);
 			created.load(TagValueInput.create(ProblemReporter.DISCARDING, mc.level.registryAccess(), tag));

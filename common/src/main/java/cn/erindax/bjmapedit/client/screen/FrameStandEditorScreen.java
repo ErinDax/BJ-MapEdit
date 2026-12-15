@@ -1497,6 +1497,7 @@ public class FrameStandEditorScreen extends Screen {
 			previewFrame = glow
 				? new GlowItemFrame(mc.level, BlockPos.ZERO, Direction.SOUTH)
 				: new ItemFrame(mc.level, BlockPos.ZERO, Direction.SOUTH);
+			EntityPreview.withPreviewId(previewFrame);
 			previewFrameGlow = glow;
 		}
 		previewFrame.setItem(ItemStack.EMPTY, false);
@@ -1538,7 +1539,7 @@ public class FrameStandEditorScreen extends Screen {
 	private ArmorStand getPreviewEntity() {
 		Minecraft mc = Minecraft.getInstance();
 		if (previewEntity == null && mc.level != null) {
-			previewEntity = new ArmorStand(EntityTypes.ARMOR_STAND, mc.level);
+			previewEntity = EntityPreview.withPreviewId(new ArmorStand(EntityTypes.ARMOR_STAND, mc.level));
 			previewEntity.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.CREEPER_HEAD));
 		}
 		return previewEntity;
